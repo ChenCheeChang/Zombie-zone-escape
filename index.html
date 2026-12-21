@@ -2535,6 +2535,207 @@ function puddle(x, z, r) {
   m.receiveShadow = true;
   worldGroup.add(m);
 }
+
+/* ----- fountain pool (library plaza): raised stone basin with a
+   coping lip, aqua-tiled interior, rippling water and a tiered
+   centrepiece spraying arcing jets into the pool. Matte stone and
+   plain translucent water - only supplies glow. ----- */
+var fountainFx = null;
+function fountain(x, z) {
+  var g = wgroup(x, z, 0);
+  var stone = mat(0x9a8a72, 0.92), stoneLight = mat(0xbcae94, 0.9),
+      stoneDark = mat(0x7a6c56, 0.95);
+  function canvasTex(draw) {
+    var c = document.createElement("canvas"); c.width = c.height = 256;
+    draw(c.getContext("2d"));
+    var tex = own(new THREE.CanvasTexture(c));
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+  var tileTex = canvasTex(function (ctx) {
+    ctx.fillStyle = "#cfd8d2"; ctx.fillRect(0, 0, 256, 256);
+    var shades = ["#3e8ea6", "#357e96", "#479cb4", "#2f748c"], s = 32;
+    for (var i = 0; i < 8; i++) for (var j = 0; j < 8; j++) {
+      ctx.fillStyle = shades[(i * 3 + j * 5) % 4];
+      ctx.fillRect(i * s + 2, j * s + 2, s - 4, s - 4);
+    }
+  });
+  var waterTex = canvasTex(function (ctx) {
+    ctx.fillStyle = "#2f7ea6"; ctx.fillRect(0, 0, 256, 256);
+    for (var r = 14; r < 190; r += 13) {
+      ctx.beginPath();
+      for (var a = 0; a <= Math.PI * 2 + 0.1; a += 0.15) {
+        var rr = r + Math.sin(a * 5 + r) * 2.4;
+        var px = 128 + Math.cos(a) * rr, py = 128 + Math.sin(a) * rr;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = "rgba(214,242,250," + (0.34 - r / 700) + ")";
+      ctx.lineWidth = 2.2; ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(230,248,252,0.5)";
+    for (var k = 0; k < 90; k++) {
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2.4, 1.4);
+    }
+  });
+  waterTex.center.set(0.5, 0.5);
+
+  /* stepped plinth + basin wall: one lathe ring (inner wall, coping,
+     outer wall) so the pool reads as a solid raised basin */
+  part(g, GEO.cyl, stoneDark, 0, 0.07, 0, 6.7, 0.14, 6.7, true);
+  var profile = [
+    new THREE.Vector2(2.70, 0.10), new THREE.Vector2(2.70, 0.50),
+    new THREE.Vector2(2.82, 0.60), new THREE.Vector2(3.08, 0.64),
+    new THREE.Vector2(3.20, 0.54), new THREE.Vector2(3.20, 0.12),
+    new THREE.Vector2(3.05, 0.10)
+  ];
+  var wall = new THREE.Mesh(own(new THREE.LatheGeometry(profile, 44)),
+    own(new THREE.MeshStandardMaterial({ color: 0x9a8a72, roughness: 0.92, side: THREE.DoubleSide })));
+  wall.castShadow = true; wall.receiveShadow = true;
+  g.add(wall);
+  /* rounded coping lip around the rim */
+  var lip = new THREE.Mesh(own(new THREE.TorusGeometry(2.95, 0.15, 10, 44)), stoneLight);
+  lip.rotation.x = Math.PI / 2; lip.position.y = 0.62; lip.scale.set(1, 1, 0.62);
+  lip.castShadow = true;
+  g.add(lip);
+  /* aqua tiles lining the inside + pool floor under the water */
+  var bandTex = tileTex.clone(); bandTex.needsUpdate = true; bandTex.repeat.set(26, 1.6);
+  own(bandTex);
+  var band = new THREE.Mesh(own(new THREE.CylinderGeometry(2.69, 2.69, 0.42, 44, 1, true)),
+    own(new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.55, side: THREE.BackSide })));
+  band.position.y = 0.32;
+  g.add(band);
+  var floorTex = tileTex.clone(); floorTex.needsUpdate = true; floorTex.repeat.set(5, 5);
+  own(floorTex);
+  var floor = new THREE.Mesh(own(new THREE.CircleGeometry(2.70, 44)),
+    own(new THREE.MeshStandardMaterial({ map: floorTex, color: 0x9fc4d4, roughness: 0.6 })));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.11;
+  g.add(floor);
+  /* the water itself, just below the rim */
+  var waterMat = own(new THREE.MeshStandardMaterial({
+    map: waterTex, transparent: true, opacity: 0.84,
+    roughness: 0.16, metalness: 0.05
+  }));
+  var water = new THREE.Mesh(own(new THREE.CircleGeometry(2.70, 44)), waterMat);
+  water.rotation.x = -Math.PI / 2; water.position.y = 0.45;
+  water.receiveShadow = true;
+  g.add(water);
+
+  /* tiered centrepiece: pedestal, column, upper bowl, finial */
+  part(g, GEO.cyl, stoneDark, 0, 0.26, 0, 1.2, 0.32, 1.2, true);
+  var column = new THREE.Mesh(own(new THREE.CylinderGeometry(0.20, 0.37, 1.02, 16)), stone);
+  column.position.y = 0.92; column.castShadow = true;
+  g.add(column);
+  var collar = new THREE.Mesh(own(new THREE.TorusGeometry(0.29, 0.07, 8, 20)), stoneLight);
+  collar.rotation.x = Math.PI / 2; collar.position.y = 1.34;
+  g.add(collar);
+  var bowlProfile = [
+    new THREE.Vector2(0.12, 0.00), new THREE.Vector2(0.55, 0.02),
+    new THREE.Vector2(0.95, 0.14), new THREE.Vector2(1.08, 0.30),
+    new THREE.Vector2(1.01, 0.37), new THREE.Vector2(0.87, 0.30),
+    new THREE.Vector2(0.50, 0.20), new THREE.Vector2(0.12, 0.16)
+  ];
+  var bowl = new THREE.Mesh(own(new THREE.LatheGeometry(bowlProfile, 36)),
+    own(new THREE.MeshStandardMaterial({ color: 0xa8977a, roughness: 0.9, side: THREE.DoubleSide })));
+  bowl.position.y = 1.42; bowl.castShadow = true;
+  g.add(bowl);
+  var bowlWater = new THREE.Mesh(own(new THREE.CircleGeometry(0.90, 32)), waterMat);
+  bowlWater.rotation.x = -Math.PI / 2; bowlWater.position.y = 1.70;
+  g.add(bowlWater);
+  part(g, GEO.cyl, stone, 0, 1.83, 0, 0.14, 0.30, 0.14, true);
+  part(g, GEO.sph, stoneLight, 0, 2.06, 0, 0.34, 0.38, 0.34, true);
+  part(g, GEO.sph, stoneLight, 0, 2.30, 0, 0.15, 0.17, 0.15, true);
+
+  /* arcing jets: finial -> upper bowl, bowl rim -> main pool,
+     translucent tubes plus droplets travelling along the same arcs */
+  var jetMat = own(new THREE.MeshStandardMaterial({
+    color: 0xd6eef7, transparent: true, opacity: 0.5,
+    roughness: 0.25, depthWrite: false
+  }));
+  var dropItems = [], splashes = [];
+  function jet(p0, p1, p2, radius, drops) {
+    var curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
+    var tube = new THREE.Mesh(own(new THREE.TubeGeometry(curve, 20, radius, 6)), jetMat);
+    g.add(tube);
+    for (var i = 0; i < drops; i++) {
+      dropItems.push({ curve: curve, offset: i / drops + Math.random() * 0.03 });
+    }
+    return curve;
+  }
+  var i, a, ca, sa;
+  for (i = 0; i < 6; i++) {
+    a = i / 6 * Math.PI * 2 + 0.35; ca = Math.cos(a); sa = Math.sin(a);
+    jet(new THREE.Vector3(0, 2.14, 0),
+        new THREE.Vector3(ca * 0.45, 2.34, sa * 0.45),
+        new THREE.Vector3(ca * 0.82, 1.72, sa * 0.82), 0.026, 9);
+  }
+  for (i = 0; i < 8; i++) {
+    a = i / 8 * Math.PI * 2 + 0.2; ca = Math.cos(a); sa = Math.sin(a);
+    part(g, GEO.sph, stoneDark, ca * 0.80, 1.76, sa * 0.80, 0.11, 0.11, 0.11);
+    jet(new THREE.Vector3(ca * 0.82, 1.78, sa * 0.82),
+        new THREE.Vector3(ca * 1.78, 2.32, sa * 1.78),
+        new THREE.Vector3(ca * 2.38, 0.47, sa * 2.38), 0.034, 15);
+    var splash = new THREE.Mesh(own(new THREE.RingGeometry(0.10, 0.17, 20)),
+      own(new THREE.MeshBasicMaterial({ color: 0xe8f6fb, transparent: true, opacity: 0.5, depthWrite: false })));
+    splash.rotation.x = -Math.PI / 2;
+    splash.position.set(ca * 2.38, 0.465, sa * 2.38);
+    g.add(splash);
+    splashes.push({ mesh: splash, phase: i / 8 });
+  }
+  var dropGeo = own(new THREE.BufferGeometry());
+  dropGeo.setAttribute("position",
+    new THREE.BufferAttribute(new Float32Array(dropItems.length * 3), 3));
+  var drops = new THREE.Points(dropGeo, own(new THREE.PointsMaterial({
+    color: 0xe4f4fb, size: 0.085, transparent: true, opacity: 0.9, depthWrite: false
+  })));
+  drops.frustumCulled = false;
+  g.add(drops);
+  /* expanding ripple rings + foam collar around the pedestal */
+  var ripples = [];
+  for (i = 0; i < 3; i++) {
+    var ripple = new THREE.Mesh(own(new THREE.RingGeometry(0.95, 1.0, 48)),
+      own(new THREE.MeshBasicMaterial({ color: 0xdff2f9, transparent: true, opacity: 0.3, depthWrite: false })));
+    ripple.rotation.x = -Math.PI / 2; ripple.position.y = 0.462;
+    g.add(ripple);
+    ripples.push({ mesh: ripple, phase: i / 3 });
+  }
+  var foam = new THREE.Mesh(own(new THREE.TorusGeometry(0.64, 0.055, 8, 28)),
+    own(new THREE.MeshBasicMaterial({ color: 0xeef8fc, transparent: true, opacity: 0.45, depthWrite: false })));
+  foam.rotation.x = Math.PI / 2; foam.position.y = 0.455; foam.scale.set(1, 1, 0.4);
+  g.add(foam);
+
+  fountainFx = {
+    water: water, waterTex: waterTex, ripples: ripples,
+    splashes: splashes, foam: foam,
+    dropGeo: dropGeo, dropItems: dropItems
+  };
+  addObstacle(x, z, 3.35);
+}
+function updateFountain(t) {
+  var f = fountainFx;
+  f.waterTex.rotation = t * 0.05;
+  f.water.position.y = 0.45 + Math.sin(t * 1.7) * 0.006;
+  f.ripples.forEach(function (r) {
+    var u = (t / 3.6 + r.phase) % 1;
+    var s = 0.55 + u * 2.0;
+    r.mesh.scale.set(s, s, 1);
+    r.mesh.material.opacity = 0.32 * (1 - u);
+  });
+  f.splashes.forEach(function (sp) {
+    var u = (t / 1.15 + sp.phase) % 1;
+    var s = 0.7 + u * 1.5;
+    sp.mesh.scale.set(s, s, 1);
+    sp.mesh.material.opacity = 0.55 * (1 - u);
+  });
+  var fs = 1 + Math.sin(t * 2.6) * 0.05;
+  f.foam.scale.set(fs, fs, 0.4);
+  var pos = f.dropGeo.attributes.position;
+  for (var i = 0; i < f.dropItems.length; i++) {
+    var d = f.dropItems[i];
+    var p = d.curve.getPoint((t * 0.62 + d.offset) % 1);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  pos.needsUpdate = true;
+}
 function playground(x, z) {
   var g = wgroup(x, z, 0.4);
   /* slide */
@@ -2662,14 +2863,17 @@ function roadMarkings(theme) {
     worldGroup.add(padL);
     part(worldGroup, GEO.box, mat(0x6e5f4c, 0.95), 0, 0.028, 18, 5, 0.02, 34);
     part(worldGroup, GEO.box, mat(0x6e5f4c, 0.95), 0, 0.028, 2, 52, 0.02, 4.4);
-    var basin = new THREE.Mesh(own(new THREE.RingGeometry(2.5, 3.15, 36)),
-      mat(0x9aa4ae, 0.9));
-    basin.rotation.x = -Math.PI / 2; basin.position.set(0, 0.05, 16);
-    worldGroup.add(basin);
-    var water = new THREE.Mesh(own(new THREE.CircleGeometry(2.5, 36)),
-      mat(0x2e5c72, 0.35));
-    water.rotation.x = -Math.PI / 2; water.position.set(0, 0.045, 16);
-    worldGroup.add(water);
+    /* circular stone paving around the fountain pool itself,
+       which layoutLibrary builds as a raised basin */
+    var paving = new THREE.Mesh(own(new THREE.RingGeometry(3.3, 4.7, 44)),
+      mat(0x77664e, 0.95));
+    paving.rotation.x = -Math.PI / 2; paving.position.set(0, 0.04, 16);
+    paving.receiveShadow = true;
+    worldGroup.add(paving);
+    var pavingLine = new THREE.Mesh(own(new THREE.RingGeometry(4.55, 4.7, 44)),
+      mat(0x9a8a72, 0.9));
+    pavingLine.rotation.x = -Math.PI / 2; pavingLine.position.set(0, 0.045, 16);
+    worldGroup.add(pavingLine);
   } else if (theme === "mall") {
     /* department-store plaza + big south car park */
     var padM = new THREE.Mesh(own(new THREE.PlaneGeometry(50, 13)), mat(0x5c5468, 0.97));
@@ -3392,7 +3596,7 @@ function layoutLibrary() {
   });
   childLibraryInterior(child);
   var cafe = house(cafeX, 14, 12, 9, 0x6e5a44, "咖啡書店", { door: "N" });
-  addObstacle(0, 16, 3.35);   /* fountain basin */
+  fountain(0, 16);   /* raised fountain pool on the plaza */
   var containers = scatterContainers(
     shuffle([[-14, 44, false], [16, 44, false], [-46, -8, true], [46, -8, true],
              [-30, 44, false], [32, 44, false]]).slice(0, 3),
@@ -3732,6 +3936,7 @@ function buildRegion(type, entrySide, opts) {
   regionDisposables = [];
   obstacles = []; walls = []; bushes = []; hideouts = [];
   gates = []; breaches = []; guards = []; doorCrystals = [];
+  fountainFx = null;
   checkpoint = null;
   pendingSearch = []; pendingResidents = [];
   if (typeof searchPoints !== "undefined") searchPoints.length = 0;
@@ -6324,6 +6529,7 @@ function frame() {
         b.ring.material.opacity = 0.5;
       }
     });
+    if (fountainFx) updateFountain(t);
     updateObjectiveUI(t);
     mapTick += dt;
     if (mapTick > 0.15) { mapTick = 0; drawMinimap(); }
