@@ -357,8 +357,9 @@
     <div class="rules">
       <div><span class="ic" style="background:#ffe27a">任</span><span>完成任務後<b>出口開啟</b>，離開前往隨機的下一個區域</span></div>
       <div><span class="ic" style="background:#6fd3e7">搜</span><span><b>發光的是物資，殭屍不會發光</b>；物資大多在<b>建築物裡</b>，車上的要<b>上車按住攻擊鍵搜索</b></span></div>
-      <div><span class="ic" style="background:#a8ff7a">躲</span><span><b>紅色水晶</b>是出入口，被建築擋住時會透出紅影；躲進<b>草堆、房子或車裡</b>甩掉殭屍</span></div>
+      <div><span class="ic" style="background:#a8ff7a">躲</span><span><b>紅色水晶</b>是出入口、<b>綠色水晶</b>是緊急出口，被建築擋住時會透出影子；躲進<b>草堆、房子或車裡</b>甩掉殭屍</span></div>
       <div><span class="ic" style="background:#f2f6f8">醫</span><span><b>醫院</b>要通行證才能進，裡面絕對安全</span></div>
+      <div><span class="ic" style="background:#cdbce0">景</span><span>城市、工廠、學校、醫院、<b>警察局、圖書館、百貨公司、電影院</b>隨機輪替，<b>每間店都有自己的樣子</b>，每次<b>格局與補給箱位置都不同</b></span></div>
       <div><span class="ic" style="background:#ff9a5c">打</span><span>攻擊<b>自動瞄準</b>最近的殭屍；<b>衝刺是行走的 3 倍快</b>，閃身是<b>左右閃</b></span></div>
     </div>
     <p class="keys">手機：左搖桿移動 · 右邊按鈕攻擊／衝刺／左右閃身／換武器<br>電腦：WASD 移動 · 空白攻擊 · Shift 衝刺 · E 左右閃身 · Q 換武器 · F 躲車</p>
@@ -480,7 +481,9 @@ function part(parent, geo, material, x, y, z, sx, sy, sz, shadow) {
   return m;
 }
 
-/* ================= Region world (city / factory / school / hospital) =================
+/* ============ Region world (city / factory / school / hospital /
+   police / library / mall / cinema — layout + loot re-rolled per visit)
+   ============
    The fence is not one arena any more: each region is rebuilt on entry,
    exits sit on random sides, and walking out of an open gate leads to a
    random next region. Houses, container homes and vehicles are real
@@ -511,7 +514,11 @@ var THEMES = {
   city:     { name: "城市角落", fog: 0x0e1828, ground: 0xffffff, hemi: 0xa9cbe8, hemiI: 1.75, moon: 0xcfe2ff, moonI: 3.5 },
   factory:  { name: "化學工廠", fog: 0x10211a, ground: 0x93a884, hemi: 0x9fc8a8, hemiI: 1.65, moon: 0xd8ecd2, moonI: 3.3 },
   school:   { name: "學校",     fog: 0x18263e, ground: 0xdcc9a4, hemi: 0xc4d4ea, hemiI: 1.9,  moon: 0xe2eaff, moonI: 3.6 },
-  hospital: { name: "醫院",     fog: 0x1a2c3a, ground: 0xb9d2e4, hemi: 0xc2dcee, hemiI: 2.0,  moon: 0xeaf4ff, moonI: 3.7 }
+  hospital: { name: "醫院",     fog: 0x1a2c3a, ground: 0xb9d2e4, hemi: 0xc2dcee, hemiI: 2.0,  moon: 0xeaf4ff, moonI: 3.7 },
+  police:   { name: "警察局",   fog: 0x101c2e, ground: 0xb4c4d8, hemi: 0xbdd2ea, hemiI: 1.8,  moon: 0xdceaff, moonI: 3.5 },
+  library:  { name: "圖書館",   fog: 0x1a2432, ground: 0xcbb894, hemi: 0xd8e2ee, hemiI: 1.85, moon: 0xeaf0ff, moonI: 3.5 },
+  mall:     { name: "百貨公司", fog: 0x1c1a2e, ground: 0xbfb4cc, hemi: 0xdccfec, hemiI: 1.85, moon: 0xf0e6ff, moonI: 3.5 },
+  cinema:   { name: "電影院",   fog: 0x160f22, ground: 0xa89ab8, hemi: 0xcdbce0, hemiI: 1.75, moon: 0xe8dcff, moonI: 3.4 }
 };
 
 function own(o) { regionDisposables.push(o); return o; }
@@ -570,19 +577,21 @@ function addRectObstacle(x, z, hw, hd, rot) {
    dirX/dirZ = outward normal of the door, width = opening width.
    The crystal sits 1.0 out from the wall plane at every caller, so
    the jamb plane is (x - dirX, z - dirZ). */
-var doorStripeMat = null;
-function getDoorStripeMat() {
-  if (doorStripeMat) return doorStripeMat;
+var doorStripeMat = null, emergencyStripeMat = null;
+function getDoorStripeMat(emergency) {
+  if (emergency ? emergencyStripeMat : doorStripeMat)
+    return emergency ? emergencyStripeMat : doorStripeMat;
   var c = document.createElement("canvas"); c.width = 64; c.height = 128;
   var g = c.getContext("2d");
   for (var i = 0; i < 6; i++) {
-    g.fillStyle = i % 2 ? "#f2f0e8" : "#c21725";
+    g.fillStyle = i % 2 ? "#f2f0e8" : (emergency ? "#1e7a34" : "#c21725");
     g.fillRect(0, i * 128 / 6, 64, 128 / 6 + 1);
   }
   var tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  doorStripeMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
-  return doorStripeMat;
+  var m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 });
+  if (emergency) emergencyStripeMat = m; else doorStripeMat = m;
+  return m;
 }
 function doorGhostMat(color) {
   return own(new THREE.MeshBasicMaterial({
@@ -590,12 +599,15 @@ function doorGhostMat(color) {
     depthWrite: false, depthFunc: THREE.GreaterDepth
   }));
 }
-function addDoorCrystal(x, z, y, groundX, groundZ, dirX, dirZ, width) {
+/* emergency=true: same findable marker (matte, never glowing - only
+   supplies glow) but GREEN, so a building reads as ONE red entrance
+   plus a clearly different emergency exit */
+function addDoorCrystal(x, z, y, groundX, groundZ, dirX, dirZ, width, emergency) {
   dirX = dirX || 0; dirZ = dirZ == null ? 1 : dirZ;
   width = width || 2.8;
   var g = wgroup(x, z, Math.atan2(dirX, dirZ));
   var crystalMat = own(new THREE.MeshStandardMaterial({
-    color: 0xd81f2e, roughness: 0.28, metalness: 0.1, flatShading: true }));
+    color: emergency ? 0x1e9a44 : 0xd81f2e, roughness: 0.28, metalness: 0.1, flatShading: true }));
   var crystal = new THREE.Mesh(own(new THREE.OctahedronGeometry(0.46, 0)), crystalMat);
   crystal.scale.set(0.8, 1.6, 0.8);
   crystal.position.y = y;
@@ -609,7 +621,7 @@ function addDoorCrystal(x, z, y, groundX, groundZ, dirX, dirZ, width) {
      visible their front faces are nearer than the marker itself
      and GreaterDepth rejects them; where the building covers the
      doorway they pass and show through as a faint shadow. */
-  var ghostC = new THREE.Mesh(crystal.geometry, doorGhostMat(0xe23b2e));
+  var ghostC = new THREE.Mesh(crystal.geometry, doorGhostMat(emergency ? 0x2ea84e : 0xe23b2e));
   ghostC.scale.setScalar(1.07);
   ghostC.renderOrder = 999;
   crystal.add(ghostC);
@@ -625,7 +637,7 @@ function addDoorCrystal(x, z, y, groundX, groundZ, dirX, dirZ, width) {
      wall thickness so they read from inside and outside alike */
   var fx = x - dirX, fz = z - dirZ;
   var px = Math.abs(dirZ), pz = Math.abs(dirX);
-  var stripe = getDoorStripeMat();
+  var stripe = getDoorStripeMat(emergency);
   [-1, 1].forEach(function (sd) {
     var post = part(worldGroup, GEO.box, stripe,
       fx + px * sd * (width / 2 + 0.14), 1.3, fz + pz * sd * (width / 2 + 0.14),
@@ -637,7 +649,7 @@ function addDoorCrystal(x, z, y, groundX, groundZ, dirX, dirZ, width) {
     var white = part(worldGroup, GEO.box, mat(0xf2f0e8, 0.7),
       cx, 0.17, cz, size, 0.06, size);
     white.rotation.y = Math.PI / 4; white.receiveShadow = true;
-    var red = part(worldGroup, GEO.box, mat(0xc21725, 0.65),
+    var red = part(worldGroup, GEO.box, mat(emergency ? 0x1e7a34 : 0xc21725, 0.65),
       cx, 0.215, cz, size * 0.78, 0.06, size * 0.78);
     red.rotation.y = Math.PI / 4; red.receiveShadow = true;
   }
@@ -652,6 +664,11 @@ function shuffle(a) {
   }
   return a;
 }
+/* layout randomisation helpers: every visit to a region re-rolls which
+   building sits in which slot, where vehicles/props/grass land, and
+   where the supply crates hide */
+function pick(a) { return a[(Math.random() * a.length) | 0]; }
+function jitter(v, amt) { return v + rand(-amt, amt); }
 
 /* ----- ground / sky / backdrop (global, tinted per region) ----- */
 function asphaltTexture() {
@@ -871,6 +888,258 @@ function besideVehicle(x, z, clearR) {
   return { x: px, z: pz };
 }
 
+/* ----- small named places look like their name: a drink shop has a
+   drink bar, a bakery has a bread table + checkout counter, and so on.
+   Layout re-rolls every visit (mirrored left/right, colours shuffled,
+   tables jittered) like the supply crates do, but the fixtures that
+   define the place are always there, and the doorway lane down the
+   middle is always kept clear so nobody gets stuck at the entrance.
+   Local coords: lx across the shop, u = distance from the back wall
+   toward the door (u=0 back wall, u=d door wall). ----- */
+function shopInterior(g, x, z, w, d, dir, sign) {
+  var flip = Math.random() < 0.5 ? -1 : 1;
+  var Z = function (u) { return dir * (u - d / 2); };
+  var faceDoor = dir > 0 ? 0 : Math.PI;
+  function bx(lx, y, u, sx, sy, sz, col, shadow) {
+    return part(g, GEO.box, mat(col, 0.88), flip * lx, y, Z(u), sx, sy, sz, shadow);
+  }
+  function cy(lx, y, u, sx, sy, sz, col, shadow) {
+    return part(g, GEO.cyl, mat(col, 0.8), flip * lx, y, Z(u), sx, sy, sz, shadow);
+  }
+  function sp(lx, y, u, sx, sy, sz, col) {
+    return part(g, GEO.sph, mat(col, 0.9), flip * lx, y, Z(u), sx, sy, sz, true);
+  }
+  function solid(lx, u, sx, sz) { addSolid(x + flip * lx, z + Z(u), sx, sz); }
+  function obst(lx, u, r) { addObstacle(x + flip * lx, z + Z(u), r); }
+  function label(text, lx, y, u, bg, fg, wdt) {
+    wdt = wdt || 3.0;
+    return signBoard(g, flip * lx, y, Z(u), wdt, wdt * 0.3, text, bg, fg, faceDoor);
+  }
+  /* counter with a lighter top; front face looks toward the door */
+  function counter(lx, u, len, col, topCol) {
+    bx(lx, 0.55, u, len, 1.1, 1.15, col, true);
+    bx(lx, 1.16, u, len + 0.18, 0.13, 1.32, topCol || 0xe8dcc4, true);
+    solid(lx, u, len + 0.1, 1.3);
+  }
+  /* back-wall shelf unit with three rows of coloured goods */
+  function backShelf(lx, len, cols, frameCol) {
+    bx(lx, 1.05, 0.72, len, 2.1, 0.75, frameCol || 0x6b4f30, true);
+    for (var lv = 0; lv < 3; lv++) {
+      bx(lx - len / 4, 0.52 + lv * 0.62, 1.14, len / 2 - 0.25, 0.42, 0.09, cols[(lv) % cols.length]);
+      bx(lx + len / 4, 0.52 + lv * 0.62, 1.14, len / 2 - 0.25, 0.42, 0.09, cols[(lv + 2) % cols.length]);
+    }
+    solid(lx, 0.72, len + 0.1, 0.9);
+  }
+  /* round cafe table + stools, kept out of the doorway lane */
+  function tableSet(lx, u, col) {
+    var jx = lx + rand(-0.35, 0.35), ju = u + rand(-0.3, 0.3);
+    cy(jx, 0.74, ju, 1.65, 0.11, 1.65, 0xe8e2da, true);
+    cy(jx, 0.37, ju, 0.3, 0.74, 0.3, 0x6e6252);
+    [[-1.05, 0], [1.05, 0], [0, -1.05], [0, 1.05]].forEach(function (o) {
+      cy(jx + o[0], 0.46, ju + o[1], 0.58, 0.92, 0.58, col, true);
+    });
+    obst(jx, ju, 1.5);
+  }
+  function fridge(lx, u, col) {
+    bx(lx, 1.0, u, 1.25, 2.0, 0.95, col, true);
+    bx(lx, 1.25, u + 0.5, 1.0, 1.35, 0.07, 0x9fc8d8);
+    [0xc22e1e, 0xd8a83a, 0x2e7a34].forEach(function (c, i) {
+      bx(lx - 0.32 + i * 0.32, 1.25, u + 0.55, 0.2, 0.85, 0.05, c);
+    });
+    solid(lx, u, 1.35, 1.05);
+  }
+  function register(lx, u) {
+    bx(lx, 1.42, u, 0.72, 0.42, 0.6, 0x2c2c30, true);
+    bx(lx, 1.78, u - 0.12, 0.62, 0.42, 0.08, 0x9fc8d8);
+  }
+  var goods = shuffle([0xc22e1e, 0xd8a83a, 0x2e7a34, 0x2e5c7a, 0xd87a9a, 0x7a2e5c]);
+  var accent = pick([0xc2641e, 0x2e7a8f, 0xc22e5c, 0x2e7a34, 0xd8a83a]);
+
+  if (sign === "飲料店") {
+    /* drink bar across the back: sealing machine, tea barrels, cups */
+    backShelf(-1.4, 6.4, goods, 0x4a3a2c);
+    counter(-0.7, 2.15, 7.4, 0x2e6f6b, 0xf2e2b8);
+    label("飲料吧", -1.4, 2.5, 0.3, "#173f3c", "#ffe27a", 3.4);
+    label("菜單", 3.9, 2.35, 0.3, "#f2e8d8", "#173f3c", 2.0);
+    bx(-3.4, 1.55, 2.0, 0.95, 0.7, 0.85, 0x39424e, true);          /* sealing machine */
+    cy(-3.4, 1.32, 2.62, 0.34, 0.3, 0.34, 0xf2d98a);               /* cup under it */
+    [-1.6, -0.5, 0.6].forEach(function (lx, i) {                    /* tea barrels */
+      cy(lx, 1.52, 1.95, 0.62, 0.62, 0.62, [0x8a939c, 0xb08a58, 0x6b7a86][i], true);
+    });
+    [1.7, 2.25].forEach(function (lx) { cy(lx, 1.45, 2.35, 0.36, 0.5, 0.36, 0xf2f0e8); }); /* cup stacks */
+    bx(2.9, 1.4, 2.2, 0.4, 0.42, 0.4, accent);                     /* straw holder */
+    fridge(4.75, 1.5, 0xd8dee2);
+    tableSet(-3.7, d - 2.1, accent); tableSet(3.7, d - 2.1, accent);
+  } else if (sign === "麵包店") {
+    /* bread table in the middle, checkout counter by the door */
+    backShelf(-1.6, 6.2, [0xd8a85c, 0xb87a3a, 0xe8c88a, 0x9a5c34], 0x6b4f30);
+    label("麵包店", -1.6, 2.5, 0.3, "#4a3220", "#ffe2b8", 3.2);
+    bx(-4.55, 0.85, 1.15, 1.5, 1.7, 1.5, 0x8a939c, true);          /* oven */
+    bx(-4.55, 1.0, 1.94, 1.1, 0.85, 0.08, 0x2c2430);
+    solid(-4.55, 1.15, 1.6, 1.6);
+    bx(-1.7, 0.5, 3.7, 4.8, 1.0, 1.8, 0x8a6a42, true);             /* bread table */
+    bx(-1.7, 1.04, 3.7, 5.0, 0.1, 2.0, 0xe8dcc4, true);
+    solid(-1.7, 3.7, 5.0, 2.0);
+    for (var tr = 0; tr < 3; tr++) for (var lf = 0; lf < 4; lf++) {
+      sp(-3.55 + lf * 1.22, 1.24, 3.15 + tr * 0.55, 0.78, 0.42, 0.5,
+        [0xd8a85c, 0xc98a44, 0xe8c88a][(tr + lf) % 3]);             /* loaves on trays */
+    }
+    label("麵包台", -1.7, 0.62, 4.66, "#4a3220", "#ffe2b8", 2.3);
+    counter(3.85, d - 2.3, 2.9, 0x7a4a2e, 0xf2e2b8);               /* checkout */
+    register(4.55, d - 2.45);
+    bx(3.15, 1.45, d - 2.3, 1.35, 0.55, 0.95, 0xcfe0e8, true);     /* cake case */
+    [0xd87a9a, 0xf2e2b8, 0x8a5c34].forEach(function (c, i) {
+      cy(2.78 + i * 0.38, 1.38, d - 2.3, 0.3, 0.34, 0.3, c);
+    });
+    label("櫃檯", 3.85, 0.62, d - 1.66, "#4a3220", "#ffe2b8", 1.9);
+    tableSet(-3.9, d - 2.0, 0xb87a3a);
+  } else if (sign === "咖啡店" || sign === "咖啡書店") {
+    backShelf(sign === "咖啡書店" ? -2.2 : 2.6, 5.6,
+      sign === "咖啡書店" ? [0x8f4a2e, 0x2e5c7a, 0x4a7a3a, 0xd8c95a] : goods, 0x4a3a2c);
+    counter(sign === "咖啡書店" ? 2.4 : -1.8, 2.15, 5.6, 0x4a3220, 0xe8dcc4);
+    label(sign === "咖啡書店" ? "咖啡吧・書架" : "咖啡吧", 0, 2.52, 0.3, "#2c1e14", "#ffe2b8", 4.2);
+    var mx = sign === "咖啡書店" ? 1.2 : -3.2;
+    bx(mx, 1.58, 2.0, 1.5, 0.78, 0.9, 0x8a939c, true);             /* espresso machine */
+    bx(mx, 1.32, 2.5, 1.2, 0.16, 0.3, 0x39424e);
+    [0.9, 1.45, 2.0].forEach(function (o) {
+      cy(mx + o, 1.34, 2.4, 0.3, 0.26, 0.3, 0xf2f0e8);             /* cups */
+    });
+    bx(mx + 2.9, 1.42, 2.15, 1.3, 0.5, 0.9, 0xcfe0e8, true);       /* pastry case */
+    tableSet(-3.7, d - 2.1, accent); tableSet(3.7, d - 2.1, accent);
+  } else if (sign === "便利商店" || sign === "福利社") {
+    backShelf(0, 8.6, goods, 0x5c6b7a);                            /* drink / goods wall */
+    label(sign === "福利社" ? "零食・飲料" : "飲料櫃", -2.6, 2.5, 0.3, "#20303c", "#a8ff7a", 3.4);
+    [-2.7, 2.7].forEach(function (lx, gi) {                         /* gondola shelves */
+      bx(lx, 0.85, 3.9, 1.15, 1.7, 3.3, 0xe8e2da, true);
+      for (var lv = 0; lv < 3; lv++) {
+        bx(lx - 0.62, 0.45 + lv * 0.55, 3.9, 0.08, 0.38, 3.0, goods[(gi + lv) % 6]);
+        bx(lx + 0.62, 0.45 + lv * 0.55, 3.9, 0.08, 0.38, 3.0, goods[(gi + lv + 3) % 6]);
+      }
+      solid(lx, 3.9, 1.35, 3.45);
+    });
+    counter(3.9, d - 1.95, 2.9, 0x2e6f8f, 0xe8e2da);
+    register(4.6, d - 2.1);
+    label("櫃檯", 3.9, 0.62, d - 1.31, "#20303c", "#f2f6f8", 1.9);
+    fridge(-4.8, d - 1.9, 0xd8dee2);
+  } else if (sign === "藥局") {
+    backShelf(0, 8.4, [0xe8eef2, 0xc22e1e, 0x1e7a34, 0x1e6f8f], 0xe8eef2);
+    bx(0, 2.55, 0.34, 1.15, 1.15, 0.12, 0xf2f6f8, true);           /* red cross */
+    bx(0, 2.55, 0.44, 0.34, 0.92, 0.06, 0xc22e1e);
+    bx(0, 2.55, 0.44, 0.92, 0.34, 0.06, 0xc22e1e);
+    counter(-0.8, 2.5, 6.2, 0x1e7a34, 0xf2f6f8);
+    label("領藥櫃檯", -0.8, 0.62, 3.14, "#f2f6f8", "#1e7a34", 2.6);
+    [-3.9, -2.6, 3.4, 4.6].forEach(function (lx) {                  /* waiting chairs */
+      bx(lx, 0.48, d - 1.7, 1.05, 0.14, 0.85, 0x3a6b8a, true);
+      bx(lx, 0.92, d - 1.32, 1.05, 0.78, 0.12, 0x3a6b8a);
+    });
+    solid(-3.25, d - 1.6, 2.6, 1.0); solid(4.0, d - 1.6, 2.5, 1.0);
+  } else if (sign === "五金行") {
+    bx(0, 1.35, 0.55, 9.2, 2.3, 0.35, 0x6e6252, true);             /* pegboard wall */
+    solid(0, 0.55, 9.3, 0.6);
+    for (var tl = 0; tl < 8; tl++) {
+      bx(-3.9 + tl * 1.12, 1.15 + (tl % 2) * 0.85, 0.8, 0.62, 0.72, 0.14, goods[tl % 6]);
+    }
+    label("五金工具", 0, 2.72, 0.34, "#2c2c30", "#ffe27a", 3.2);
+    bx(-2.4, 0.55, 3.6, 5.2, 1.1, 1.7, 0x8a6a42, true);            /* workbench */
+    bx(-2.4, 1.16, 3.6, 5.4, 0.12, 1.9, 0xb08a58, true);
+    solid(-2.4, 3.6, 5.4, 1.9);
+    bx(-3.6, 1.45, 3.5, 1.1, 0.5, 0.8, 0xc22e1e, true);            /* toolbox */
+    [3.9, 4.9].forEach(function (lx, i) {                           /* stacked crates */
+      bx(lx, 0.55, 3.2 + i * 0.4, 1.25, 1.1, 1.25, 0x74563a, true);
+      bx(lx, 1.5, 3.2 + i * 0.4, 1.0, 0.8, 1.0, 0x8a6a42, true);
+      solid(lx, 3.2 + i * 0.4, 1.35, 1.35);
+    });
+    counter(3.9, d - 2.0, 2.9, 0x44525c, 0xe8dcc4);
+    register(4.6, d - 2.15);
+    label("櫃檯", 3.9, 0.62, d - 1.36, "#2c2c30", "#ffe27a", 1.9);
+  } else if (sign === "小吃店" || sign === "鹹酥雞") {
+    counter(-0.8, 2.0, 7.2, sign === "鹹酥雞" ? 0xc2641e : 0x8a3a2e, 0xe8dcc4);
+    label(sign === "鹹酥雞" ? "現炸區" : "小吃攤", -0.8, 2.5, 0.3, "#3a1e14", "#ffe2b8", 3.2);
+    label("菜單", 3.9, 2.35, 0.3, "#f2e8d8", "#8a3a2e", 2.0);
+    if (sign === "鹹酥雞") {
+      bx(-2.6, 1.5, 2.0, 2.2, 0.62, 1.0, 0xcfe0e8, true);          /* display case */
+      for (var fd = 0; fd < 6; fd++)
+        sp(-3.35 + (fd % 3) * 0.75, 1.42, 1.82 + Math.floor(fd / 3) * 0.4, 0.5, 0.36, 0.42, 0xd87a2e);
+      bx(0.6, 1.42, 1.95, 1.5, 0.45, 0.95, 0x39424e, true);        /* fryer */
+      cy(2.2, 1.5, 2.0, 0.55, 0.6, 0.55, 0x8a939c, true);
+    } else {
+      [-2.8, -1.2, 0.5].forEach(function (lx) {                    /* cooking pots */
+        cy(lx, 1.5, 2.0, 0.95, 0.58, 0.95, 0x9aa4ae, true);
+        cy(lx, 1.82, 2.0, 0.82, 0.09, 0.82, 0xd8c95a);
+      });
+      bx(2.3, 1.45, 2.05, 1.3, 0.5, 0.9, 0x2c2c30, true);          /* stove */
+    }
+    fridge(4.75, 1.5, 0xd8dee2);
+    tableSet(-3.7, d - 2.1, accent); tableSet(3.7, d - 2.1, accent);
+  } else if (sign === "民宅") {
+    bx(0, 1.55, 0.42, 3.4, 1.9, 0.16, 0x1a2634, true);             /* TV on back wall */
+    bx(0, 0.42, 0.95, 3.8, 0.84, 0.8, 0x5c4a34, true);
+    solid(0, 0.95, 3.9, 0.9);
+    bx(0, 0.16, 3.05, 4.6, 0.06, 2.8, accent);                     /* rug */
+    bx(0, 0.48, 4.0, 3.6, 0.72, 1.25, 0x5c6b52, true);             /* sofa facing TV */
+    bx(0, 0.95, 4.6, 3.6, 0.95, 0.32, 0x4a5c44, true);
+    solid(0, 4.2, 3.7, 1.65);
+    bx(0, 0.42, 2.6, 1.9, 0.5, 0.95, 0x8a6a42, true);              /* coffee table */
+    solid(0, 2.6, 2.0, 1.05);
+    bx(-4.3, 0.45, 1.9, 1.9, 0.9, 3.4, 0xd8dee2, true);            /* bed */
+    bx(-4.3, 0.72, 1.1, 1.6, 0.28, 0.8, 0xf2f6f8);
+    bx(-4.3, 0.66, 2.6, 1.75, 0.24, 1.9, accent);
+    solid(-4.3, 1.9, 2.0, 3.5);
+    bx(4.6, 1.1, 1.6, 1.5, 2.2, 2.6, 0x74563a, true);              /* wardrobe */
+    solid(4.6, 1.6, 1.6, 2.7);
+    tableSet(3.8, d - 2.0, 0x8a6a42);
+  } else if (sign === "辦公室") {
+    bx(0, 1.8, 0.4, 5.2, 1.7, 0.14, 0xf2f6f8, true);               /* whiteboard */
+    label("辦公室", 0, 2.85, 0.34, "#20303c", "#f2f6f8", 2.8);
+    [-2.9, 2.9].forEach(function (lx) {                             /* desks + monitors */
+      bx(lx, 0.55, 3.3, 3.6, 1.1, 1.6, 0x8a6a42, true);
+      bx(lx - 0.8, 1.48, 3.0, 1.1, 0.75, 0.09, 0x141c26);
+      bx(lx + 0.9, 1.16, 3.55, 1.1, 0.07, 0.8, 0xe8e4da);
+      bx(lx, 0.45, 4.55, 0.95, 0.12, 0.85, 0x2e4a66);
+      solid(lx, 3.65, 3.7, 2.4);
+    });
+    [-4.4, -3.1, 3.1, 4.4].forEach(function (lx, i) {               /* filing cabinets */
+      bx(lx, 0.95, 1.0, 1.2, 1.9, 0.75, i % 2 ? 0x6b7a86 : 0x5c6b7a, true);
+      solid(lx, 1.0, 1.3, 0.85);
+    });
+  } else if (sign === "值班室") {
+    counter(-1.6, 2.2, 4.6, 0x2e4a66, 0xd8dee6);                   /* duty desk */
+    bx(-2.4, 1.62, 2.0, 1.15, 0.8, 0.09, 0x141c26);
+    label("值班台", -1.6, 2.5, 0.3, "#16283e", "#f2f6f8", 3.0);
+    bx(3.9, 0.45, 2.2, 1.9, 0.9, 3.6, 0x51606e, true);             /* cot */
+    bx(3.9, 0.68, 1.2, 1.55, 0.26, 0.8, 0xf2f6f8);
+    solid(3.9, 2.2, 2.0, 3.7);
+    [-4.5, -3.2].forEach(function (lx, i) {                         /* lockers */
+      bx(lx, 0.95, 0.95, 1.2, 1.9, 0.7, i ? 0x46688a : 0x3a5c7a, true);
+      solid(lx, 0.95, 1.3, 0.8);
+    });
+    tableSet(-3.6, d - 2.0, 0x5c6b7a);
+  } else if (sign === "警員宿舍") {
+    [-3.4, 0.2].forEach(function (lx, i) {                          /* bunk beds */
+      bx(lx, 0.45, 2.1, 2.0, 0.9, 3.6, 0xd8dee2, true);
+      bx(lx, 0.68, 1.15, 1.65, 0.26, 0.8, 0xf2f6f8);
+      bx(lx, 0.62, 2.8, 1.85, 0.22, 1.9, i ? 0x2e4a72 : 0x46688a);
+      solid(lx, 2.1, 2.1, 3.7);
+    });
+    label("警員宿舍", -1.6, 2.55, 0.3, "#16283e", "#f2f6f8", 3.4);
+    [3.2, 4.5].forEach(function (lx, i) {                           /* lockers */
+      bx(lx, 0.95, 0.95, 1.2, 1.9, 0.7, i ? 0x46688a : 0x3a5c7a, true);
+      solid(lx, 0.95, 1.3, 0.8);
+    });
+    bx(3.85, 0.55, 3.6, 2.6, 1.1, 1.4, 0x8a6a42, true);            /* desk */
+    solid(3.85, 3.6, 2.7, 1.5);
+    tableSet(-3.7, d - 2.0, 0x5c6b7a);
+  } else {
+    /* plain room fallback */
+    bx(-w / 4, 0.55, d / 2 - 0.8, 2.2, 0.14, 1.1, 0x8a6a42, true);
+    solid(-w / 4, d / 2 - 0.8, 2.3, 1.2);
+    bx(w / 4, 0.5, 1.1, 2.6, 1.0, 0.9, 0x5c6b52, true);
+    solid(w / 4, 1.1, 2.7, 1.0);
+    bx(w / 3, 0.75, d - 2.2, 1.0, 1.5, 0.9, 0x9aa4ae, true);
+    solid(w / 3, d - 2.2, 1.1, 1.0);
+  }
+}
+
 function house(x, z, w, d, color, sign, opts) {
   opts = opts || {};
   var dir = opts.door === "N" ? -1 : 1;
@@ -889,20 +1158,9 @@ function house(x, z, w, d, color, sign, opts) {
   }
   var floor = part(g, GEO.box, mat(opts.floor || 0x7d6c54, 0.95), 0, 0.07, 0, w, 0.14, d);
   floor.receiveShadow = true;
-  /* interior furniture so it reads as a real room */
-  if (opts.interior !== false) {
-    part(g, GEO.box, mat(0x8a6a42, 0.9), -w / 4, 0.55, -dir * d / 5, 2.2, 0.14, 1.1, true);
-    part(g, GEO.box, mat(0x6b4f30, 0.9), -w / 4 - 0.9, 0.28, -dir * d / 5, 0.14, 0.56, 0.9);
-    part(g, GEO.box, mat(0x6b4f30, 0.9), -w / 4 + 0.9, 0.28, -dir * d / 5, 0.14, 0.56, 0.9);
-    part(g, GEO.box, mat(0x5c6b52, 0.92), w / 4, 0.5, -dir * (d / 2 - 0.9), 2.6, 1.0, 0.8, true);
-    part(g, GEO.box, mat(0x9aa4ae, 0.7, 0.3), w / 3, 0.75, dir * d / 6, 1.0, 1.5, 0.8, true);
-    part(g, GEO.box, mat(0x74563a, 0.92), -w / 3, 0.45, dir * d / 4, 1.1, 0.9, 1.1, true);
-    /* every piece of furniture is solid: no walking through cabinets */
-    addSolid(x - w / 4, z - dir * d / 5, 2.3, 1.2);
-    addSolid(x + w / 4, z - dir * (d / 2 - 0.9), 2.7, 0.9);
-    addSolid(x + w / 3, z + dir * d / 6, 1.1, 0.9);
-    addSolid(x - w / 3, z + dir * d / 4, 1.2, 1.2);
-  }
+  /* interior matches the name on the sign (drink bar, bread table,
+     checkout counter, ...), layout mirrored at random per visit */
+  if (opts.interior !== false) shopInterior(g, x, z, w, d, dir, sign);
   var doorW = opts.doorW || 1.8;
   var segW = (w - doorW) / 2;
   var doorZ = dir * d / 2, backZ = -dir * d / 2;
@@ -947,7 +1205,10 @@ function house(x, z, w, d, color, sign, opts) {
     hw: w / 2, hd: d / 2,
     doorX: x, doorZ: z + dir * (d / 2 + 1.6),
     doorInX: x, doorInZ: z + dir * (d / 2 - 1.6),
-    fadeMats: fadeMats, shadowMeshes: shadowMeshes, group: g
+    fadeMats: fadeMats, shadowMeshes: shadowMeshes, group: g,
+    /* resident zombie stands in the clear centre lane, never inside
+       a counter or shelf */
+    spawnSpots: [[0, dir * 1.6]]
   });
 }
 
@@ -1052,6 +1313,88 @@ function facadeTexture(kind, base) {
     }
     g.fillStyle = "#c22e1e"; g.fillRect(0, 118, 512, 10);
     g.fillStyle = "#f2f0e8"; g.fillRect(0, 132, 512, 6);
+  } else if (kind === "police") {
+    /* navy station: barred windows, blue band, gold badge (matte) */
+    for (i = 0; i < 8; i++) {
+      x = 24 + i * 60;
+      g.fillStyle = "#1a2634"; g.fillRect(x, 22, 40, 52);
+      g.fillStyle = "rgba(160,205,240,.28)"; g.fillRect(x + 3, 25, 34, 18);
+      g.fillStyle = "rgba(0,0,0,.45)";
+      for (var b = 0; b < 4; b++) g.fillRect(x + 6 + b * 9, 22, 3, 52);
+    }
+    g.fillStyle = "#1e3a5c"; g.fillRect(0, 92, 512, 26);
+    g.fillStyle = "#f2f6f8"; g.fillRect(0, 92, 512, 4); g.fillRect(0, 114, 512, 4);
+    g.fillStyle = "#d8a83a";
+    g.beginPath(); g.arc(256, 52, 30, 0, 6.29); g.fill();
+    g.fillStyle = "#1e3a5c";
+    g.beginPath(); g.arc(256, 52, 23, 0, 6.29); g.fill();
+    g.fillStyle = "#f2d98a";
+    g.beginPath();
+    for (var sp = 0; sp < 10; sp++) {
+      var sa = -Math.PI / 2 + sp * Math.PI / 5, sr = sp % 2 ? 8 : 18;
+      var sx2 = 256 + Math.cos(sa) * sr, sy2 = 52 + Math.sin(sa) * sr;
+      if (sp === 0) g.moveTo(sx2, sy2); else g.lineTo(sx2, sy2);
+    }
+    g.closePath(); g.fill();
+    for (i = 0; i < 8; i++) {
+      x = 24 + i * 60;
+      g.fillStyle = "#22344a"; g.fillRect(x, 128, 40, 24);
+    }
+  } else if (kind === "library") {
+    /* stone columns + pediment + open-book emblem (matte) */
+    g.fillStyle = "#e8dcc4";
+    g.beginPath(); g.moveTo(156, 34); g.lineTo(256, 6); g.lineTo(356, 34); g.closePath(); g.fill();
+    g.fillRect(146, 34, 220, 8);
+    for (i = 0; i < 9; i++) {
+      x = 30 + i * 56;
+      g.fillStyle = "#e8dcc4"; g.fillRect(x, 48, 18, 92);
+      g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x + 13, 48, 5, 92);
+      g.fillStyle = "#22344a"; g.fillRect(x + 24, 58, 26, 66);
+      g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(x + 27, 61, 9, 22);
+    }
+    g.fillStyle = "#f2e8d8";
+    g.beginPath();
+    g.moveTo(256, 62); g.quadraticCurveTo(232, 50, 214, 56);
+    g.lineTo(214, 88); g.quadraticCurveTo(232, 82, 256, 94);
+    g.quadraticCurveTo(280, 82, 298, 88);
+    g.lineTo(298, 56); g.quadraticCurveTo(280, 50, 256, 62);
+    g.fill();
+    g.strokeStyle = "#8a6a42"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(256, 62); g.lineTo(256, 94); g.stroke();
+  } else if (kind === "mall") {
+    /* department store: glass panels + matte sale banners */
+    var bannerCols = ["#c22e5c", "#2e7a8f", "#d8a83a", "#5c4a8a", "#2e7a34", "#c2641e"];
+    for (i = 0; i < 6; i++) {
+      x = 14 + i * 84;
+      g.fillStyle = bannerCols[i % 6]; g.fillRect(x, 10, 62, 34);
+      g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x + 8, 20, 46, 6);
+      g.fillRect(x + 16, 31, 30, 5);
+    }
+    for (i = 0; i < 8; i++) {
+      x = 16 + i * 62;
+      g.fillStyle = "#1c2c38"; g.fillRect(x, 58, 50, 84);
+      g.fillStyle = "rgba(150,210,235,.30)";
+      g.beginPath();
+      g.moveTo(x + 6, 142); g.lineTo(x + 26, 58); g.lineTo(x + 38, 58); g.lineTo(x + 18, 142);
+      g.fill();
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x, 96, 50, 4);
+    }
+  } else if (kind === "cinema") {
+    /* cinema: marquee band + matte poster panels + star */
+    g.fillStyle = "#f2e2b8"; g.fillRect(56, 8, 400, 40);
+    g.strokeStyle = "#c22e1e"; g.lineWidth = 6; g.strokeRect(56, 8, 400, 40);
+    g.fillStyle = "#8a2a3a";
+    for (i = 0; i < 12; i++) { g.beginPath(); g.arc(80 + i * 32, 28, 6, 0, 6.29); g.fill(); }
+    var posterCols = ["#2e5c7a", "#c2641e", "#4a7a3a", "#7a2e5c", "#d8a83a", "#3a6b8a"];
+    for (i = 0; i < 6; i++) {
+      x = 22 + i * 82;
+      g.fillStyle = "#e8e2d4"; g.fillRect(x - 3, 60, 60, 88);
+      g.fillStyle = posterCols[i % 6]; g.fillRect(x, 63, 54, 62);
+      g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(x + 7, 132, 40, 6);
+      g.fillRect(x + 13, 141, 28, 4);
+      g.fillStyle = "rgba(255,255,255,.35)";
+      g.beginPath(); g.arc(x + 27, 94, 15, 0, 6.29); g.fill();
+    }
   } else {
     for (var row = 0; row < 2; row++) {
       y = row === 0 ? 18 : 92;
@@ -1105,12 +1448,45 @@ function bigBuilding(x, z, w, d, opts) {
   floor.receiveShadow = true;
   var doors = [];
   var doorDefs = opts.doors || [{ side: "S", at: 0, width: 3 }];
+  /* a building with an emergency exit has exactly ONE labelled main
+     entrance (red crystal + 出入口 board); the other opening is the
+     緊急出口 (green crystal + green boards inside AND outside).
+     Boards hang BESIDE the opening on the wall face, never centred
+     over the doorway where they would cover the player walking
+     through (the cinema 1廳 sign used to do exactly that). */
+  var hasEmergency = doorDefs.some(function (dd) { return dd.emergency; });
+  function doorBoards(side, fixed, gap, len) {
+    if (!hasEmergency) return;
+    var horiz = side === "S" || side === "N";
+    var out = (side === "S" || side === "E") ? 1 : -1;
+    var dir = gap.at >= 0 ? 1 : -1;
+    var centre = gap.at + dir * (gap.width / 2 + 1.75);
+    if (Math.abs(centre) > len / 2 - 1.7) centre = gap.at - dir * (gap.width / 2 + 1.75);
+    var text = gap.emergency ? "緊急出口" : "出入口";
+    var bg = gap.emergency ? "#1e7a34" : "#20303c";
+    var fg = "#f2f6f8";
+    var outRot = horiz ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2);
+    var inRot = horiz ? (out > 0 ? Math.PI : 0) : (out > 0 ? -Math.PI / 2 : Math.PI / 2);
+    var outSign, inSign;
+    if (horiz) {
+      outSign = signBoard(g, centre, 2.35, fixed + out * 0.3, 3.1, 0.72, text, bg, fg, outRot);
+      inSign = signBoard(g, centre, 2.35, fixed - out * 0.3, 3.1, 0.72, text, bg, fg, inRot);
+    } else {
+      outSign = signBoard(g, fixed + out * 0.3, 2.35, centre, 3.1, 0.72, text, bg, fg, outRot);
+      inSign = signBoard(g, fixed - out * 0.3, 2.35, centre, 3.1, 0.72, text, bg, fg, inRot);
+    }
+    /* outside board is part of the shell and fades with it; the inside
+       board stays readable while you are indoors looking for the exit */
+    outSign.material.transparent = true;
+    fadeMats.push(outSign.material);
+    return inSign;
+  }
   ["S", "N", "W", "E"].forEach(function (side) {
     var horiz = side === "S" || side === "N";
     var len = horiz ? w : d;
     var fixed = side === "S" ? d / 2 : side === "N" ? -d / 2 : side === "E" ? w / 2 : -w / 2;
     var gaps = doorDefs.filter(function (dd) { return dd.side === side; })
-      .map(function (dd) { return { at: dd.at || 0, width: dd.width || 2.8 }; })
+      .map(function (dd) { return { at: dd.at || 0, width: dd.width || 2.8, emergency: !!dd.emergency }; })
       .sort(function (a, b) { return a.at - b.at; });
     var cursor = -len / 2;
     var spans = [];
@@ -1141,10 +1517,12 @@ function bigBuilding(x, z, w, d, opts) {
         part(g, GEO.box, mat(0x9aa4ae, 0.9), gap.at, 0.08, fixed + outZ * 0.65, gap.width + 0.8, 0.16, 1.3);
         doors.push({
           x: x + gap.at, z: z + fixed + outZ * 2.0,
-          inX: x + gap.at, inZ: z + fixed - outZ * 2.0
+          inX: x + gap.at, inZ: z + fixed - outZ * 2.0,
+          emergency: gap.emergency
         });
         addDoorCrystal(x + gap.at, z + fixed + outZ * 1.0, 4.0,
-          x + gap.at, z + fixed + outZ * 0.85, 0, outZ, gap.width);
+          x + gap.at, z + fixed + outZ * 0.85, 0, outZ, gap.width, gap.emergency);
+        doorBoards(side, fixed, gap, len);
       } else {
         wp(GEO.box, wallM, fixed, 2.7 + lintelH / 2, gap.at, t, lintelH, gap.width + 0.2);
         var outX = side === "E" ? 1 : -1;
@@ -1152,10 +1530,12 @@ function bigBuilding(x, z, w, d, opts) {
         part(g, GEO.box, mat(0x9aa4ae, 0.9), fixed + outX * 0.65, 0.08, gap.at, 1.3, 0.16, gap.width + 0.8);
         doors.push({
           x: x + fixed + outX * 2.0, z: z + gap.at,
-          inX: x + fixed - outX * 2.0, inZ: z + gap.at
+          inX: x + fixed - outX * 2.0, inZ: z + gap.at,
+          emergency: gap.emergency
         });
         addDoorCrystal(x + fixed + outX * 1.0, z + gap.at, 4.0,
-          x + fixed + outX * 0.85, z + gap.at, outX, 0, gap.width);
+          x + fixed + outX * 0.85, z + gap.at, outX, 0, gap.width, gap.emergency);
+        doorBoards(side, fixed, gap, len);
       }
     });
   });
@@ -1206,7 +1586,8 @@ function bigBuilding(x, z, w, d, opts) {
     kind: opts.kind || "building", name: opts.name || opts.sign || "建築物",
     x: x, z: z, hw: w / 2, hd: d / 2, doors: doors,
     doorX: first.x, doorZ: first.z, doorInX: first.inX, doorInZ: first.inZ,
-    fadeMats: fadeMats, shadowMeshes: shadowMeshes, group: g, spawnSpots: []
+    fadeMats: fadeMats, shadowMeshes: shadowMeshes, group: g, spawnSpots: [],
+    doorDefs: doorDefs
   });
 }
 
@@ -1253,10 +1634,12 @@ function classroomInterior(h) {
     ibox(h, mat(0xe8e4da, 0.8), cx + 0.9, 1.6, -D / 2 + 0.44, 1.7, 0.07, 0.03);
     ibox(h, mat(0x8a6a42, 0.9), cx, 0.5, -D / 2 + 1.7, 2.2, 1.0, 0.9, true);
     isolid(h, cx, -D / 2 + 1.7, 2.3, 1.0);
-    isign(h, cx, 2.35, -0.28, 2.6, classNames[ci], "#f2e8d8", "#8f4a1e", 0);
-    /* student desks in rows */
+    /* class board beside the classroom door, never over the opening */
+    isign(h, cx + (cx < 0 ? 2.9 : -2.9), 2.35, -0.28, 2.6, classNames[ci], "#f2e8d8", "#8f4a1e", 0);
+    /* student desks in rows, pulled forward so a clear corridor runs
+       behind the last row to the classroom door */
     for (var r = 0; r < 2; r++) for (var cix = -1; cix <= 1; cix++) {
-      var dx = cx + cix * 2.9, dz = -4.6 + r * 2.1;
+      var dx = cx + cix * 2.9, dz = -5.2 + r * 2.0;
       ibox(h, mat(0xb08a58, 0.85), dx, 0.74, dz, 1.2, 0.09, 0.7, true);
       ibox(h, mat(0x6b7a86, 0.7, 0.3), dx, 0.36, dz, 1.05, 0.72, 0.1);
       ibox(h, mat(0x4a5c72, 0.85), dx, 0.45, dz + 0.72, 0.85, 0.09, 0.5);
@@ -1278,7 +1661,7 @@ function classroomInterior(h) {
   }
   ibox(h, mat(0x2e5c46, 0.9), -10, 1.8, D / 2 - 0.32, 5.5, 1.6, 0.12);
   isign(h, -10, 2.85, D / 2 - 0.36, 3.2, "公佈欄", "#f2e8d8", "#2e5c46", Math.PI);
-  h.spawnSpots = [[-17, -5.5], [3.5, -6], [17, -4.5], [-10, 4.5]];
+  h.spawnSpots = [[-17, 4.5], [17, 4.5], [0, -1.45], [-14, -1.45]];
 }
 function gymInterior(h) {
   var W = h.hw * 2, D = h.hd * 2;
@@ -1299,12 +1682,16 @@ function gymInterior(h) {
     h.group.add(rim);
     iobst(h, 0, s * (D / 2 - 2.2), 0.6);
   });
-  /* bleachers along the east wall: lowest row nearest the court,
-     each row behind it (toward the wall) one step higher */
+  /* bleachers along the wall OPPOSITE the side entrance (they used to
+     sit on the east wall and jam that door when the gym was on the
+     west side): lowest row nearest the court, each row behind it
+     (toward the wall) one step higher */
+  var doorSide = (h.doorDefs && h.doorDefs[0] && h.doorDefs[0].side) || "W";
+  var bs = doorSide === "E" ? -1 : 1;
   for (var i = 0; i < 3; i++) {
-    ibox(h, mat(0x5c6b7a, 0.85), W / 2 - 2.8 + i * 0.85, 0.35 + i * 0.42, 0, 0.85, 0.7 + i * 0.84, D - 8, true);
+    ibox(h, mat(0x5c6b7a, 0.85), bs * (W / 2 - 2.8 + i * 0.85), 0.35 + i * 0.42, 0, 0.85, 0.7 + i * 0.84, D - 8, true);
   }
-  isolid(h, W / 2 - 1.95, 0, 2.6, D - 8);
+  isolid(h, bs * (W / 2 - 1.95), 0, 2.6, D - 8);
   var matCols = [0x2e6f8f, 0xc22e1e, 0x2e7a34, 0xd8a83a];
   matCols.forEach(function (col, mi) {
     ibox(h, mat(col, 0.92), -W / 2 + 2.2, 0.3 + mi * 0.34, D / 2 - 2.4, 3.2, 0.32, 2.0, true);
@@ -1323,15 +1710,15 @@ function libraryInterior(h) {
   for (var row = 0; row < 3; row++) {
     var lz = -D / 2 + 3 + row * 4.2;
     for (var sx = -1; sx <= 1; sx += 2) {
-      var lx = sx * (W / 4 + 0.6);
-      ibox(h, mat(0x6b4f30, 0.9), lx, 1.05, lz, 6.4, 2.1, 0.7, true);
+      var lx = sx * (W / 4 + 0.3);
+      ibox(h, mat(0x6b4f30, 0.9), lx, 1.05, lz, 5.8, 2.1, 0.7, true);
       for (var lv = 0; lv < 3; lv++) {
         ibox(h, mat(bookCols[(row + lv + (sx > 0 ? 2 : 0)) % 5], 0.9),
-          lx, 0.55 + lv * 0.62, lz + 0.38, 5.9, 0.42, 0.08);
+          lx, 0.55 + lv * 0.62, lz + 0.38, 5.3, 0.42, 0.08);
         ibox(h, mat(bookCols[(row + lv + 3) % 5], 0.9),
-          lx, 0.55 + lv * 0.62, lz - 0.38, 5.9, 0.42, 0.08);
+          lx, 0.55 + lv * 0.62, lz - 0.38, 5.3, 0.42, 0.08);
       }
-      isolid(h, lx, lz, 6.5, 0.8);
+      isolid(h, lx, lz, 5.9, 0.8);
     }
   }
   /* reading tables near the south windows */
@@ -1343,6 +1730,96 @@ function libraryInterior(h) {
   });
   isign(h, 0, 2.5, -D / 2 + 0.4, 3.4, "圖書館", "#f2e8d8", "#5c4028", 0);
   h.spawnSpots = [[-6, -5], [6, 1], [0, 5]];
+}
+
+/* ----- children's library: low picture-book shelves, small child
+   tables + child chairs, a real play area (soft mats, slide, ball
+   pit, toy blocks) and a story corner with cushions. Play side and
+   reading side swap at random; the main-door lane (side wall, z=0)
+   and the emergency-exit lane (south wall, x=0) stay clear. ----- */
+function childLibraryInterior(h) {
+  var W = h.hw * 2, D = h.hd * 2;
+  var f = Math.random() < 0.5 ? -1 : 1;   /* play area side */
+  var bookCols = shuffle([0xc22e5c, 0xd8a83a, 0x2e7a34, 0x2e9ac2, 0x7a2e9a, 0xe8641e]);
+  /* low picture-book shelves across the north half, centre aisle open */
+  [-5.6, -2.9].forEach(function (lz, row) {
+    [-4.6, 4.6].forEach(function (lx) {
+      ibox(h, mat(0xb08a58, 0.9), lx, 0.65, lz, 7.0, 1.3, 0.7, true);
+      for (var lv = 0; lv < 2; lv++) {
+        ibox(h, mat(bookCols[(row + lv) % 6], 0.9), lx - 1.75, 0.42 + lv * 0.55, lz + 0.38, 3.2, 0.4, 0.08);
+        ibox(h, mat(bookCols[(row + lv + 3) % 6], 0.9), lx + 1.75, 0.42 + lv * 0.55, lz + 0.38, 3.2, 0.4, 0.08);
+        ibox(h, mat(bookCols[(row + lv + 1) % 6], 0.9), lx, 0.42 + lv * 0.55, lz - 0.38, 6.5, 0.4, 0.08);
+      }
+      isolid(h, lx, lz, 7.1, 0.85);
+    });
+  });
+  isign(h, 0, 2.55, -D / 2 + 0.42, 3.6, "繪本區", "#f2e8d8", "#c22e5c", 0);
+  /* service counter along the north wall, clear of the shelf aisle */
+  ibox(h, mat(0x2e7a34, 0.85), f * 6.6, 0.55, -D / 2 + 0.85, 5.0, 1.1, 1.3, true);
+  ibox(h, mat(0xf2e8d8, 0.8), f * 6.6, 1.16, -D / 2 + 0.85, 5.2, 0.13, 1.45, true);
+  isolid(h, f * 6.6, -D / 2 + 0.85, 5.2, 1.5);
+  isign(h, f * 6.6, 2.3, -D / 2 + 0.42, 2.8, "櫃檯", "#f2e8d8", "#2e7a34", 0);
+  /* story corner: round rug + cushions in the middle, off the door lane */
+  var rug = icyl(h, mat(0xd87a9a, 0.95), 0, 0.17, -1.15, 4.6, 0.07, 4.6);
+  rug.receiveShadow = true;
+  [-1.7, 0, 1.7].forEach(function (lx, i) {
+    icyl(h, mat(bookCols[i % 6], 0.95), lx, 0.32, -1.5, 1.05, 0.34, 1.05, true);
+    iobst(h, lx, -1.5, 0.62);
+  });
+  isign(h, -f * 6.6, 2.3, -D / 2 + 0.42, 3.4, "說故事角落", "#f2e8d8", "#7a2e9a", 0);
+  /* child reading table + small child chairs (opposite the play area) */
+  var tx = -f * 5.3, tz = 3.9;
+  ibox(h, mat(0xe8c88a, 0.88), tx, 0.52, tz, 4.4, 0.13, 2.3, true);
+  [[-1.9, -0.9], [1.9, -0.9], [-1.9, 0.9], [1.9, 0.9]].forEach(function (o) {
+    ibox(h, mat(0xb08a58, 0.9), tx + o[0], 0.26, tz + o[1], 0.18, 0.52, 0.18);
+  });
+  ibox(h, mat(0xc22e5c, 0.9), tx - 0.9, 0.64, tz, 1.0, 0.1, 0.75);   /* open picture books */
+  ibox(h, mat(0x2e9ac2, 0.9), tx + 1.0, 0.64, tz + 0.3, 1.0, 0.1, 0.75);
+  var chairCols = shuffle(bookCols.slice());
+  [[-1.5, -1.75], [0, -1.75], [1.5, -1.75], [-1.5, 1.75], [0, 1.75], [1.5, 1.75]]
+    .forEach(function (o, i) {
+      var cx = tx + o[0], cz = tz + o[1], col = chairCols[i % 6];
+      ibox(h, mat(col, 0.9), cx, 0.34, cz, 0.72, 0.1, 0.68, true);        /* child seat */
+      ibox(h, mat(col, 0.9), cx, 0.66, cz + (o[1] < 0 ? -0.34 : 0.34), 0.72, 0.62, 0.1, true);
+      ibox(h, mat(0x6e6252, 0.85), cx, 0.16, cz, 0.55, 0.32, 0.5);
+    });
+  isolid(h, tx, tz, 4.6, 4.5);
+  /* zone boards on the side walls, clear of the emergency-exit board */
+  isign(h, -f * (W / 2 - 0.42), 2.35, tz, 3.6, "兒童閱讀區", "#f2e8d8", "#2e7a34", f * Math.PI / 2);
+  /* play area: coloured soft mats, slide, ball pit, toy blocks */
+  var px = f * 5.5, pz = 4.1;
+  [[-1.75, -1.5, 0xd87a9a], [1.75, -1.5, 0x6fb3c9], [-1.75, 1.5, 0xa8c97a], [1.75, 1.5, 0xf2d98a]]
+    .forEach(function (m) {
+      var tile = ibox(h, mat(m[2], 0.96), px + m[0], 0.17, pz + m[1], 3.5, 0.07, 3.0);
+      tile.receiveShadow = true;
+    });
+  /* small slide: steps up, sloped chute down (solid, nobody clips in) */
+  for (var st = 0; st < 3; st++)
+    ibox(h, mat(0x2e9ac2, 0.88), px + f * 2.9, 0.3 + st * 0.42, pz - 2.2 + st * 0.55,
+      1.25, 0.6 + st * 0.84, 0.55, true);
+  var chute = ibox(h, mat(0xe8641e, 0.85), px + f * 2.9, 0.85, pz + 0.35, 1.15, 0.14, 3.1, true);
+  chute.rotation.x = 0.52;
+  isolid(h, px + f * 2.9, pz - 0.7, 1.45, 4.6);
+  /* ball pit: low walls + coloured balls */
+  var pitX = px - f * 1.9, pitZ = pz + 1.9;
+  ibox(h, mat(0x7a2e9a, 0.9), pitX, 0.42, pitZ - 1.15, 3.3, 0.85, 0.28, true);
+  ibox(h, mat(0x7a2e9a, 0.9), pitX, 0.42, pitZ + 1.15, 3.3, 0.85, 0.28, true);
+  ibox(h, mat(0x9a4aba, 0.9), pitX - 1.55, 0.42, pitZ, 0.28, 0.85, 2.6, true);
+  ibox(h, mat(0x9a4aba, 0.9), pitX + 1.55, 0.42, pitZ, 0.28, 0.85, 2.6, true);
+  for (var bl = 0; bl < 12; bl++) {
+    part(h.group, GEO.sph, mat(bookCols[bl % 6], 0.9),
+      pitX - 1.15 + (bl % 4) * 0.75, 0.62, pitZ - 0.65 + Math.floor(bl / 4) * 0.65,
+      0.62, 0.62, 0.62, true);
+  }
+  isolid(h, pitX, pitZ, 3.45, 2.75);
+  /* toy blocks stacked in the corner of the mats */
+  [[0, 0, 0], [0.95, 0, 0.2], [0.45, 0, 0.95], [0.45, 0.92, 0.45]].forEach(function (b, i) {
+    ibox(h, mat(bookCols[(i + 2) % 6], 0.9),
+      px - f * 2.75 + f * b[0], 0.62 + b[1], pz - 2.35 + b[2], 0.9, 0.9, 0.9, true);
+  });
+  isolid(h, px - f * 2.3, pz - 1.9, 2.1, 2.1);
+  isign(h, f * (W / 2 - 0.42), 2.35, pz, 3.8, "兒童遊戲區", "#f2e8d8", "#c2641e", -f * Math.PI / 2);
+  h.spawnSpots = [[0, 1.1], [-f * 5.3, 7.3], [f * 2.6, 0.2]];
 }
 
 /* ----- chemical plant interior: reactors, pipes, control room ----- */
@@ -1367,16 +1844,18 @@ function plantInterior(h) {
     ibox(h, mat(0x1a2e2a, 0.4), 17 + o, 1.45, 3.0, 1.05, 0.75, 0.1);
   });
   isolid(h, 17, 3.2, 4.7, 1.2);
-  isign(h, 13.8, 2.35, 6.2, 2.6, "控制室", "#20303c", "#a8ff7a", -Math.PI / 2);
-  /* chemical barrel rows + storage racks + hazard floor stripes */
-  var barrelCols = [0x2e6f8f, 0xd8c95a, 0x4a7a3a, 0x8f4a2e];
+  isign(h, 13.8, 2.35, 3.4, 2.6, "控制室", "#20303c", "#a8ff7a", -Math.PI / 2);
+  /* chemical barrel rows + storage racks + hazard floor stripes;
+     row offsets re-roll per visit, aisles stay clear either way */
+  var barrelCols = shuffle([0x2e6f8f, 0xd8c95a, 0x4a7a3a, 0x8f4a2e]);
+  var bOff = pick([-1.6, 0, 1.6]);
   for (var i = 0; i < 6; i++) {
-    icyl(h, mat(barrelCols[i % 4], 0.6, 0.4), -16 + i * 1.15, 0.55, D / 2 - 2.0, 0.88, 1.1, 0.88, true);
-    icyl(h, mat(barrelCols[(i + 2) % 4], 0.6, 0.4), 4 + i * 1.15, 0.55, 1.8, 0.88, 1.1, 0.88, true);
+    icyl(h, mat(barrelCols[i % 4], 0.6, 0.4), -16 + bOff + i * 1.15, 0.55, D / 2 - 2.0, 0.88, 1.1, 0.88, true);
+    icyl(h, mat(barrelCols[(i + 2) % 4], 0.6, 0.4), 4 - bOff + i * 1.15, 0.55, 1.8, 0.88, 1.1, 0.88, true);
   }
-  isolid(h, -13.1, D / 2 - 2.0, 6.7, 1.0);
-  isolid(h, 6.9, 1.8, 6.7, 1.0);
-  [-17.5, -8].forEach(function (lx) {
+  isolid(h, -13.1 + bOff, D / 2 - 2.0, 6.7, 1.0);
+  isolid(h, 6.9 - bOff, 1.8, 6.7, 1.0);
+  pick([[-17.5, -8], [-16, -6.5], [-18.5, -9.5]]).forEach(function (lx) {
     ibox(h, mat(0x5c6b7a, 0.7, 0.4), lx, 1.5, 3.4, 5.6, 3.0, 0.9, true);
     ibox(h, mat(0xd8c95a, 0.8), lx, 2.2, 3.9, 5.2, 0.5, 0.1);
     ibox(h, mat(0x8f4a2e, 0.85), lx - 1.4, 0.65, 4.6, 1.3, 1.3, 1.3, true);
@@ -1402,11 +1881,12 @@ function warehouseInterior(h) {
       isolid(h, lx, lz, 6.9, 1.1);
     });
   }
-  /* forklift parked in the south-west corner, clear of the central
+  /* forklift parked in a random south corner, clear of the central
      aisle that runs from the main door to the back door */
-  ibox(h, mat(0xd8a83a, 0.65, 0.3), -6, 0.65, D / 2 - 1.8, 1.3, 1.1, 2.4, true);
-  ibox(h, mat(0x2c2c30, 0.7), -6, 1.7, D / 2 - 0.7, 1.1, 2.2, 0.16, true);
-  isolid(h, -6, D / 2 - 1.75, 1.4, 2.6);
+  var fkX = Math.random() < 0.5 ? -6 : 6;
+  ibox(h, mat(0xd8a83a, 0.65, 0.3), fkX, 0.65, D / 2 - 1.8, 1.3, 1.1, 2.4, true);
+  ibox(h, mat(0x2c2c30, 0.7), fkX, 1.7, D / 2 - 0.7, 1.1, 2.2, 0.16, true);
+  isolid(h, fkX, D / 2 - 1.75, 1.4, 2.6);
   h.spawnSpots = [[-5, -2.5], [5, 2], [0, -6]];
 }
 
@@ -1444,7 +1924,7 @@ function hospitalInterior(h) {
     ibox(h, mat([0xc22e1e, 0x1e7a34, 0x1e6f8f][i], 0.85), 16.35, 1.3, lz, 0.1, 0.7, 1.7);
     isolid(h, 16.8, lz, 0.9, 2.05);
   }
-  isign(h, 11.8, 2.4, 5.6, 2.6, "藥局", "#f2f6f8", "#1e7a34", -Math.PI / 2);
+  isign(h, 11.8, 2.4, 2.2, 2.6, "藥局", "#f2f6f8", "#1e7a34", -Math.PI / 2);
   /* waiting chairs along the west lobby wall, clear of the main door */
   for (var cix = 0; cix < 5; cix++) {
     ibox(h, mat(0x3a6b8a, 0.85), -14 + cix * 1.5, 0.5, D / 2 - 1.6, 1.25, 0.14, 0.9, true);
@@ -1483,6 +1963,336 @@ function pharmacyInterior(h) {
   isolid(h, 4.6, D / 2 - 2.2, 4.7, 1.4);
   isign(h, 0, 2.45, -D / 2 + 0.4, 3.2, "藥局", "#f2f6f8", "#1e7a34", 0);
   h.spawnSpots = [];
+}
+
+/* ----- police station interior: duty desk, offices, cells, evidence room.
+   Desk rows and the locker run shift a little every visit; the cells and
+   evidence room stay where a station would keep them. ----- */
+function policeInterior(h) {
+  var W = h.hw * 2, D = h.hd * 2;
+  /* holding cells along the north-west wall: partitions + real bars,
+     one open barred gate per cell so nobody is sealed in */
+  [-18, -12, -6, 0].forEach(function (lx) {
+    iwall(h, lx, -D / 2 + 1.7, 0.3, 3.4, 2.7, 0x9aa8b4);
+  });
+  var barM = mat(0x39424e, 0.45, 0.7);
+  for (var bx = -17.8; bx <= -0.2; bx += 0.55) {
+    var inGate = [-15, -9, -3].some(function (gc) { return Math.abs(bx - gc) < 0.65; });
+    if (inGate) continue;
+    icyl(h, barM, bx, 1.35, -D / 2 + 3.4, 0.11, 2.7, 0.11, true);
+  }
+  [[-16.9, 2.2], [-13.1, 2.2], [-10.9, 2.2], [-7.1, 2.2], [-4.9, 2.2], [-1.1, 2.2]]
+    .forEach(function (sg) { isolid(h, sg[0], -D / 2 + 3.4, sg[1], 0.35); });
+  [-15, -9, -3].forEach(function (cx) {
+    ibox(h, mat(0x6b7a86, 0.85), cx, 0.45, -D / 2 + 0.85, 3.6, 0.9, 1.0, true);
+    isolid(h, cx, -D / 2 + 0.85, 3.7, 1.1);
+  });
+  isign(h, -9, 2.5, -D / 2 + 3.62, 3.2, "拘留室", "#16283e", "#f2f6f8", 0);
+  /* evidence room north-east, one doorway gap in its partition */
+  iwall(h, 8, -D / 2 + 1.4, 0.32, 2.8, 2.7, 0xb4c0ca);
+  iwall(h, 8, -D / 2 + 5.4, 0.32, 1.6, 2.7, 0xb4c0ca);
+  iwall(h, 14.5, -D / 2 + 6.2, 13, 0.32, 2.7, 0xb4c0ca);
+  for (var es = 0; es < 3; es++) {
+    var ex = 11.5 + es * 3.6;
+    ibox(h, mat(0x5c6b7a, 0.7, 0.4), ex, 1.1, -D / 2 + 0.95, 3.0, 2.2, 0.85, true);
+    ibox(h, mat([0xd8c95a, 0x2e6f8f, 0xc22e1e][es], 0.85), ex, 1.5, -D / 2 + 1.42, 2.5, 0.55, 0.1);
+    isolid(h, ex, -D / 2 + 0.95, 3.1, 0.95);
+  }
+  ibox(h, mat(0x8a6a42, 0.9), 16, 0.55, -D / 2 + 4.2, 4.4, 1.1, 1.6, true);
+  isolid(h, 16, -D / 2 + 4.2, 4.5, 1.7);
+  isign(h, 7.8, 2.4, -D / 2 + 5.5, 1.9, "證物室", "#16283e", "#ffe27a", -Math.PI / 2);
+  /* duty desk facing the main entrance */
+  ibox(h, mat(0x2e4a66, 0.8), 0, 0.62, 4.6, 7.4, 1.24, 1.5, true);
+  ibox(h, mat(0xd8dee6, 0.7), 0, 1.32, 4.6, 7.6, 0.16, 1.7);
+  [-2.2, 0, 2.2].forEach(function (o) {
+    ibox(h, mat(0x141c26, 0.4), o, 1.75, 4.35, 1.15, 0.8, 0.1);
+  });
+  isolid(h, 0, 4.6, 7.7, 1.8);
+  isign(h, 0, 2.55, 3.2, 3.4, "值班台", "#16283e", "#f2f6f8", 0);
+  /* office desks: two clusters, row offset randomised per visit */
+  var dzOff = pick([-0.7, 0, 0.7]);
+  [[-15, -0.6], [-9.5, -0.6], [-15, 2.6], [-9.5, 2.6],
+   [11, 0.4], [16.5, 0.4], [11, 3.8], [16.5, 3.8]].forEach(function (dp, di) {
+    var dx = dp[0], dz = dp[1] + (di < 4 ? dzOff : -dzOff);
+    ibox(h, mat(0x8a6a42, 0.9), dx, 0.55, dz, 3.4, 1.1, 1.5, true);
+    ibox(h, mat(0x141c26, 0.4), dx - 0.7, 1.45, dz - 0.4, 1.05, 0.72, 0.09);
+    ibox(h, mat(0xe8e4da, 0.85), dx + 0.9, 1.13, dz + 0.25, 1.1, 0.06, 0.8);
+    ibox(h, mat(0x2e4a66, 0.9), dx, 0.45, dz + 1.15, 0.95, 0.12, 0.85);
+    isolid(h, dx, dz + 0.35, 3.5, 2.3);
+  });
+  isign(h, -16.2, 2.5, -D / 2 + 3.62, 3.0, "辦公區", "#16283e", "#f2f6f8", 0);
+  /* lockers along the south wall, clear of the main doorway */
+  for (var lk = -17; lk <= 17; lk += 1.45) {
+    if (Math.abs(lk) < 4.6) continue;
+    ibox(h, mat(Math.round(lk) % 2 ? 0x3a5c7a : 0x46688a, 0.6, 0.4),
+      lk, 0.95, D / 2 - 0.75, 1.3, 1.9, 0.6, true);
+    isolid(h, lk, D / 2 - 0.75, 1.35, 0.7);
+  }
+  h.spawnSpots = [[-4, -2.5], [11, -4.2], [-12, 6], [13, 7.0]];
+}
+function evidenceInterior(h) {
+  /* forensics lab: benches with sample bottles, shelves, whiteboard */
+  var D = h.hd * 2;
+  var bottleCols = [0x2e6f8f, 0x4a7a3a, 0xd8c95a, 0xc22e1e, 0x7a2e5c];
+  [-3.6, 0.6, 4.8].forEach(function (lz, row) {
+    [-4.6, 4.6].forEach(function (lx) {
+      ibox(h, mat(0xd8dee2, 0.75), lx, 0.55, lz, 6.6, 1.1, 1.7, true);
+      for (var b = 0; b < 5; b++) {
+        icyl(h, mat(bottleCols[(row + b) % 5], 0.5),
+          lx - 2.4 + b * 1.2, 1.38, lz - 0.4, 0.34, 0.55, 0.34);
+      }
+      ibox(h, mat(0x39424e, 0.6, 0.5), lx + 2.2, 1.4, lz + 0.35, 0.7, 0.6, 0.9, true);
+      isolid(h, lx, lz, 6.7, 1.8);
+    });
+  });
+  for (var s = 0; s < 3; s++) {
+    var sx = -6 + s * 6;
+    ibox(h, mat(0x5c6b7a, 0.7, 0.4), sx, 1.1, -D / 2 + 0.95, 5.0, 2.2, 0.85, true);
+    ibox(h, mat(bottleCols[s], 0.85), sx, 1.5, -D / 2 + 1.42, 4.4, 0.55, 0.1);
+    isolid(h, sx, -D / 2 + 0.95, 5.1, 0.95);
+  }
+  ibox(h, mat(0xf2f6f8, 0.7), 0, 1.8, D / 2 - 0.35, 6.4, 1.7, 0.12, true);
+  isign(h, 0, 2.55, -D / 2 + 0.42, 4.2, "鑑識實驗室", "#16283e", "#a8ff7a", 0);
+  h.spawnSpots = [[0, -6], [-7, 2.6], [7, 6.5]];
+}
+
+/* ----- library hall: shelf rows (3 or 4, randomised), reading tables,
+   service counter on a random side ----- */
+function libraryHallInterior(h) {
+  var W = h.hw * 2, D = h.hd * 2;
+  var bookCols = [0x8f4a2e, 0x2e5c7a, 0x4a7a3a, 0xd8c95a, 0x7a2e3a, 0x5c4a8a];
+  var rows = pick([3, 4]);
+  var z0 = rows === 3 ? -6.4 : -7.0, step = rows === 3 ? 4.1 : 3.45;
+  var aisleZ = [];
+  for (var row = 0; row < rows; row++) {
+    var lz = z0 + row * step;
+    aisleZ.push(lz + step / 2);
+    [-10.2, 10.2].forEach(function (lx) {
+      ibox(h, mat(0x6b4f30, 0.9), lx, 1.08, lz, 15.6, 2.16, 0.75, true);
+      for (var lv = 0; lv < 3; lv++) {
+        ibox(h, mat(bookCols[(row + lv) % 6], 0.9),
+          lx - 3.9, 0.56 + lv * 0.64, lz + 0.42, 7.2, 0.44, 0.09);
+        ibox(h, mat(bookCols[(row + lv + 3) % 6], 0.9),
+          lx + 3.9, 0.56 + lv * 0.64, lz + 0.42, 7.2, 0.44, 0.09);
+        ibox(h, mat(bookCols[(row + lv + 2) % 6], 0.9),
+          lx, 0.56 + lv * 0.64, lz - 0.42, 14.8, 0.44, 0.09);
+      }
+      isolid(h, lx, lz, 15.7, 0.85);
+    });
+  }
+  /* reading tables south, centre aisle kept open for the main door */
+  [-15, -5.2, 5.2, 15].forEach(function (tx) {
+    ibox(h, mat(0x8a6a42, 0.9), tx, 0.55, D / 2 - 2.7, 4.6, 0.14, 1.7, true);
+    ibox(h, mat(0x6b4f30, 0.9), tx - 2.0, 0.27, D / 2 - 2.7, 0.16, 0.54, 1.4);
+    ibox(h, mat(0x6b4f30, 0.9), tx + 2.0, 0.27, D / 2 - 2.7, 0.16, 0.54, 1.4);
+    ibox(h, mat(0xd8c95a, 0.85), tx + 0.8, 0.68, D / 2 - 2.7, 0.9, 0.12, 0.65);
+    isolid(h, tx, D / 2 - 2.7, 4.7, 1.8);
+  });
+  /* service counter on the side wall opposite the emergency exit,
+     so it never narrows the escape aisle */
+  var emergSide = null;
+  (h.doorDefs || []).forEach(function (dd) { if (dd.emergency) emergSide = dd.side; });
+  var cs = emergSide === "E" ? -1 : emergSide === "W" ? 1 : (Math.random() < 0.5 ? -1 : 1);
+  ibox(h, mat(0x5c4028, 0.85), cs * (W / 2 - 1.5), 0.62, 4.6, 1.6, 1.24, 6.4, true);
+  ibox(h, mat(0xe8dcc4, 0.8), cs * (W / 2 - 1.5), 1.32, 4.6, 1.8, 0.16, 6.6);
+  isolid(h, cs * (W / 2 - 1.5), 4.6, 1.9, 6.7);
+  isign(h, cs * (W / 2 - 2.45), 2.3, 4.6, 2.8, "櫃檯", "#f2e8d8", "#5c4028",
+    cs > 0 ? -Math.PI / 2 : Math.PI / 2);
+  isign(h, 0, 2.55, -D / 2 + 0.42, 3.6, "閱覽區", "#f2e8d8", "#5c4028", 0);
+  isign(h, -cs * 13, 2.5, D / 2 - 0.42, 3.2, "新書區", "#f2e8d8", "#2e7a34", Math.PI);
+  h.spawnSpots = [[-13, aisleZ[0]], [13, aisleZ[1]], [0, aisleZ[aisleZ.length - 1]], [0, -8.6]];
+}
+
+/* ----- department store: shop booths around a central atrium,
+   booth signs/colours shuffled every visit ----- */
+function mallInterior(h) {
+  var D = h.hd * 2;
+  var shops = shuffle([
+    { name: "服飾", col: 0xc22e5c }, { name: "化妝品", col: 0xd87a9a },
+    { name: "鞋包", col: 0x8a5c34 }, { name: "玩具", col: 0xd8a83a },
+    { name: "家電", col: 0x2e6f8f }, { name: "珠寶", col: 0x5c4a8a },
+    { name: "運動", col: 0x2e7a34 }, { name: "書店", col: 0x4a6b8a },
+    { name: "寢具", col: 0x7a9a8a }, { name: "眼鏡", col: 0x39424e },
+    { name: "手錶", col: 0xb08a58 }, { name: "香水", col: 0xa85c8a }
+  ]);
+  var zShift = pick([-0.8, 0, 0.8]);
+  var si = 0;
+  [-7.2, -2.6, 2.0, 6.6].forEach(function (rz) {
+    [-16.5, -8.8, 8.8, 16.5].forEach(function (lx) {
+      if (si >= shops.length) return;
+      var shop = shops[si++];
+      var lz = rz + zShift;
+      /* counter + back shelf + coloured canopy (matte, never glowing) */
+      ibox(h, mat(0xe8e2da, 0.8), lx, 0.58, lz + 0.9, 5.6, 1.16, 1.3, true);
+      ibox(h, mat(shop.col, 0.85), lx, 1.22, lz + 0.9, 5.8, 0.14, 1.5);
+      ibox(h, mat(0x6e6252, 0.9), lx, 1.15, lz - 1.1, 5.6, 2.3, 0.7, true);
+      ibox(h, mat(shop.col, 0.88), lx, 1.55, lz - 0.7, 5.0, 0.7, 0.1);
+      ibox(h, mat(shop.col, 0.85), lx, 2.62, lz, 6.0, 0.16, 3.4, true);
+      isign(h, lx, 2.25, lz + 1.62, 3.0, shop.name, "#f2f0e8", "#3a2440", 0);
+      isolid(h, lx, lz, 5.9, 3.5);
+    });
+  });
+  /* escalator steps up the middle of the atrium (north end) */
+  for (var st = 0; st < 5; st++) {
+    ibox(h, mat(0x8a939c, 0.55, 0.5), 0, 0.28 + st * 0.34, -6.2 - st * 0.95,
+      3.2, 0.56 + st * 0.68, 0.95, true);
+  }
+  [-1.85, 1.85].forEach(function (o) {
+    var rail = ibox(h, mat(0x39424e, 0.5, 0.6), o, 1.5, -8.1, 0.16, 0.16, 5.6, true);
+    rail.rotation.x = -0.34;
+  });
+  isolid(h, 0, -8.1, 3.9, 5.8);
+  isign(h, 0, 2.6, -D / 2 + 0.42, 3.4, "手扶梯", "#3a2440", "#ffd9ec", 0);
+  /* round display islands in the atrium, walkways stay open both sides */
+  [0.5, 5.5].forEach(function (lz) {
+    icyl(h, mat(0xe8e2da, 0.8), 0, 0.5, lz, 2.3, 1.0, 2.3, true);
+    icyl(h, mat(0xc22e5c, 0.85), 0, 1.25, lz, 1.5, 0.5, 1.5, true);
+    iobst(h, 0, lz, 1.45);
+  });
+  h.spawnSpots = [[-12.6, -4.9], [12.6, -0.3], [0, -4.4], [-12.6, 4.3]];
+}
+function foodCourtInterior(h) {
+  var D = h.hd * 2;
+  var stalls = shuffle([
+    { name: "拉麵", col: 0xc22e1e }, { name: "漢堡", col: 0xd8a83a },
+    { name: "壽司", col: 0x2e5c7a }, { name: "甜點", col: 0xd87a9a }
+  ]);
+  stalls.forEach(function (stall, i) {
+    var lx = -7.2 + i * 4.8;
+    ibox(h, mat(0xe8e2da, 0.8), lx, 0.62, -D / 2 + 2.6, 4.2, 1.24, 1.5, true);
+    ibox(h, mat(stall.col, 0.85), lx, 2.45, -D / 2 + 1.6, 4.4, 0.16, 2.6, true);
+    ibox(h, mat(0x6e6252, 0.9), lx, 1.15, -D / 2 + 0.95, 4.2, 2.3, 0.7, true);
+    isign(h, lx, 2.0, -D / 2 + 3.42, 2.6, stall.name, "#f2f0e8", "#3a2440", 0);
+    isolid(h, lx, -D / 2 + 1.9, 4.4, 3.2);
+  });
+  var tShift = pick([-0.8, 0, 0.8]);
+  [-1.5, 2.8, 7.0].forEach(function (lz) {
+    /* no centre table in the row nearest the south emergency exit:
+       the escape lane from the hall to that door stays straight */
+    (lz > 6 ? [-6.4, 6.4] : [-6.4, 0, 6.4]).forEach(function (lx) {
+      var tx = lx + tShift;
+      icyl(h, mat(0xe8e2da, 0.8), tx, 0.72, lz, 1.9, 0.12, 1.9, true);
+      icyl(h, mat(0x6e6252, 0.8), tx, 0.36, lz, 0.35, 0.72, 0.35);
+      [[-1.25, 0], [1.25, 0], [0, -1.25], [0, 1.25]].forEach(function (o) {
+        ibox(h, mat(0xc2641e, 0.85), tx + o[0], 0.45, lz + o[1], 0.62, 0.9, 0.62, true);
+      });
+      iobst(h, tx, lz, 1.55);
+    });
+  });
+  isign(h, 0, 2.55, -D / 2 + 0.42, 3.6, "美食廣場", "#3a2440", "#ffd9ec", 0);
+  h.spawnSpots = [[-8, -3.5], [8, 5], [-8.6, 8.6]];
+}
+
+/* ----- cinema: lobby (tickets + popcorn) in front of a real hall —
+   matte screen, seat rows with centre/side aisles ----- */
+function seatRows(h, zStart, rows, step, halfLen, centreX) {
+  var seatCols = [0x7a2e3a, 0x8a3444, 0x6b2836];
+  for (var r = 0; r < rows; r++) {
+    var lz = zStart + r * step;
+    [-1, 1].forEach(function (s) {
+      var lx = s * centreX;
+      ibox(h, mat(seatCols[r % 3], 0.92), lx, 0.5, lz, halfLen * 2, 0.55, 0.95, true);
+      ibox(h, mat(seatCols[(r + 1) % 3], 0.92), lx, 0.95, lz + 0.52, halfLen * 2, 1.05, 0.28, true);
+      for (var dv = -halfLen + 1.3; dv < halfLen; dv += 1.3) {
+        ibox(h, mat(0x3a2028, 0.9), lx + dv, 0.82, lz + 0.1, 0.14, 0.5, 0.8);
+      }
+      isolid(h, lx, lz + 0.15, halfLen * 2 + 0.1, 1.45);
+    });
+  }
+}
+function cinemaInterior(h) {
+  var W = h.hw * 2, D = h.hd * 2;
+  /* partition between hall (north) and lobby (south): ONE wide centre
+     doorway aligned with the centre aisle between the seat blocks and
+     with the main entrance, so the way in/out is a straight clear lane.
+     (The old side doorways led straight into the back of the last seat
+     row with only ~0.5m behind it - that is where the player got stuck,
+     and the 1廳 board hung centred over the gap covering the player.) */
+  [[-W / 2, -2.3], [2.3, W / 2]].forEach(function (sp) {
+    iwall(h, (sp[0] + sp[1]) / 2, 2.2, sp[1] - sp[0], 0.34, 2.9, 0x5c4258);
+  });
+  ibox(h, mat(0x5c4258, 0.9), 0, 2.62, 2.2, 4.8, 0.56, 0.34, true);  /* lintel, no collision */
+  /* boards BESIDE the doorway on the wall face, never over the opening */
+  isign(h, 4.1, 2.35, 2.42, 2.4, "1廳", "#241428", "#ffd97a", 0);
+  isign(h, -4.1, 2.35, 1.98, 3.1, "緊急出口", "#1e7a34", "#f2f6f8", Math.PI);
+  /* matte screen on the north wall (dim grey — only supplies glow) */
+  ibox(h, mat(0x2c2430, 0.85), 0, 1.95, -D / 2 + 0.32, 17.4, 3.5, 0.3, true);
+  ibox(h, mat(0x9aa4ae, 0.92), 0, 1.95, -D / 2 + 0.52, 16.2, 3.0, 0.12);
+  ibox(h, mat(0x4a3a4e, 0.9), 0, 0.32, -D / 2 + 1.1, 15, 0.64, 1.8, true);
+  isolid(h, 0, -D / 2 + 1.1, 16.5, 1.9);
+  /* seats pulled toward the screen: front aisle ~1.5m, centre aisle
+     4.2m, side aisles ~5.9m and a back corridor of at least 1.85m
+     behind the last row, so every aisle is walkable end to end */
+  var rows = pick([4, 5]);
+  seatRows(h, rows === 4 ? -5.8 : -5.9, rows, rows === 4 ? 1.5 : 1.3, 6.5, 8.6);
+  /* lobby: ticket counter one side, popcorn the other (randomised) */
+  var cs = Math.random() < 0.5 ? -1 : 1;
+  ibox(h, mat(0x5c2e44, 0.85), cs * 13.5, 0.62, 6.4, 9.0, 1.24, 1.6, true);
+  ibox(h, mat(0xf2e2b8, 0.8), cs * 13.5, 1.32, 6.4, 9.2, 0.16, 1.8);
+  isolid(h, cs * 13.5, 6.4, 9.3, 1.9);
+  isign(h, cs * 13.5, 0.78, 7.32, 3.0, "售票處", "#241428", "#ffd97a", 0);
+  ibox(h, mat(0xc22e1e, 0.85), -cs * 13.5, 0.62, 6.4, 7.0, 1.24, 1.6, true);
+  ibox(h, mat(0xf2e2b8, 0.8), -cs * 13.5, 1.32, 6.4, 7.2, 0.16, 1.8);
+  for (var pc = -2; pc <= 2; pc++) {
+    icyl(h, mat(0xf2d98a, 0.9), -cs * 13.5 + pc * 1.3, 1.62, 6.4, 0.62, 0.45, 0.62);
+  }
+  isolid(h, -cs * 13.5, 6.4, 7.3, 1.9);
+  isign(h, -cs * 13.5, 0.78, 7.32, 3.0, "爆米花", "#241428", "#ffd97a", 0);
+  /* matte poster panels along the lobby south wall */
+  var posterCols = shuffle([0x2e5c7a, 0xc2641e, 0x4a7a3a, 0x7a2e5c, 0xd8a83a, 0x3a6b8a]);
+  for (var pp = 0; pp < 6; pp++) {
+    var px = -16.5 + pp * 6.6;
+    if (Math.abs(px) < 3.4) continue;
+    ibox(h, mat(0xe8e2d4, 0.85), px, 1.75, D / 2 - 0.3, 2.5, 2.9, 0.14, true);
+    ibox(h, mat(posterCols[pp], 0.88), px, 1.85, D / 2 - 0.42, 2.1, 2.3, 0.08);
+  }
+  /* queue posts flank the centre lane, never in it */
+  [-3.6, 3.6].forEach(function (qx) {
+    [4.8, 7.8].forEach(function (qz) {
+      icyl(h, mat(0x8a939c, 0.45, 0.6), qx, 0.5, qz, 0.16, 1.0, 0.16, true);
+      iobst(h, qx, qz, 0.3);
+    });
+  });
+  h.spawnSpots = [[-12, -7.2], [12, -7.2], [0, 0.9], [12, 8.4]];
+}
+function cinemaHallInterior(h) {
+  var W = h.hw * 2, D = h.hd * 2;
+  /* wide centre doorway aligned with the centre aisle and the main
+     entrance; boards beside the opening, never over it */
+  [[-W / 2, -2.3], [2.3, W / 2]].forEach(function (sp) {
+    iwall(h, (sp[0] + sp[1]) / 2, 5.2, sp[1] - sp[0], 0.34, 2.9, 0x5c4258);
+  });
+  ibox(h, mat(0x5c4258, 0.9), 0, 2.62, 5.2, 4.8, 0.56, 0.34, true);  /* lintel, no collision */
+  isign(h, 4.1, 2.35, 5.42, 2.4, "2廳", "#241428", "#ffd97a", 0);
+  isign(h, -4.1, 2.35, 4.98, 3.1, "緊急出口", "#1e7a34", "#f2f6f8", Math.PI);
+  ibox(h, mat(0x2c2430, 0.85), 0, 1.9, -D / 2 + 0.32, 13.4, 3.3, 0.3, true);
+  ibox(h, mat(0x9aa4ae, 0.92), 0, 1.9, -D / 2 + 0.52, 12.4, 2.8, 0.12);
+  ibox(h, mat(0x4a3a4e, 0.9), 0, 0.32, -D / 2 + 1.1, 12, 0.64, 1.8, true);
+  isolid(h, 0, -D / 2 + 1.1, 13, 1.9);
+  /* narrower seat blocks: centre aisle 4.4m, side aisles 2.4m (the old
+     blocks left only 1.0m beside the wall and jammed the side door) */
+  var rows = pick([4, 5]);
+  seatRows(h, rows === 4 ? -5.4 : -5.6, rows, rows === 4 ? 1.55 : 1.4, 2.7, 4.9);
+  /* projection booth at the back of the hall, off the centre lane */
+  var bs = Math.random() < 0.5 ? -1 : 1;
+  ibox(h, mat(0x3a2c42, 0.9), bs * 6.8, 1.1, 4.15, 3.4, 2.2, 1.7, true);
+  ibox(h, mat(0x141c26, 0.5), bs * 6.8, 1.65, 3.28, 1.1, 0.65, 0.08);
+  isolid(h, bs * 6.8, 4.15, 3.5, 1.8);
+  isign(h, bs * 3.9, 2.35, 4.98, 2.4, "放映室", "#241428", "#ffd97a", Math.PI);
+  /* lobby counters along the south wall, centre lane to the main
+     entrance kept completely clear; ticket/popcorn swap sides */
+  var cs = Math.random() < 0.5 ? -1 : 1;
+  ibox(h, mat(0x5c2e44, 0.85), cs * 5.6, 0.62, 8.55, 5.6, 1.24, 1.3, true);
+  ibox(h, mat(0xf2e2b8, 0.8), cs * 5.6, 1.32, 8.55, 5.8, 0.16, 1.45, true);
+  isolid(h, cs * 5.6, 8.55, 5.8, 1.45);
+  isign(h, cs * 5.6, 0.78, 7.86, 2.8, "售票處", "#241428", "#ffd97a", Math.PI);
+  ibox(h, mat(0xc22e1e, 0.85), -cs * 5.6, 0.62, 8.55, 4.6, 1.24, 1.3, true);
+  ibox(h, mat(0xf2e2b8, 0.8), -cs * 5.6, 1.32, 8.55, 4.8, 0.16, 1.45, true);
+  for (var pc = -1; pc <= 1; pc++)
+    icyl(h, mat(0xf2d98a, 0.9), -cs * 5.6 + pc * 1.2, 1.62, 8.55, 0.62, 0.45, 0.62);
+  isolid(h, -cs * 5.6, 8.55, 4.8, 1.45);
+  isign(h, -cs * 5.6, 0.78, 7.86, 2.8, "爆米花", "#241428", "#ffd97a", Math.PI);
+  h.spawnSpots = [[-5, -7], [0, -1], [0, 7]];
 }
 
 /* ----- factory / school outdoor landmarks ----- */
@@ -1832,6 +2642,57 @@ function roadMarkings(theme) {
         -18 + hs * 3, 0.035, -20.6, 1.6, 0.02, 0.7);
     }
     puddle(-14, 6, 3.4); puddle(20, -16, 2.6); puddle(6, 28, 3.0); puddle(-24, -18, 2.2);
+  } else if (theme === "police") {
+    /* station forecourt + patrol-car parking bays + crosswalk */
+    var padP = new THREE.Mesh(own(new THREE.PlaneGeometry(48, 15)), mat(0x4a5566, 0.97));
+    padP.rotation.x = -Math.PI / 2; padP.position.set(0, 0.012, -17); padP.receiveShadow = true;
+    worldGroup.add(padP);
+    part(worldGroup, GEO.box, mat(0x2e5c9a, 0.85), 0, 0.03, -11.5, 44, 0.02, 0.55);
+    for (var px2 = -30; px2 <= 30; px2 += 7.5) {
+      if (Math.abs(px2) < 6) continue;
+      part(worldGroup, GEO.box, mat(0xd8dee6, 0.85), px2, 0.03, 34, 0.3, 0.02, 8);
+    }
+    for (var cw = -3; cw <= 3; cw++) {
+      part(worldGroup, GEO.box, mat(0xe8ecf2, 0.85), cw * 1.5, 0.032, -8.5, 0.85, 0.02, 3.4);
+    }
+  } else if (theme === "library") {
+    /* reading plaza: stone pad, garden paths, fountain ring */
+    var padL = new THREE.Mesh(own(new THREE.PlaneGeometry(40, 26)), mat(0x554a3c, 0.97));
+    padL.rotation.x = -Math.PI / 2; padL.position.set(0, 0.012, 2); padL.receiveShadow = true;
+    worldGroup.add(padL);
+    part(worldGroup, GEO.box, mat(0x6e5f4c, 0.95), 0, 0.028, 18, 5, 0.02, 34);
+    part(worldGroup, GEO.box, mat(0x6e5f4c, 0.95), 0, 0.028, 2, 52, 0.02, 4.4);
+    var basin = new THREE.Mesh(own(new THREE.RingGeometry(2.5, 3.15, 36)),
+      mat(0x9aa4ae, 0.9));
+    basin.rotation.x = -Math.PI / 2; basin.position.set(0, 0.05, 16);
+    worldGroup.add(basin);
+    var water = new THREE.Mesh(own(new THREE.CircleGeometry(2.5, 36)),
+      mat(0x2e5c72, 0.35));
+    water.rotation.x = -Math.PI / 2; water.position.set(0, 0.045, 16);
+    worldGroup.add(water);
+  } else if (theme === "mall") {
+    /* department-store plaza + big south car park */
+    var padM = new THREE.Mesh(own(new THREE.PlaneGeometry(50, 13)), mat(0x5c5468, 0.97));
+    padM.rotation.x = -Math.PI / 2; padM.position.set(0, 0.012, -15); padM.receiveShadow = true;
+    worldGroup.add(padM);
+    part(worldGroup, GEO.box, mat(0xc22e5c, 0.85), 0, 0.03, -9.5, 46, 0.02, 0.5);
+    [-30, -18, -6, 6, 18, 30].forEach(function (bx) {
+      part(worldGroup, GEO.box, mat(0xe8e2da, 0.85), bx, 0.03, 36, 0.3, 0.02, 10);
+      part(worldGroup, GEO.box, mat(0xe8e2da, 0.85), bx, 0.03, 22, 0.3, 0.02, 8);
+    });
+    part(worldGroup, GEO.box, mat(0xd8c95a, 0.85), 0, 0.03, 29, 66, 0.02, 0.4);
+  } else if (theme === "cinema") {
+    /* cinema forecourt with a matte red carpet to the doors */
+    var padC = new THREE.Mesh(own(new THREE.PlaneGeometry(46, 14)), mat(0x453a4e, 0.97));
+    padC.rotation.x = -Math.PI / 2; padC.position.set(0, 0.012, -16.5); padC.receiveShadow = true;
+    worldGroup.add(padC);
+    part(worldGroup, GEO.box, mat(0x7a2434, 0.95), 0, 0.032, -15, 5.2, 0.025, 17);
+    part(worldGroup, GEO.box, mat(0xd8a83a, 0.85), -2.85, 0.03, -15, 0.3, 0.02, 17);
+    part(worldGroup, GEO.box, mat(0xd8a83a, 0.85), 2.85, 0.03, -15, 0.3, 0.02, 17);
+    for (var px3 = -27; px3 <= 27; px3 += 9) {
+      if (Math.abs(px3) < 6) continue;
+      part(worldGroup, GEO.box, mat(0xd8d2e2, 0.85), px3, 0.03, 35, 0.3, 0.02, 8);
+    }
   }
 }
 
@@ -2013,7 +2874,8 @@ function loot(x, z, opts) {
     x: x, z: z, y: opts.y || 0, rot: opts.rot || 0,
     inside: !!opts.inside, hospital: !!opts.hospital,
     cat: opts.cat || "road", label: opts.label || null,
-    priority: !!opts.priority, vehicleId: opts.vehicleId || null
+    priority: !!opts.priority, vehicleId: opts.vehicleId || null,
+    bid: opts.bid || null
   });
 }
 function lootInside(h, lx, lz, opts) {
@@ -2022,9 +2884,52 @@ function lootInside(h, lx, lz, opts) {
   if (h.kind === "container" && h.hw < h.hd) { wx = h.x + lz; wz = h.z - lx; }
   else { wx = h.x + lx; wz = h.z + lz; }
   loot(wx, wz, {
-    inside: true, hospital: !!opts.hospital,
+    inside: true, hospital: !!opts.hospital, bid: h.id,
     cat: opts.cat || (h.kind === "container" ? "container" : "building")
   });
+}
+/* Supply crates are re-rolled every visit: instead of a couple of fixed
+   spots per building, register a shuffled grid of candidate points all
+   over the interior (jittered, clear of the doorways). placeSearchPoints
+   validates each against walls/furniture/grass and picks at random,
+   spread across buildings, so no two visits hide crates the same way. */
+function lootInsideRandom(h, opts) {
+  opts = opts || {};
+  var pts = [];
+  if (h.kind === "container") {
+    /* the cot and stored crates fill most of a container home; the
+       clear floor is the strip just inside the door, so candidates
+       scatter there (still re-rolled every visit) */
+    for (var ci = 0; ci < 9; ci++) {
+      pts.push([rand(1.65, 2.65), rand(-0.22, 0.22)]);
+    }
+  } else {
+    var stepX = h.hw > 9 ? 3.1 : 2.3, stepZ = h.hd > 7 ? 2.9 : 2.2;
+    var phX = rand(0, stepX), phZ = rand(0, stepZ);
+    for (var lx = -h.hw + 1.9 + phX; lx <= h.hw - 1.8; lx += stepX) {
+      for (var lz = -h.hd + 1.9 + phZ; lz <= h.hd - 1.8; lz += stepZ) {
+        pts.push([lx + rand(-0.85, 0.85), lz + rand(-0.85, 0.85)]);
+      }
+    }
+  }
+  shuffle(pts);
+  pts.slice(0, 42).forEach(function (p) {
+    var wx = h.x + p[0], wz = h.z + p[1];
+    if (h.kind === "container" && h.hw < h.hd) { wx = h.x + p[1]; wz = h.z - p[0]; }
+    /* container homes are the exception: their clear floor IS the
+       doorway strip, and the crate there never blocks the entrance */
+    var inDoorway = h.kind !== "container" && (h.doors || []).some(function (d) {
+      return Math.hypot(wx - d.inX, wz - d.inZ) < 2.7;
+    });
+    if (!inDoorway) lootInside(h, p[0], p[1], opts);
+  });
+}
+/* roadside candidates: sampled all over the map, validated later
+   (never on grass, never inside a building or a vehicle body) */
+function lootRoadRandom(count, zMin) {
+  for (var i = 0; i < (count || 18); i++) {
+    loot(rand(-46, 46), rand(zMin == null ? -46 : zMin, 46));
+  }
 }
 function lootVehicle(v, opts) {
   opts = opts || {};
@@ -2057,76 +2962,127 @@ function insideSpot(h) {
   return { x: h.x + rand(-2, 2), z: h.z + (h.doorZ > h.z ? -1 : 1) * (h.hd - 2.2) };
 }
 function commonClutter(style, perimeterLamps) {
-  if (style === "city") {
-    crateStack(-13, 7, 0.4); crateStack(13, -7, -0.7); crateStack(-7, -15, 1.2);
-    crateStack(8, 15, 0.2); crateStack(19, -15, 0.9); crateStack(-19, 13, -0.3);
-    barricade(-4, 17, 0.3); barricade(16, 5, 1.4); barricade(-17, -5, -1.1); barricade(5, -17, 0.9);
-    [[-5, -5], [6, 4], [-12, 12], [14, -13], [4, 20], [-19, -12], [21, 9], [-9, 24], [24, -9], [11, 11]]
-      .forEach(function (c) { cone(c[0] + rand(-1, 1), c[1] + rand(-1, 1)); });
-    streetLamp(-10, -10); streetLamp(10, -10);
-    streetLamp(-10, 10); streetLamp(10, 10);
-  } else if (style === "factory") {
-    /* industrial yard: pallets of crates, hazard barricades, no benches */
-    crateStack(-13, 7, 0.4); crateStack(13, -7, -0.7); crateStack(8, 15, 0.2);
-    crateStack(19, -15, 0.9); crateStack(-19, 13, -0.3); crateStack(-7, -15, 1.2);
-    barricade(-4, 17, 0.3); barricade(16, 5, 1.4); barricade(-17, -5, -1.1);
-    [[-5, -5], [6, 4], [-12, 12], [14, -13], [4, 20], [21, 9]]
-      .forEach(function (c) { cone(c[0] + rand(-1, 1), c[1] + rand(-1, 1)); });
-    streetLamp(-10, -10); streetLamp(10, -10);
-    streetLamp(-10, 10); streetLamp(10, 10);
+  /* crate stacks / barricades / cones are dealt from spot pools each
+     visit, so the yard furniture is never in quite the same place */
+  if (style === "city" || style === "factory" || style === "plaza") {
+    var crateSpots = shuffle([[-13, 7], [13, -7], [-7, -15], [8, 15], [19, -15],
+      [-19, 13], [-16, -4], [16, 12], [4, -17], [-4, 21], [21, 2], [-21, -12]]);
+    crateSpots.slice(0, style === "plaza" ? 3 : 6).forEach(function (c) {
+      crateStack(jitter(c[0], 1.8), jitter(c[1], 1.8), rand(0, 3.1));
+    });
+    if (style !== "plaza") {
+      var barrSpots = shuffle([[-4, 17], [16, 5], [-17, -5], [5, -17], [-11, 19], [12, -13]]);
+      barrSpots.slice(0, style === "factory" ? 3 : 4).forEach(function (c) {
+        barricade(jitter(c[0], 1.5), jitter(c[1], 1.5), rand(0, 3.1));
+      });
+    }
+    var coneCount = style === "city" ? 10 : style === "factory" ? 6 : 5;
+    for (var i = 0; i < coneCount; i++) cone(rand(-20, 20), rand(-20, 22));
+    [[-10, -10], [10, -10], [-10, 10], [10, 10]].forEach(function (p) {
+      streetLamp(jitter(p[0], 1.2), jitter(p[1], 1.2));
+    });
   }
   /* school: clean campus - perimeter lamp posts only, no street clutter */
-  (perimeterLamps || []).forEach(function (p) { streetLamp(p[0], p[1]); });
+  (perimeterLamps || []).forEach(function (p) {
+    streetLamp(jitter(p[0], 1.2), jitter(p[1], 1.2));
+  });
+}
+/* ----- randomised scatter helpers shared by every layout ----- */
+/* vehicles dealt onto shuffled parking spots; the first lootCount of
+   them carry a supply crate on the roof */
+function scatterVehicles(spots, lootCount, colors, opts) {
+  var dealt = shuffle(spots.slice());
+  var made = [];
+  dealt.forEach(function (s, i) {
+    var v = vehicle(jitter(s[0], 0.9), jitter(s[1], 0.9),
+      (s[2] || 0) + rand(-0.35, 0.35), pick(colors), opts || {});
+    if (i < lootCount) lootVehicle(v);
+    made.push(v);
+  });
+  return made;
+}
+function scatterBushes(spots, count) {
+  shuffle(spots.slice()).slice(0, count).forEach(function (s) {
+    bush(jitter(s[0], 1.7), jitter(s[1], 1.7));
+  });
+}
+function scatterContainers(slots, colors) {
+  var cols = shuffle(colors.slice());
+  return slots.map(function (s, i) {
+    var c = containerHome(s[0], s[1], !!s[2], cols[i % cols.length]);
+    lootInsideRandom(c);
+    return c;
+  });
+}
+function scatterTreesBenches(treeSpots, benchSpots) {
+  shuffle(treeSpots.slice()).slice(0, Math.max(2, treeSpots.length - 2))
+    .forEach(function (s) { tree(jitter(s[0], 1.6), jitter(s[1], 1.6)); });
+  shuffle(benchSpots.slice()).slice(0, Math.max(2, benchSpots.length - 1))
+    .forEach(function (s) { bench(jitter(s[0], 1.4), jitter(s[1], 1.4), rand(0, 3.1)); });
 }
 
 /* ----- CITY: street corner, shops, homes, container alley ----- */
 function layoutCity() {
   roadMarkings("city");
-  var h1 = house(-25, -25, 12, 9, 0x4a4238, "便利商店", { tank: true });
-  var h2 = house(26, -26, 12, 9, 0x3a4a52, "藥局", {});
-  var h3 = house(-27, 23, 11, 8, 0x52403e, "民宅", { door: "N" });
-  var h4 = house(27, 25, 11, 8, 0x3e4a3a, "咖啡店", { door: "N" });
-  var c1 = containerHome(-2, -38, false, 0x2e6f8f);
-  var c2 = containerHome(-39, -4, true, 0x8f4a2e);
-  var c3 = containerHome(39, 6, true, 0x4a7a3a);
-  var c4 = containerHome(6, 39, false, 0x7a2e3a);
-  var v1 = vehicle(-15, -15, 0.5, 0x7a2e26);
-  var v2 = vehicle(16, 14, -0.9, 0x2e4a66);
-  var v3 = vehicle(19, -16, 1.7, 0x5c5c46);
-  var v4 = vehicle(-19, 16, 2.6, 0x6b4a7a);
-  vehicle(40, 36, 0.3, 0x2e6b5c); vehicle(-40, -38, -1.2, 0x8f6a2e);
-  vehicle(44, -14, 1.1, 0x5c2e2e); vehicle(-44, 34, -0.4, 0x2e3a5c);
-  lowWall(-16, -34, 11, false); lowWall(16, 34, 11, false);
-  lowWall(-34, 8, 11, true); lowWall(34, -8, 11, true);
-  bench(-9, -22, 0.2); bench(10, 23, -0.3); tree(-36, -20); tree(37, 20);
+  /* the four shops/homes are dealt onto the four corner slots in a
+     random order every visit, doors always facing the crossroads */
+  var slots = [
+    { x: -25, z: -25, w: 12, d: 9, door: null },
+    { x: 26, z: -26, w: 12, d: 9, door: null },
+    { x: -27, z: 23, w: 11, d: 8, door: "N" },
+    { x: 27, z: 25, w: 11, d: 8, door: "N" }
+  ];
+  var shops = shuffle([
+    { sign: "便利商店", color: 0x4a4238 }, { sign: "藥局", color: 0x3a4a52 },
+    { sign: "民宅", color: 0x52403e }, { sign: "咖啡店", color: 0x3e4a3a },
+    { sign: "麵包店", color: 0x5c4a34 }, { sign: "五金行", color: 0x44525c },
+    { sign: "飲料店", color: 0x2e5c58 }, { sign: "小吃店", color: 0x6e4450 }
+  ]).slice(0, 4);
+  var tankSlot = (Math.random() * 4) | 0;
+  var houses = slots.map(function (s, i) {
+    return house(s.x, s.z, s.w, s.d, shops[i].color, shops[i].sign,
+      { door: s.door, tank: i === tankSlot });
+  });
+  var containers = scatterContainers(
+    shuffle([[-2, -38, false], [-39, -4, true], [39, 6, true], [6, 39, false],
+             [-38, 38, false], [38, -38, false]]).slice(0, 4),
+    [0x2e6f8f, 0x8f4a2e, 0x4a7a3a, 0x7a2e3a]);
+  scatterVehicles(
+    [[-15, -15, 0.5], [16, 14, -0.9], [19, -16, 1.7], [-19, 16, 2.6],
+     [40, 36, 0.3], [-40, -38, -1.2], [44, -14, 1.1], [-44, 34, -0.4]],
+    4, [0x7a2e26, 0x2e4a66, 0x5c5c46, 0x6b4a7a, 0x2e6b5c, 0x8f6a2e, 0x5c2e2e, 0x2e3a5c]);
+  shuffle([[-16, -34, false], [16, 34, false], [-34, 8, true], [34, -8, true]])
+    .slice(0, 3).forEach(function (w) {
+      lowWall(jitter(w[0], 1.6), jitter(w[1], 1.6), pick([9, 11, 13]), w[2]);
+    });
+  scatterTreesBenches([[-36, -20], [37, 20], [-14, 38], [15, -40], [42, 12], [-42, -14]],
+    [[-9, -22], [10, 23], [-22, 9], [23, -10]]);
   commonClutter("city", [[-32, 0], [32, 0], [0, -34], [0, 34], [-34, -34], [34, -34], [-34, 34], [34, 34]]);
-  bush(-13, -27); bush(15, -31); bush(-31, 12); bush(31, 14);
-  bush(-43, -27); bush(45, 27); bush(20, 45); bush(-21, -46);
-  bush(46, -44); bush(-47, 44); bush(-25, -8); bush(26, 4);
-  /* supplies: inside shops/homes, container homes and cars first */
-  lootInside(h1, -4.2, 2.8); lootInside(h1, 4.2, -2.8);
-  lootInside(h2, -4.2, -2.8); lootInside(h2, 4.2, 2.8);
-  lootInside(h3, -3.8, -2.3); lootInside(h4, 3.8, 2.3);
-  lootInside(c1, 1.6, 0); lootInside(c2, 1.6, 0);
-  lootInside(c3, 1.6, 0); lootInside(c4, 1.6, 0);
-  lootVehicle(v1); lootVehicle(v2); lootVehicle(v3); lootVehicle(v4);
-  loot(0, 22); loot(18, -4); loot(-6, -20); loot(24, 38);
-  resident(0, 0, h1); resident(0, 0, h3); resident(0, 0, c2); resident(0, 0, c3);
-  resident(-38, -44); resident(42, -40); resident(-44, 8); resident(44, 44);
-  resident(-12, -40); resident(36, -20); resident(-36, 38); resident(12, 44);
-  resident(-44, -16); resident(20, -44); resident(-8, 12); resident(38, 20);
+  scatterBushes([[-13, -27], [15, -31], [-31, 12], [31, 14], [-43, -27], [45, 27],
+    [20, 45], [-21, -46], [46, -44], [-47, 44], [-25, -8], [26, 4],
+    [-44, 20], [44, -28], [12, -45], [-12, 46]], 12);
+  /* supplies: random spots inside shops/homes, containers and cars */
+  houses.forEach(function (hh) { lootInsideRandom(hh); });
+  lootRoadRandom(18);
+  shuffle(houses.slice()).slice(0, 2).forEach(function (hh) { resident(0, 0, hh); });
+  shuffle(containers.slice()).slice(0, 2).forEach(function (cc) { resident(0, 0, cc); });
+  [[-38, -44], [42, -40], [-44, 8], [44, 44], [-12, -40], [36, -20],
+   [-36, 38], [12, 44], [-44, -16], [20, -44], [-8, 12], [38, 20]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
 }
 
 /* ----- CHEMICAL FACTORY: one huge plant hall, tank farm, chimneys ----- */
 function layoutFactory() {
   roadMarkings("factory");
+  /* plant door positions re-roll every visit: main entrance offset and
+     the side door flips between the tank-farm side and warehouse side */
   var plant = bigBuilding(0, -33, 40, 20, {
     name: "化學工廠廠房", kind: "building", color: 0x5c6658, css: "#5c6658",
     roof: 0x2c3330, h: 3.6, upper: 2.6, facade: "factory", floor: 0x565e58,
     sign: "化學工廠", signBg: "#d8c95a", signFg: "#1c1c1c", tank: true,
-    /* one main entrance facing the yard + one side door to the tank farm */
     doors: [
-      { side: "S", at: 0, width: 3.6 }, { side: "W", at: 0, width: 3 }
+      { side: "S", at: pick([-8, 0, 8]), width: 3.6 },
+      { side: pick(["W", "E"]), at: -6.5, width: 3 }
     ]
   });
   plantInterior(plant);
@@ -2136,124 +3092,134 @@ function layoutFactory() {
     sign: "原料倉庫", signBg: "#20303c", signFg: "#ffe27a",
     /* main loading entrance + back door, aisle runs straight through */
     doors: [
-      { side: "S", at: 0, width: 3.4 }, { side: "N", at: 0, width: 3 }
+      { side: "S", at: pick([-3, 0, 3]), width: 3.4 }, { side: "N", at: 0, width: 3 }
     ]
   });
   warehouseInterior(warehouse);
-  chimney(-30, -46, 23); chimney(30, -46, 19);
+  chimney(jitter(-30, 2), -46, 23); chimney(jitter(30, 2), -46, 19);
   coolingTower(-42, -35);
-  tank(-38, -14, 3.4, 7.5, 0x7a8a94); tank(-38, 12, 3.2, 7, 0x8a7a5c);
-  tank(-27, -13, 2.7, 6, 0x6b7a72); tank(24, -44, 2.5, 5.5, 0x7a6b8a);
+  /* tank farm: tank sizes/colours dealt onto the farm spots */
+  var tankSpots = [[-38, -14], [-38, 12], [-27, -13], [24, -44], [-27, 14]];
+  var tankKinds = shuffle([
+    { r: 3.4, h: 7.5, c: 0x7a8a94 }, { r: 3.2, h: 7, c: 0x8a7a5c },
+    { r: 2.7, h: 6, c: 0x6b7a72 }, { r: 2.5, h: 5.5, c: 0x7a6b8a }
+  ]);
+  shuffle(tankSpots.slice()).slice(0, 4).forEach(function (s, i) {
+    tank(s[0], s[1], tankKinds[i].r, tankKinds[i].h, tankKinds[i].c);
+  });
   /* overhead pipe racks from the tank farm into the plant */
-  var rack1 = pipeRun(worldGroup, -29, 5.6, -20, 20, 0.5, 0.3, 0xb08a58);
-  var rack2 = pipeRun(worldGroup, 27, 5.2, -33, 16, 0, 0.26, 0x8a939c);
+  pipeRun(worldGroup, -29, 5.6, -20, 20, 0.5, 0.3, 0xb08a58);
+  pipeRun(worldGroup, 27, 5.2, -33, 16, 0, 0.26, 0x8a939c);
   [[-36, -24], [-22, -16], [21, -33], [33, -33]].forEach(function (p) {
-    var post = part(worldGroup, GEO.cyl, mat(0x4a5560, 0.55, 0.6), p[0], 2.6, p[1], 0.24, 5.2, 0.24, true);
+    part(worldGroup, GEO.cyl, mat(0x4a5560, 0.55, 0.6), p[0], 2.6, p[1], 0.24, 5.2, 0.24, true);
     addObstacle(p[0], p[1], 0.5);
   });
-  var office = house(36, 30, 12, 9, 0x3a4a52, "辦公室", { door: "N" });
-  var guardHouse = house(-34, 34, 11, 8, 0x52483a, "值班室", { door: "N" });
-  var c1 = containerHome(-10, 41, false, 0x2e5c7a);
-  var c2 = containerHome(14, 42, false, 0x8f6a2e);
-  var c3 = containerHome(45, 8, true, 0x3a6b5c);
-  var c4 = containerHome(-45, 24, true, 0x5c3d7a);
+  /* office and guard house swap corners at random */
+  var officeSlots = shuffle([[36, 30], [-34, 34]]);
+  var office = house(officeSlots[0][0], officeSlots[0][1], 12, 9, 0x3a4a52, "辦公室", { door: "N" });
+  var guardHouse = house(officeSlots[1][0], officeSlots[1][1], 11, 8, 0x52483a, "值班室", { door: "N" });
+  var containers = scatterContainers(
+    shuffle([[-10, 41, false], [14, 42, false], [45, 8, true], [-45, 24, true],
+             [30, 44, false], [-28, 44, false]]).slice(0, 4),
+    [0x2e5c7a, 0x8f6a2e, 0x3a6b5c, 0x5c3d7a]);
   /* stacked spare containers (scenery, not enterable) */
   var stack = wgroup(44, -12, 0);
   part(stack, GEO.box, mat(0x7a2e3a, 0.62, 0.35), 0, 1.4, 0, 2.7, 2.8, 6.8, true);
   part(stack, GEO.box, mat(0x2e5c7a, 0.62, 0.35), 0, 4.2, 0, 2.7, 2.8, 6.8, true);
   addSolid(44, -12, 2.8, 6.9);
-  var truck = vehicle(-19, 25, 0.15, 0xd8d2c4, { truck: true, name: "貨車" });
-  var v1 = vehicle(18, 19, -0.7, 0x5c5c46);
-  var v2 = vehicle(-19, -7, 2.2, 0x7a2e26);
-  var v3 = vehicle(25, -13, 1.2, 0x2e4a66);
-  vehicle(-27, 45, -0.2, 0x2e6b5c);
-  barrels(-18, -18); barrels(19, -18); barrels(-30, 20); barrels(31, 13); barrels(-44, -2);
-  lowWall(-16, 14, 12, false); lowWall(22, 34, 10, false);
+  var truck = vehicle(jitter(-19, 2), jitter(25, 2), rand(-0.2, 0.5), 0xd8d2c4,
+    { truck: true, name: "貨車" });
+  lootVehicle(truck);
+  scatterVehicles(
+    [[18, 19, -0.7], [-19, -7, 2.2], [25, -13, 1.2], [-27, 45, -0.2],
+     [8, 32, 0.9], [-8, -14, -1.4]],
+    3, [0x5c5c46, 0x7a2e26, 0x2e4a66, 0x2e6b5c, 0x6b4a7a]);
+  shuffle([[-18, -18], [19, -18], [-30, 20], [31, 13], [-44, -2], [12, 8], [-14, 34]])
+    .slice(0, 5).forEach(function (p) { barrels(jitter(p[0], 1.6), jitter(p[1], 1.6)); });
+  lowWall(jitter(-16, 1.6), 14, pick([10, 12, 14]), false);
+  lowWall(jitter(22, 1.6), 34, pick([9, 10, 12]), false);
   commonClutter("factory", [[-32, 2], [32, 0], [0, 34], [-24, 46], [26, 45]]);
-  bush(-48, -22); bush(48, -44); bush(-20, 48); bush(30, 48);
-  bush(48, 26); bush(-48, 42); bush(14, -48); bush(-14, -48);
-  bush(48, 40); bush(-48, -46);
-  lootInside(plant, -16.5, -7.5); lootInside(plant, 17, 7.5);
-  lootInside(plant, -4, 6.8); lootInside(plant, 8, -8);
-  lootInside(warehouse, -5, -2.5); lootInside(warehouse, 5, 2.1);
-  lootInside(office, -4.2, 2.8); lootInside(guardHouse, 3.8, -2.3);
-  lootInside(c1, 1.6, 0); lootInside(c2, 1.6, 0);
-  lootInside(c3, 1.6, 0); lootInside(c4, 1.6, 0);
-  lootVehicle(truck); lootVehicle(v1); lootVehicle(v2); lootVehicle(v3);
-  loot(0, 19); loot(-25, 4); loot(27, 25); loot(10, -15);
+  scatterBushes([[-48, -22], [48, -44], [-20, 48], [30, 48], [48, 26], [-48, 42],
+    [14, -48], [-14, -48], [48, 40], [-48, -46], [46, 18], [-46, 6]], 10);
+  lootInsideRandom(plant); lootInsideRandom(warehouse);
+  lootInsideRandom(office); lootInsideRandom(guardHouse);
+  lootRoadRandom(18);
   resident(0, 0, plant); resident(0, 0, warehouse);
-  resident(0, 0, c1); resident(0, 0, office);
-  resident(-46, -44); resident(46, -42); resident(-46, 16); resident(46, 46);
-  resident(-12, -46); resident(38, -14); resident(-38, 44); resident(16, 46);
-  resident(-46, -8); resident(24, -46); resident(0, 24); resident(-26, 38);
+  resident(0, 0, pick(containers)); resident(0, 0, office);
+  [[-46, -44], [46, -42], [-46, 16], [46, 46], [-12, -46], [38, -14],
+   [-38, 44], [16, 46], [-46, -8], [24, -46], [0, 24], [-26, 38]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
 }
 
 /* ----- SCHOOL: a real campus — teaching building with classrooms,
    gymnasium, library, playground, track. No container homes here. ----- */
 function layoutSchool() {
   roadMarkings("school");
+  /* gym and library swap sides of the campus at random, the shop and
+     playground swap too, and the teaching block's side door flips */
+  var gymEast = Math.random() < 0.5;
+  var gymX = gymEast ? 37 : -37, libX = -gymX;
   var main = bigBuilding(0, -34, 42, 17, {
     name: "教學大樓", kind: "building", color: 0x9a7a5c, css: "#9a7a5c",
     roof: 0x5c4030, h: 3.5, upper: 3.3, facade: "school", floor: 0x8a7a62,
     sign: "教學大樓", signBg: "#f2e8d8", signFg: "#8f4a1e", tank: true,
     /* main entrance under the school arch + one corridor side door */
     doors: [
-      { side: "S", at: 0, width: 3.6 }, { side: "E", at: 3, width: 2.8 }
+      { side: "S", at: 0, width: 3.6 },
+      { side: pick(["E", "W"]), at: 3, width: 2.8 }
     ]
   });
   classroomInterior(main);
-  var gym = bigBuilding(37, 16, 20, 26, {
+  var gym = bigBuilding(gymX, 16, 20, 26, {
     name: "體育館", kind: "building", color: 0x7a8a96, css: "#7a8a96",
     roof: 0x3a4a56, h: 3.8, upper: 2.0, facade: "gym", floor: 0x8a6f4a,
     sign: "體育館", signBg: "#f2f0e8", signFg: "#c22e1e",
     /* entrance facing the campus + south exit */
     doors: [
-      { side: "W", at: -6, width: 3.2 }, { side: "S", at: 0, width: 3.2 }
+      { side: gymEast ? "W" : "E", at: -6, width: 3.2 }, { side: "S", at: 0, width: 3.2 }
     ]
   });
   gymInterior(gym);
-  var library = bigBuilding(-37, 16, 20, 18, {
+  var library = bigBuilding(libX, 16, 20, 18, {
     name: "圖書館", kind: "building", color: 0x8a6a52, css: "#8a6a52",
     roof: 0x4e3826, h: 3.5, upper: 2.8, facade: "school", floor: 0x7a6248,
     sign: "圖書館", signBg: "#f2e8d8", signFg: "#5c4028",
-    /* entrance facing the campus (down the central aisle) + south exit */
+    /* ONE entrance facing the campus (down the central aisle);
+       the south opening is the emergency exit */
     doors: [
-      { side: "E", at: 0, width: 3 }, { side: "S", at: 0, width: 3 }
+      { side: gymEast ? "E" : "W", at: 0, width: 3 },
+      { side: "S", at: 0, width: 3, emergency: true }
     ]
   });
   libraryInterior(library);
-  var shop = house(-37, -14, 12, 9, 0x5c6b52, "福利社", {});
+  var shopEast = Math.random() < 0.5;
+  var shop = house(shopEast ? 37 : -37, -14, 12, 9, 0x5c6b52, "福利社", {});
+  playground(shopEast ? -20 : 20, -13);
   schoolArch(0, -19);
-  flagPole(9, -19);
-  playground(20, -13);
+  flagPole(pick([-9, 9]), -19);
   /* hoops at the two ends of the court (court center -16,2, long axis x),
      centered across its width, rims facing the center circle */
   hoop(-28.3, 2, Math.PI / 2); hoop(-3.7, 2, -Math.PI / 2);
-  bench(-18, -17, 0.2); bench(15, -18, -0.3); bench(-24, 22, 1.1); bench(23, 24, -1.0);
-  tree(-46, -30); tree(46, -32); tree(-46, 38); tree(47, 42);
-  tree(26, -22); tree(-27, -24); tree(-14, 46);
-  var bus = vehicle(17, 41, 0.08, 0xd8a83a, { bus: true, sign: "校車", name: "校車" });
-  var v1 = vehicle(-17, 43, -0.2, 0x2e4a66);
-  var v2 = vehicle(35, 43, 0.3, 0x7a2e26);
-  var v3 = vehicle(-44, 33, 1.35, 0x5c5c46);
-  lowWall(-16, 18, 10, false); lowWall(18, 20, 10, false);
+  scatterTreesBenches([[-46, -30], [46, -32], [-46, 38], [47, 42], [26, -22], [-27, -24], [-14, 46], [14, 46]],
+    [[-18, -17], [15, -18], [-24, 22], [23, 24], [0, 20]]);
+  var bus = vehicle(jitter(17, 2.5), jitter(41, 1.2), rand(-0.15, 0.3), 0xd8a83a,
+    { bus: true, sign: "校車", name: "校車" });
+  lootVehicle(bus);
+  scatterVehicles([[-17, 43, -0.2], [35, 43, 0.3], [-44, 33, 1.35], [-30, 44, 0.1], [46, -25, -0.6]],
+    3, [0x2e4a66, 0x7a2e26, 0x5c5c46, 0x2e6b5c]);
+  lowWall(jitter(-16, 1.6), 18, pick([9, 10, 12]), false);
+  lowWall(jitter(18, 1.6), 20, pick([9, 10, 12]), false);
   commonClutter("school", [[-34, -34], [34, -34], [-34, 0], [34, -2], [0, 46], [-10, -10], [10, -10], [-10, 10], [10, 10]]);
-  bush(-25, -46); bush(25, -46); bush(-48, -24); bush(48, -18);
-  bush(-21, 48); bush(7, 48); bush(48, 34); bush(-48, 45);
-  bush(30, -46); bush(-48, -44);
-  lootInside(main, -17.5, -6); lootInside(main, -3.5, -6);
-  lootInside(main, 17.5, -6); lootInside(main, -9.5, 5.2);
-  lootInside(main, 10.5, 5.2);
-  lootInside(gym, -7, -9.5); lootInside(gym, 5.5, 10);
-  lootInside(library, -6, -3.9); lootInside(library, 6.5, 4.5);
-  lootInside(shop, -4.2, 0.5);
-  lootVehicle(bus); lootVehicle(v1); lootVehicle(v2); lootVehicle(v3);
-  loot(0, -13); loot(-16, 14); loot(23, 30); loot(-26, 35);
+  scatterBushes([[-25, -46], [25, -46], [-48, -24], [48, -18], [-21, 48], [7, 48],
+    [48, 34], [-48, 45], [30, -46], [-48, -44], [48, 46], [-48, 20]], 10);
+  lootInsideRandom(main); lootInsideRandom(gym);
+  lootInsideRandom(library); lootInsideRandom(shop);
+  lootRoadRandom(18);
   resident(0, 0, main); resident(0, 0, gym);
   resident(0, 0, library); resident(0, 0, shop);
-  resident(-46, -44); resident(46, -44); resident(-46, 12); resident(46, 46);
-  resident(-18, -22); resident(22, -24); resident(-42, 46); resident(12, 47);
-  resident(-46, -20); resident(36, -38); resident(0, 14); resident(-25, 44);
+  [[-46, -44], [46, -44], [-46, 12], [46, 46], [-18, -22], [22, -24],
+   [-42, 46], [12, 47], [-46, -20], [36, -38], [0, 14], [-25, 44]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
 }
 
 /* ----- HOSPITAL: big hospital building + outpatient + pharmacy inside
@@ -2279,59 +3245,303 @@ function layoutHospital() {
     addObstacle(o, -23.3, 0.55);
   });
   signBoard(canopy, 0, 3.3, 2.36, 5.2, 1.1, "急診", "#f2f6f8", "#c22e1e", 0);
-  var outpatient = bigBuilding(-37, -29, 16, 14, {
+  /* outpatient and pharmacy buildings swap sides at random; the
+     compound itself (checkpoint north, zombie-free inside) never moves */
+  var outEast = Math.random() < 0.5;
+  var outX = outEast ? 37 : -37, pharmX = -outX;
+  var outpatient = bigBuilding(outX, -29, 16, 14, {
     name: "門診大樓", kind: "building", color: 0xc4d2d8, css: "#c4d2d8",
     roof: 0x7a8a94, h: 3.5, upper: 2.8, facade: "hospital", floor: 0xaebec4,
     sign: "門診大樓", signBg: "#f2f6f8", signFg: "#1e6f8f",
-    doors: [{ side: "E", at: 0, width: 3 }, { side: "S", at: 0, width: 3 }]
+    doors: [{ side: outEast ? "W" : "E", at: 0, width: 3 }, { side: "S", at: 0, width: 3 }]
   });
   clinicInterior(outpatient);
-  var pharmacy = bigBuilding(37, -29, 16, 14, {
+  var pharmacy = bigBuilding(pharmX, -29, 16, 14, {
     name: "藥局大樓", kind: "building", color: 0xc4d2d8, css: "#c4d2d8",
     roof: 0x7a8a94, h: 3.5, upper: 2.8, facade: "hospital", floor: 0xaebec4,
     sign: "藥局", signBg: "#f2f6f8", signFg: "#1e7a34",
-    doors: [{ side: "W", at: 0, width: 3 }, { side: "S", at: 0, width: 3 }]
+    doors: [{ side: outEast ? "E" : "W", at: 0, width: 3 }, { side: "S", at: 0, width: 3 }]
   });
   pharmacyInterior(pharmacy);
-  var amb1 = vehicle(-19, -17, 0.08, 0xf2f0e8, { sign: "救護車", name: "救護車" });
-  var amb2 = vehicle(19, -17, -0.08, 0xf2f0e8, { sign: "救護車", name: "救護車" });
-  bench(-12, -13, 0); bench(12, -13, 0);
-  tree(-47, -42); tree(47, -42); tree(-25, -47); tree(25, -47);
+  var amb1 = vehicle(jitter(-19, 1.6), -17, rand(-0.12, 0.12), 0xf2f0e8,
+    { sign: "救護車", name: "救護車" });
+  var amb2 = vehicle(jitter(19, 1.6), -17, rand(-0.12, 0.12), 0xf2f0e8,
+    { sign: "救護車", name: "救護車" });
+  bench(jitter(-12, 1.4), -13, rand(-0.3, 0.3));
+  bench(jitter(12, 1.4), -13, rand(-0.3, 0.3));
+  scatterTreesBenches([[-47, -42], [47, -42], [-25, -47], [25, -47], [-45, 12], [46, 28], [-18, 47]],
+    [[-14, 7], [15, 5], [-30, 40], [30, 38]]);
   bush(-47, -15, 2.8); bush(47, -15, 2.8);
-  /* compound supplies: wards, pharmacy, clinic, ambulances */
-  lootInside(main, -17, 0.5, { hospital: true });
-  lootInside(main, 14.5, 5.2, { hospital: true });
-  lootInside(main, -4.5, 5.5, { hospital: true });
-  lootInside(main, 15.5, -3.5, { hospital: true });
-  lootInside(outpatient, 3.5, 3.5, { hospital: true });
-  lootInside(pharmacy, 0, -5.6, { hospital: true });
+  /* compound supplies: random spots in wards, pharmacy, clinic,
+     and on the ambulances — always flagged for the hospital mission */
+  lootInsideRandom(main, { hospital: true });
+  lootInsideRandom(outpatient, { hospital: true });
+  lootInsideRandom(pharmacy, { hospital: true });
   lootVehicle(amb1, { hospital: true });
   lootVehicle(amb2, { hospital: true });
-  /* outer yard: zombies may roam here */
-  var c1 = containerHome(41, 8, true, 0x2e5c7a);
-  var c2 = containerHome(-41, 32, true, 0x4a7a3a);
-  var v1 = vehicle(-25, 18, 0.4, 0x7a2e26);
-  var v2 = vehicle(25, 16, -0.8, 0x2e4a66);
-  vehicle(-34, 43, 0.2, 0x5c5c46); vehicle(35, 41, -0.3, 0x6b4a7a);
-  vehicle(14, 35, 1.6, 0x2e6b5c);
-  bench(-14, 7, 0.2); bench(15, 5, -0.3);
-  tree(-45, 12); tree(46, 28); tree(-18, 47);
-  lowWall(-20, 28, 12, false); lowWall(22, 27, 12, false);
-  crateStack(-12, 20, 0.5); crateStack(12, 22, -0.6); crateStack(30, 46, 1.1);
-  barricade(-6, 24, 0.4); barricade(7, 18, -0.9);
+  /* outer yard: zombies may roam here, layout re-rolled like the rest */
+  var containers = scatterContainers(
+    shuffle([[41, 8, true], [-41, 32, true], [-41, 10, true], [41, 34, true]]).slice(0, 2),
+    [0x2e5c7a, 0x4a7a3a]);
+  scatterVehicles(
+    [[-25, 18, 0.4], [25, 16, -0.8], [-34, 43, 0.2], [35, 41, -0.3],
+     [14, 35, 1.6], [-14, 30, -1.2]],
+    2, [0x7a2e26, 0x2e4a66, 0x5c5c46, 0x6b4a7a, 0x2e6b5c]);
+  lowWall(jitter(-20, 1.6), 28, pick([10, 12, 14]), false);
+  lowWall(jitter(22, 1.6), 27, pick([10, 12, 14]), false);
+  shuffle([[-12, 20], [12, 22], [30, 46], [-30, 46], [20, 8], [-20, 10]])
+    .slice(0, 3).forEach(function (p) {
+      crateStack(jitter(p[0], 1.6), jitter(p[1], 1.6), rand(0, 3.1));
+    });
+  shuffle([[-6, 24], [7, 18], [-16, 14], [16, 30]]).slice(0, 2)
+    .forEach(function (p) { barricade(jitter(p[0], 1.4), jitter(p[1], 1.4), rand(0, 3.1)); });
   streetLamp(-10, 2); streetLamp(10, 2);
   streetLamp(-10, -14); streetLamp(10, -14);
-  [[-34, 16], [34, 16], [0, 45], [-34, 45], [34, 45]].forEach(function (p) { streetLamp(p[0], p[1]); });
-  bush(-30, 4); bush(31, 2); bush(-47, 45); bush(48, 47); bush(-8, 41); bush(24, 47);
-  lootInside(c1, 1.6, 0); lootInside(c2, 1.6, 0);
-  lootVehicle(v1); lootVehicle(v2);
-  loot(0, 33); loot(-18, 13); loot(20, 24);
-  resident(0, 0, c1); resident(0, 0, c2);
-  resident(-45, 8); resident(45, 20); resident(-46, 39); resident(46, 45);
-  resident(-16, 12); resident(18, 26); resident(-30, 46); resident(8, 46);
-  resident(-45, 24); resident(36, 12);
+  [[-34, 16], [34, 16], [0, 45], [-34, 45], [34, 45]].forEach(function (p) {
+    streetLamp(jitter(p[0], 1.2), jitter(p[1], 1.2));
+  });
+  scatterBushes([[-30, 4], [31, 2], [-47, 45], [48, 47], [-8, 41], [24, 47],
+    [-48, 24], [48, 14]], 6);
+  lootRoadRandom(14, -2);   /* roadside crates stay in the outer yard */
+  containers.forEach(function (cc) { resident(0, 0, cc); });
+  [[-45, 8], [45, 20], [-46, 39], [46, 45], [-16, 12], [18, 26],
+   [-30, 46], [8, 46], [-45, 24], [36, 12]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
 }
 
+/* ----- POLICE STATION: station house + forensics lab + dormitory.
+   The lab and dormitory swap sides, patrol cars re-park, and every
+   crate hides somewhere new on each visit. ----- */
+function layoutPolice() {
+  roadMarkings("police");
+  var labEast = Math.random() < 0.5;
+  var labX = labEast ? 37 : -37, dormX = -labX;
+  var main = bigBuilding(0, -34, 42, 18, {
+    name: "警察局", kind: "building", color: 0x5c6e84, css: "#5c6e84",
+    roof: 0x2c3644, h: 3.6, upper: 3.0, facade: "police", floor: 0x6e7a88,
+    sign: "警察局", signBg: "#16283e", signFg: "#f2f6f8", tank: true,
+    /* ONE main entrance (south, facing the duty desk); the side
+       opening at z=0 is the emergency exit, clear of desks/lockers */
+    doors: [
+      { side: "S", at: 0, width: 3.8 },
+      { side: pick(["E", "W"]), at: 0, width: 2.8, emergency: true }
+    ]
+  });
+  policeInterior(main);
+  var lab = bigBuilding(labX, 14, 20, 20, {
+    name: "鑑識中心", kind: "building", color: 0x6e7c8c, css: "#6e7c8c",
+    roof: 0x333e4a, h: 3.5, upper: 2.6, facade: "police", floor: 0x7a8694,
+    sign: "鑑識中心", signBg: "#16283e", signFg: "#a8ff7a",
+    doors: [
+      { side: labEast ? "W" : "E", at: 0, width: 3 }, { side: "S", at: 0, width: 3, emergency: true }
+    ]
+  });
+  evidenceInterior(lab);
+  var dorm = house(dormX, 14, 12, 9, 0x4a5a6e, "警員宿舍", { door: "N" });
+  flagPole(pick([-14, 14]), -18);
+  var containers = scatterContainers(
+    shuffle([[-14, 44, false], [16, 44, false], [-46, -8, true], [46, -8, true],
+             [-30, 44, false], [32, 44, false]]).slice(0, 3),
+    [0x2e4a66, 0x5c6e84, 0x3a5c7a, 0x46688a]);
+  scatterVehicles(
+    [[-20, 32, 0.4], [20, 32, -0.5], [-9, 25, 1.2], [11, 26, -1.1],
+     [-25, -14, 0.8], [25, -15, -0.7], [-4, 40, 0.1], [7, 38, 2.8]],
+    4, [0xe8ecf2, 0x2e4a72, 0xd8dee6], { sign: "警車", name: "警車" });
+  scatterTreesBenches([[-46, -30], [46, -32], [-46, 38], [47, 40], [28, -20], [-28, -21]],
+    [[-18, -17], [18, -17], [-22, 18], [22, 20]]);
+  commonClutter("city", [[-32, 0], [32, 0], [0, -20], [-34, 34], [34, 34]]);
+  scatterBushes([[-25, -46], [25, -46], [-48, -24], [48, -20], [-21, 48], [20, 48],
+    [48, 34], [-48, 44], [30, -46], [-48, -44], [44, 46], [-44, 24]], 10);
+  lootInsideRandom(main); lootInsideRandom(lab); lootInsideRandom(dorm);
+  lootRoadRandom(18);
+  resident(0, 0, main); resident(0, 0, lab);
+  resident(0, 0, dorm); resident(0, 0, pick(containers));
+  [[-46, -44], [46, -44], [-46, 6], [46, 46], [-18, -20], [22, -22],
+   [-42, 46], [12, 47], [0, 16], [-26, 38], [38, -36], [-38, -36]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
+}
+
+/* ----- LIBRARY: main reading hall + children's library + book café
+   around a fountain plaza; shelf rows re-roll inside. ----- */
+function layoutLibrary() {
+  roadMarkings("library");
+  var childEast = Math.random() < 0.5;
+  var childX = childEast ? 37 : -37, cafeX = -childX;
+  var main = bigBuilding(0, -34, 42, 20, {
+    name: "圖書館", kind: "building", color: 0x8a6f52, css: "#8a6f52",
+    roof: 0x4e3826, h: 3.6, upper: 3.2, facade: "library", floor: 0x7a6248,
+    sign: "圖書館", signBg: "#f2e8d8", signFg: "#5c4028", tank: true,
+    /* ONE main entrance (south, down the centre aisle); the side
+       opening is the emergency exit into the shelf side-aisle */
+    doors: [
+      { side: "S", at: 0, width: 3.8 },
+      { side: pick(["E", "W"]), at: pick([-6, -3]), width: 2.8, emergency: true }
+    ]
+  });
+  libraryHallInterior(main);
+  var child = bigBuilding(childX, 15, 20, 18, {
+    name: "兒童圖書館", kind: "building", color: 0x9a7a5c, css: "#9a7a5c",
+    roof: 0x5c4030, h: 3.5, upper: 2.6, facade: "library", floor: 0x8a7256,
+    sign: "兒童圖書館", signBg: "#f2e8d8", signFg: "#2e7a34",
+    /* ONE entrance facing the plaza; south opening is the emergency
+       exit, its lane kept clear of the play/reading furniture */
+    doors: [
+      { side: childEast ? "W" : "E", at: 0, width: 3 },
+      { side: "S", at: 0, width: 3, emergency: true }
+    ]
+  });
+  childLibraryInterior(child);
+  var cafe = house(cafeX, 14, 12, 9, 0x6e5a44, "咖啡書店", { door: "N" });
+  addObstacle(0, 16, 3.35);   /* fountain basin */
+  var containers = scatterContainers(
+    shuffle([[-14, 44, false], [16, 44, false], [-46, -8, true], [46, -8, true],
+             [-30, 44, false], [32, 44, false]]).slice(0, 3),
+    [0x8a6a42, 0x5c7a5c, 0x7a5c44, 0x4a6b5c]);
+  scatterVehicles(
+    [[-20, 34, 0.3], [20, 34, -0.4], [-11, 26, 1.4], [12, 27, -1.3],
+     [-25, -15, 0.7], [25, -16, -0.8], [6, 42, 0.1]],
+    4, [0x5c6b52, 0x8a6a42, 0x4a5c72, 0x7a4a3a, 0x3e5c5c]);
+  scatterTreesBenches([[-46, -30], [46, -32], [-46, 36], [47, 38], [-28, -19], [28, -20],
+      [-18, 40], [18, 41], [-44, -14], [44, -15]],
+    [[-6.5, 16], [6.5, 16], [-16, -18], [16, -18], [-22, 24], [22, 25]]);
+  commonClutter("plaza", [[-32, 0], [32, 0], [-14, 8], [14, 8], [-34, 34], [34, 34]]);
+  scatterBushes([[-25, -46], [25, -46], [-48, -24], [48, -20], [-21, 48], [20, 48],
+    [48, 34], [-48, 44], [30, -46], [-48, -44], [44, 46], [-12, -20], [12, -20]], 11);
+  lootInsideRandom(main); lootInsideRandom(child); lootInsideRandom(cafe);
+  lootRoadRandom(18);
+  resident(0, 0, main); resident(0, 0, child);
+  resident(0, 0, cafe); resident(0, 0, pick(containers));
+  [[-46, -44], [46, -44], [-46, 4], [46, 46], [-18, -18], [22, -20],
+   [-42, 46], [12, 47], [-8, 8], [26, 38], [38, -36], [-38, -36]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
+}
+
+/* ----- DEPARTMENT STORE: booths around an atrium + food court,
+   big car park out front; booth signs shuffle every visit. ----- */
+function layoutMall() {
+  roadMarkings("mall");
+  var foodEast = Math.random() < 0.5;
+  var foodX = foodEast ? 37 : -37, shopX = -foodX;
+  var main = bigBuilding(0, -33, 44, 22, {
+    name: "百貨公司", kind: "building", color: 0x7a6a8a, css: "#7a6a8a",
+    roof: 0x3a3048, h: 3.7, upper: 3.4, facade: "mall", floor: 0x8a7f96,
+    sign: "百貨公司", signBg: "#3a2440", signFg: "#ffd9ec", tank: true,
+    /* ONE main entrance (south); side opening is the emergency exit
+       from the exhibition/atrium floor, booth aisle kept clear */
+    doors: [
+      { side: "S", at: pick([-7, 0, 7]), width: 4 },
+      { side: pick(["E", "W"]), at: pick([-3, 3]), width: 3, emergency: true }
+    ]
+  });
+  mallInterior(main);
+  var food = bigBuilding(foodX, 14, 20, 20, {
+    name: "美食廣場", kind: "building", color: 0x8a7286, css: "#8a7286",
+    roof: 0x46364a, h: 3.5, upper: 2.6, facade: "mall", floor: 0x96849a,
+    sign: "美食廣場", signBg: "#3a2440", signFg: "#ffd9ec",
+    doors: [
+      { side: foodEast ? "W" : "E", at: 0, width: 3 }, { side: "S", at: 0, width: 3, emergency: true }
+    ]
+  });
+  foodCourtInterior(food);
+  var shop = house(shopX, 14, 12, 9, 0x5c4a66, "便利商店", { door: "N" });
+  /* freestanding sale signs on the plaza (matte boards) */
+  shuffle([[-13, -13], [13, -13], [-19, -6], [19, -6]]).slice(0, 2)
+    .forEach(function (p) {
+      var g = wgroup(p[0], p[1], rand(-0.4, 0.4));
+      [-1.1, 1.1].forEach(function (o) {
+        part(g, GEO.cyl, mat(0x39424e, 0.55, 0.6), o, 1.1, 0, 0.14, 2.2, 0.14, true);
+      });
+      signBoard(g, 0, 2.5, 0, 3.6, 1.15, pick(["週年慶", "大特賣", "新品上市"]),
+        "#c22e5c", "#f2f0e8", 0);
+      addObstacle(p[0], p[1], 1.35);
+    });
+  var containers = scatterContainers(
+    shuffle([[-14, 46, false], [16, 46, false], [-46, -8, true], [46, -8, true],
+             [-32, 46, false], [34, 46, false]]).slice(0, 3),
+    [0x7a2e5c, 0x5c4a8a, 0x2e6f8f, 0x8a5c7a]);
+  scatterVehicles(
+    [[-24, 36, 0], [-12, 37, 0], [12, 36, 0], [24, 37, 0],
+     [-18, 22, 0.2], [18, 23, -0.2], [-26, -13, 0.9], [26, -14, -0.8], [0, 44, 0.1]],
+    4, [0xc22e5c, 0x2e6f8f, 0xd8a83a, 0x5c4a8a, 0x2e7a34, 0xe8e2da, 0x39424e]);
+  scatterTreesBenches([[-46, -30], [46, -32], [-46, 38], [47, 40], [-30, -18], [30, -19]],
+    [[-16, -16], [16, -16], [-22, 28], [22, 29]]);
+  commonClutter("plaza", [[-32, 0], [32, 0], [0, 14], [-34, 34], [34, 34]]);
+  scatterBushes([[-25, -47], [25, -47], [-48, -24], [48, -20], [-21, 49], [20, 49],
+    [48, 34], [-48, 44], [30, -47], [-48, -45], [44, 47], [-44, 24]], 10);
+  lootInsideRandom(main); lootInsideRandom(food); lootInsideRandom(shop);
+  lootRoadRandom(18);
+  resident(0, 0, main); resident(0, 0, food);
+  resident(0, 0, shop); resident(0, 0, pick(containers));
+  [[-46, -44], [46, -44], [-46, 6], [46, 46], [-18, -16], [22, -18],
+   [-42, 46], [12, 47], [0, 18], [-26, 40], [38, -36], [-38, -36]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
+}
+
+/* ----- CINEMA: main hall + second screen + snack shop, red carpet
+   and poster boards out front; seat rows re-roll inside. ----- */
+function layoutCinema() {
+  roadMarkings("cinema");
+  var hallEast = Math.random() < 0.5;
+  var hallX = hallEast ? 37 : -37, snackX = -hallX;
+  var main = bigBuilding(0, -34, 42, 20, {
+    name: "電影院", kind: "building", color: 0x4e3a56, css: "#4e3a56",
+    roof: 0x2a2033, h: 3.7, upper: 3.2, facade: "cinema", floor: 0x4a3f52,
+    sign: "電影院", signBg: "#241428", signFg: "#ffd97a", tank: true,
+    /* ONE main entrance (south lobby); the side opening sits beside
+       the screen at the front corner of the hall as the emergency
+       exit - never behind a seat row or a lobby counter */
+    doors: [
+      { side: "S", at: 0, width: 4 },
+      { side: pick(["E", "W"]), at: -8.2, width: 2.8, emergency: true }
+    ]
+  });
+  cinemaInterior(main);
+  var hall2 = bigBuilding(hallX, 14, 20, 20, {
+    name: "二廳", kind: "building", color: 0x5c4258, css: "#5c4258",
+    roof: 0x33263d, h: 3.5, upper: 2.6, facade: "cinema", floor: 0x55465e,
+    sign: "2廳", signBg: "#241428", signFg: "#ffd97a",
+    /* ONE main entrance (south lobby, straight down the centre
+       aisle); side opening beside the screen is the emergency exit */
+    doors: [
+      { side: "S", at: 0, width: 3.4 },
+      { side: hallEast ? "W" : "E", at: -7.6, width: 2.8, emergency: true }
+    ]
+  });
+  cinemaHallInterior(hall2);
+  var snack = house(snackX, 14, 12, 9, 0x6e4450, pick(["小吃店", "飲料店", "鹹酥雞"]), { door: "N" });
+  /* freestanding poster boards flanking the red carpet (matte) */
+  var posterCols = shuffle([0x2e5c7a, 0xc2641e, 0x4a7a3a, 0x7a2e5c, 0xd8a83a, 0x3a6b8a]);
+  [[-9.5, -14], [9.5, -14], [-16, -10], [16, -10]].forEach(function (p, i) {
+    if (i >= 2 && Math.random() < 0.5) return;
+    var g = wgroup(p[0], p[1], rand(-0.35, 0.35));
+    [-0.9, 0.9].forEach(function (o) {
+      part(g, GEO.box, mat(0x2c2430, 0.85), o, 1.0, 0, 0.16, 2.0, 0.16, true);
+    });
+    part(g, GEO.box, mat(0xe8e2d4, 0.85), 0, 2.15, 0, 2.5, 2.9, 0.14, true);
+    part(g, GEO.box, mat(posterCols[i], 0.88), 0, 2.25, 0.1, 2.1, 2.3, 0.08);
+    addObstacle(p[0], p[1], 1.3);
+  });
+  var containers = scatterContainers(
+    shuffle([[-14, 44, false], [16, 44, false], [-46, -8, true], [46, -8, true],
+             [-30, 44, false], [32, 44, false]]).slice(0, 3),
+    [0x5c2e44, 0x4e3a56, 0x7a2e3a, 0x3a2e4e]);
+  scatterVehicles(
+    [[-20, 34, 0.2], [20, 34, -0.3], [-11, 26, 1.3], [12, 27, -1.2],
+     [-25, -15, 0.8], [25, -16, -0.7], [6, 42, 0.1], [-6, 43, 2.9]],
+    4, [0x5c2e44, 0x2e4a66, 0xd8a83a, 0x39424e, 0x7a2e3a, 0xe8e2da]);
+  scatterTreesBenches([[-46, -30], [46, -32], [-46, 38], [47, 40], [-30, -19], [30, -20]],
+    [[-7, -8], [7, -8], [-22, 24], [22, 25]]);
+  commonClutter("plaza", [[-32, 0], [32, 0], [0, 12], [-34, 34], [34, 34]]);
+  scatterBushes([[-25, -46], [25, -46], [-48, -24], [48, -20], [-21, 48], [20, 48],
+    [48, 34], [-48, 44], [30, -46], [-48, -44], [44, 46], [-44, 24]], 10);
+  lootInsideRandom(main); lootInsideRandom(hall2); lootInsideRandom(snack);
+  lootRoadRandom(18);
+  resident(0, 0, main); resident(0, 0, hall2);
+  resident(0, 0, snack); resident(0, 0, pick(containers));
+  [[-46, -44], [46, -44], [-46, 6], [46, 46], [-14, -18], [16, -20],
+   [-42, 46], [12, 47], [0, 16], [-26, 38], [38, -36], [-38, -36]]
+    .forEach(function (p) { resident(jitter(p[0], 2.5), jitter(p[1], 2.5)); });
+}
 
 /* ----- placement rules: items never sit on grass / inside walls ----- */
 function isClearSpot(x, z, margin, allowInside, cat) {
@@ -2408,31 +3618,63 @@ function placeSearchPoints(entry) {
         ((b.hospital ? 1 : 0) - (a.hospital ? 1 : 0));
     });
   });
+  /* building candidates arrive as a whole-interior grid per building;
+     interleave them round-robin by building so the 6 building crates
+     spread across different buildings instead of clustering in one */
+  (function interleaveBuildings() {
+    var groups = {}, order = [];
+    byCat.building.forEach(function (c) {
+      var k = c.bid || 0;
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(c);
+    });
+    shuffle(order);
+    var mixed = [], more = true;
+    while (more) {
+      more = false;
+      order.forEach(function (k) {
+        if (groups[k].length) { mixed.push(groups[k].shift()); more = true; }
+      });
+    }
+    byCat.building = mixed;
+  })();
   var placed = 0, used = [];
-  function take(c) {
+  function take(c, minDist) {
     if (!c || used.indexOf(c) >= 0) return false;
+    if (minDist) {
+      for (var i = 0; i < used.length; i++) {
+        if (Math.hypot(c.x - used[i].x, c.z - used[i].z) < minDist) return false;
+      }
+    }
     used.push(c);
     makeSearchPoint(c.x, c.z, c);
     placed++;
     return true;
   }
+  function takeFrom(pool, minDist) {
+    for (var i = 0; i < pool.length; i++) {
+      if (take(pool[i], minDist)) { pool.splice(i, 1); return true; }
+    }
+    return false;
+  }
   /* weighted pattern: buildings hold the clear majority (6 of the 9
-     indoor points), vehicles and container homes share the rest */
+     indoor points), vehicles and container homes share the rest.
+     Crates keep their distance from each other first (7, then 4.5),
+     and only pack closer if a pool genuinely runs dry. */
   var pattern = ["building", "building", "vehicle", "building", "building",
                  "container", "building", "vehicle", "building"];
-  var indoorPlaced = 0, progress = true;
-  while (indoorPlaced < indoorWant && progress) {
-    progress = false;
-    for (var i = 0; i < pattern.length && indoorPlaced < indoorWant; i++) {
-      var pool = byCat[pattern[i]];
-      while (pool.length && used.indexOf(pool[0]) >= 0) pool.shift();
-      if (pool.length && take(pool.shift())) { indoorPlaced++; progress = true; }
-    }
-  }
+  var indoorPlaced = 0;
+  var slotDone = pattern.map(function () { return false; });
+  [7, 4.5, 0].forEach(function (minDist) {
+    pattern.forEach(function (cat, i) {
+      if (slotDone[i] || indoorPlaced >= indoorWant) return;
+      if (takeFrom(byCat[cat], minDist)) { slotDone[i] = true; indoorPlaced++; }
+    });
+  });
   var roadPlaced = 0;
-  while (roadPlaced < roadWant && byCat.road.length) {
-    if (take(byCat.road.shift())) roadPlaced++;
-  }
+  [7, 0].forEach(function (minDist) {
+    while (roadPlaced < roadWant && takeFrom(byCat.road, minDist)) roadPlaced++;
+  });
   /* fallbacks keep the total up without breaking the ratio unless a pool
      genuinely ran dry (entry-side filtering can remove a few candidates) */
   var rest = shuffle(byCat.building.concat(byCat.container, byCat.vehicle));
@@ -2520,6 +3762,10 @@ function buildRegion(type, entrySide, opts) {
   if (type === "factory") layoutFactory();
   else if (type === "school") layoutSchool();
   else if (type === "hospital") layoutHospital();
+  else if (type === "police") layoutPolice();
+  else if (type === "library") layoutLibrary();
+  else if (type === "mall") layoutMall();
+  else if (type === "cinema") layoutCinema();
   else layoutCity();
   var entry = entryPoint(type === "hospital" ? "S" : entrySide);
   placeSearchPoints(entry);
@@ -3377,11 +4623,13 @@ function completeMission() {
 }
 var regionDeck = [];
 function chooseNextRegion() {
-  /* Shuffled-deck order: city / chemical factory / school / hospital all
-     interleave, but when each one appears and in what order is random.
+  /* Shuffled-deck order: city / chemical factory / school / hospital /
+     police station / library / department store / cinema all interleave,
+     but when each one appears and in what order is random.
      The deck also guarantees no scene repeats back-to-back. */
   if (!regionDeck.length) {
-    regionDeck = shuffle(["city", "factory", "school", "hospital"]);
+    regionDeck = shuffle(["city", "factory", "school", "hospital",
+      "police", "library", "mall", "cinema"]);
     if (regionDeck[0] === region.type) {
       var tmp = regionDeck[0];
       regionDeck[0] = regionDeck[regionDeck.length - 1];
