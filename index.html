@@ -24,7 +24,8 @@
        top strip   : HP/stamina + weapon | time/level | score
        objective   : one centred pill under the top strip
        status row  : hiding / floor chips, left side only
-       right column: sound/pause buttons + minimap
+       right column: score, coin count, minimap directly under
+                     the coin count, then map/sound/pause buttons
        bottom stack: toast / search bar / interact button, stacked
                      in one column above the touch controls
        banner      : brief level title, smaller, mid-screen        */
@@ -67,6 +68,16 @@
   #score { font-size:clamp(18px,5vw,28px); font-weight:900; line-height:1.05; color:#ffe27a; }
   #combo { font-size:13px; font-weight:900; color:#8fd8e8; min-height:16px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
   #combo.pop { animation:pop .22s ease; }
+  /* coin count sits in the right column under the score, and the
+     minimap hangs directly below it (see #minimap top) */
+  #coinline { display:inline-flex; align-items:center; justify-content:flex-end; gap:5px; white-space:nowrap;
+    background:rgba(10,16,28,.66); border:1px solid rgba(255,210,30,.55);
+    border-radius:999px; padding:1px 10px; margin-top:2px; }
+  #coinline .coin-dot { font-size:14px; line-height:1; }
+  #coins { font-size:17px; font-weight:900; line-height:1.25; color:#ffd21e; }
+  #coin-gain { font-size:13px; font-weight:900; color:#ffe27a; min-width:0; }
+  #coin-gain:empty { display:none; }
+  #coinline.pop { animation:pop .22s ease; }
   @keyframes pop { 0%{transform:scale(1.45)} 100%{transform:scale(1)} }
 
   #objective {
@@ -87,7 +98,7 @@
      keeps them clear of the buttons/minimap column on the right */
   #statusrow {
     position:absolute; top:calc(var(--sat) + 112px); left:12px;
-    display:flex; flex-wrap:wrap; gap:6px; max-width:calc(100vw - 140px);
+    display:flex; flex-wrap:wrap; gap:6px; max-width:calc(100vw - 172px);
   }
   #hiddenpill, #cardpill, #mazepill {
     display:none; padding:3px 9px; border-radius:999px;
@@ -149,18 +160,29 @@
   .mapcell.current .mname { color:#7a241c; }
   @media (max-width:560px) { .mapcell { min-height:74px; } .mapcell .mname { font-size:15px; } }
 
-  #sysbtns { position:absolute; top:calc(var(--sat) + 112px); right:12px; display:flex; gap:8px; pointer-events:auto; }
+  /* right column, top to bottom: score / combo / coin count in the
+     top strip, then the minimap DIRECTLY under the coin count,
+     then the map/sound/pause buttons under the minimap. The map
+     is 30% larger than before (84/23vw/112 -> 109/29.9vw/146). */
+  #hud { --mapsize:clamp(109px,29.9vw,146px); }
+  #minimap {
+    position:absolute; top:calc(var(--sat) + 96px); right:12px;
+    width:var(--mapsize); height:var(--mapsize); border-radius:14px;
+    border:1px solid rgba(122,102,72,.55); background:#f4f0e4;
+    box-shadow:0 4px 16px rgba(0,0,0,.45);
+  }
+  #sysbtns { position:absolute; top:calc(var(--sat) + 104px + var(--mapsize)); right:12px; display:flex; gap:8px; pointer-events:auto; }
   .sysbtn {
     width:38px; height:38px; border-radius:11px; border:1px solid rgba(255,255,255,.25);
     background:rgba(8,12,16,.55); color:#f0ead8; font-size:17px; cursor:pointer;
     display:flex; align-items:center; justify-content:center; backdrop-filter:blur(3px);
   }
   .sysbtn:active { background:rgba(46,74,110,.75); }
-  #minimap {
-    position:absolute; top:calc(var(--sat) + 158px); right:12px;
-    width:clamp(84px,23vw,112px); height:clamp(84px,23vw,112px); border-radius:14px;
-    border:1px solid rgba(122,102,72,.55); background:#f4f0e4;
-    box-shadow:0 4px 16px rgba(0,0,0,.45);
+  /* on a narrow phone the enlarged map's top-left corner would
+     reach the centred objective pill, so the pill shifts left
+     clear of the right column */
+  @media (max-width:560px) {
+    #objective { left:calc(50% - 42px); max-width:calc(100vw - 182px); }
   }
 
   #banner {
@@ -416,6 +438,23 @@
   .floorbtn.locked .fstate { color:#ffb3a0; }
   .floorbtn.current { border-color:#6fd3e7; background:#17384a; }
   .floorbtn:not(.locked):not(.current):active { filter:brightness(1.35); }
+  /* coin shop panel (from level 3, one stall per level) */
+  #shop-screen .card { width:min(480px,96vw); }
+  #shop-coins { margin-top:6px; font-size:19px; font-weight:900; color:#ffd21e; text-shadow:0 2px 6px #000; }
+  #shopgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+  .shopbtn {
+    font-family:inherit; cursor:pointer; text-align:left; color:#ece5d4;
+    background:#182a42; border:2px solid rgba(255,210,30,.4);
+    border-radius:16px; padding:11px 13px; line-height:1.45;
+  }
+  .shopbtn .sname { font-size:17px; font-weight:900; color:#fff3c4; }
+  .shopbtn .sdesc { font-size:12px; font-weight:800; color:#c9d4e2; margin-top:2px; }
+  .shopbtn .sprice { font-size:16px; font-weight:900; color:#ffd21e; margin-top:5px; }
+  .shopbtn.cannon { grid-column:1 / -1; background:#3a2a10; border-color:#ffd21e; }
+  .shopbtn.cannon .sname { color:#ffe27a; font-size:19px; }
+  .shopbtn:disabled { opacity:.45; cursor:default; }
+  .shopbtn:not(:disabled):active { filter:brightness(1.35); }
+  #shop-msg { min-height:22px; margin-top:12px; font-size:14px; font-weight:900; color:#ffe27a; }
   #endstats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0 2px; }
   #endstats .cell { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:12px 6px; }
   #endstats .num { font-size:27px; font-weight:900; font-variant-numeric:tabular-nums; line-height:1.1; }
@@ -457,8 +496,11 @@
     #charstage { height:120px; }
     #combo { display:none; }
     #objective { top:calc(var(--sat) + 64px); }
-    #statusrow, #sysbtns { top:calc(var(--sat) + 104px); }
-    #minimap { top:calc(var(--sat) + 148px); width:64px; height:64px; }
+    #statusrow { top:calc(var(--sat) + 104px); }
+    /* landscape map also 30% larger (64 -> 83), still directly
+       under the coin count, buttons under the map */
+    #minimap { top:calc(var(--sat) + 78px); width:83px; height:83px; }
+    #sysbtns { top:calc(var(--sat) + 169px); }
     #banner { top:34%; }
     #msgstack { bottom:calc(var(--sab) + 148px); width:min(54vw,520px); }
   }
@@ -487,6 +529,7 @@
     <div id="stats">
       <div id="scoreline"><span id="scorelabel">分數</span><span id="score">0</span></div>
       <div id="combo"></div>
+      <div><span id="coinline" aria-label="金幣數"><span class="coin-dot">🟡</span><span id="coins">0</span><span id="coin-gain"></span></span></div>
     </div>
   </div>
   <div id="objective"><span id="obj-arrow">➤</span><span id="obj-text">目標</span><span id="obj-dist"></span></div>
@@ -496,7 +539,7 @@
     <button class="sysbtn" id="btn-mute" aria-label="音樂與音效開關">🔊</button>
     <button class="sysbtn" id="btn-pause" aria-label="暫停">⏸</button>
   </div>
-  <canvas id="minimap" width="208" height="208" aria-label="小地圖，點按開啟全部區域地圖"></canvas>
+  <canvas id="minimap" width="270" height="270" aria-label="小地圖，點按開啟全部區域地圖"></canvas>
   <div id="banner"></div>
   <div id="msgstack">
     <div id="toast"></div>
@@ -537,9 +580,10 @@
       <button id="btn-rules-close" aria-label="關閉遊戲說明">❌</button>
     </div>
     <div class="rules">
-      <div><span class="ic" style="background:#ffe27a">任</span><span><b>10 關</b>：公園出發，之後隨機跳往還沒去過的小島，地下實驗室最後。任務＋零件完成後，到島上四角之一的傳送點站 3 秒，跳躍傳送到下一座島的角落</span></div>
+      <div><span class="ic" style="background:#ffe27a">任</span><span><b>10 關</b>：公園出發，之後隨機跳往還沒去過的小島，地下實驗室最後。任務＋零件完成後，到島上四角之一的傳送點站 3 秒，化作一道細線拋物光束滑跳到下一座島的角落落地</span></div>
       <div><span class="ic" style="background:#d8e2ec">海</span><span>四周<b>白沙灣</b>，進不了海；馬路止於停車場。只有醫院有柵欄，跳不過牆與柵欄</span></div>
-      <div><span class="ic" style="background:#6fd3e7">搜</span><span><b>發光＝物資</b>；緊閉的車與櫃檯先破壞</span></div>
+      <div><span class="ic" style="background:#6fd3e7">搜</span><span><b>發光＝物資</b>；車被破壞＝部分車門開啟、部分輪胎掉落、玻璃破裂，車上物資要上車搜，櫃檯不用。🟡打殭屍 15% 掉金幣，物資箱 50% 有金幣，每次隨機 1～100 金幣</span></div>
+      <div><span class="ic" style="background:#ffd21e">商</span><span><b>第 3 關起每關一個商店</b>，在建築物內的一個空間裡（地圖「商」）：子彈 30 發 15 金幣，武器／陷阱 16～299 金幣，<b>通行證 200 金幣</b>（死亡自動復活一次），<b>鎧機炮彈藥 300 金幣</b>——沒買彈藥，最後一關不能砲擊超級殭屍</span></div>
       <div><span class="ic" style="background:#ffd97a">躲</span><span>綠水晶門朝向畫面、紅水晶門在其他方向；草堆、房子、車可躲藏</span></div>
       <div><span class="ic" style="background:#f2f6f8">醫</span><span>醫院內零殭屍；查證後放行</span></div>
       <div><span class="ic" style="background:#cdbce0">樓</span><span>醫院／警察局／學校／圖書館走樓梯；百貨／電影院搭電梯</span></div>
@@ -607,6 +651,16 @@
     <p class="tag" id="elevator-tag">選樓層</p>
     <div id="floorgrid"></div>
     <button class="rulesbtn" id="btn-elevator-close">關閉</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="shop-screen" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+  <div class="card">
+    <h1 id="shop-title" style="font-size:34px">🟡 商店</h1>
+    <div id="shop-coins">🟡 0</div>
+    <div id="shopgrid"></div>
+    <div id="shop-msg" aria-live="polite"></div>
+    <button class="rulesbtn" id="btn-shop-close">離開商店</button>
   </div>
 </div>
 
@@ -681,6 +735,10 @@ scene.fog = new THREE.Fog(0x0e1828, 55, 175);
 var camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 300);
 var camPos = new THREE.Vector3(0, 19, 15);
 camera.position.copy(camPos);
+/* smoothed look-at target: normally glued to the hero, swings
+   with the side-tracking shot during the parabolic jump */
+var camLook = new THREE.Vector3(0, 0.8, 0);
+var camLookDesired = new THREE.Vector3(0, 0.8, 0);
 
 var hemiLight = new THREE.HemisphereLight(0xa9cbe8, 0x33452e, 1.75);
 scene.add(hemiLight);
@@ -941,18 +999,35 @@ var hideouts = [];    // houses / containers / vehicles you can hide in
 var spawnBag = [];    // shuffled edge slots so spawns never concentrate
 var lastSpawnKey = null;
 var guards = [];      // hospital sentinels (fence + checkpoint, patients inside)
-/* Destructible vehicles + counters: most vehicles are wrecked or
-   stand with a door open; a few are intact with doors shut tight,
-   and the designated supplies (and every cannon part) sit inside
-   those, or behind a classroom / mall / library counter. Attacking
-   breaks them open - the more important the contents, the more
-   hits it takes. */
+/* Destructible vehicles + counters: every vehicle and counter can
+   be smashed, and when its hp runs out it is destroyed (vehicle:
+   damaged, NOT collapsed - the body keeps its full height, only
+   some doors hang open and some tyres drop off, glass shattered;
+   counter: rubble), never just opened. The difference is
+   the loot: vehicle supplies can only be searched after boarding
+   the wreck, while a smashed counter's supplies are searched
+   standing right there - no boarding anything. Designated
+   supplies (and every cannon part) sit in intact vehicles or
+   behind counters, and take more hits to reach. */
 var destructibles = [];
 var destructSeq = 0;
 var trafficLights = [];   /* {mats:[r,y,g], axis:"ns"|"ew"} matte lamps */
 var crosswalkStripes = []; /* collected, built as one InstancedMesh */
-var checkpoint = { arm: null, checked: false, idCheckT: 0, armWait: 0 };
-var BEAM_OUT_DUR = 1.15, BEAM_IN_DUR = 1.15;
+var checkpoint = { arms: [], wall: null, checked: false, idCheckT: 0, armWait: 0, dir: 0 };
+var BEAM_IN_DUR = 1.15; /* vertical beam: game start + continue */
+/* Parabolic jump teleport between islands: crouch on the corner
+   pad, launch as a thin line of light along one parabola - out
+   over the sea to the apex (scene swaps there under a white
+   flash), then down the far side of the same arc onto the next
+   island's corner, where the beam bursts and the hero appears.
+   The flight itself is only the line: a bright head drawing a
+   fading tail along the arc, never a solid column sliding. */
+var ARC_CROUCH_DUR = 0.28;  /* crouch + beam gathers on the pad */
+var ARC_OUT_DUR = 1.5;      /* pad -> apex high over the sea */
+var ARC_IN_DUR = 1.5;       /* apex -> landing corner */
+var ARC_LAND_DUR = 0.38;    /* touchdown: beam ring bursts, settles */
+var ARC_DIST = 60;          /* horizontal metres each half of the arc */
+var ARC_HEIGHT = 30;        /* apex height of the parabola */
 /* teleport beam radii (bottom of the cone): enlarged another 50%
    at the player's request (hero 1.42 -> 2.13, portal 1.9 -> 2.85);
    every inner cone / core / base ring below scales with them */
@@ -989,25 +1064,96 @@ function damageDestructible(d, amount, hx, hz) {
   makeNoise(d.x, d.z, 15, 3.5); /* smashing things draws zombies */
   shake = Math.max(shake, reducedMotion ? 0.04 : 0.14);
   if (d.kind === "vehicle" && d.glassM) d.glassM.color.setHex(0x9fb4c0);
+  if (d.kind === "vehicle" && d.bodyM)
+    d.bodyM.color.lerp(new THREE.Color(0x3a3630), 0.2); /* scorched, dented */
   if (d.kind === "counter" && d.group)
     d.group.rotation.z = 0.09 * (1 - Math.max(0, d.hp) / d.maxHp);
   if (d.hp > 0) return true; /* shake + particles show progress */
   d.broken = true;
   score += 80;
-  burst(d.x, 1.1, d.z, 0xd8c95a, 26, 3.0, 3.8);
+  burst(d.x, 1.1, d.z, 0xd8c95a, 34, 3.4, 4.2);
+  burst(d.x, 0.5, d.z, 0x5c5244, 22, 2.6, 2.6);
   SFX.creak();
   if (d.kind === "vehicle" && d.vehicle) {
-    d.vehicle.condition = "open";
+    /* Destroyed = DAMAGED, not collapsed: the body keeps its full
+       height and shape (no squash, no pancake), and the damage is
+       partial and random - only SOME doors end up hanging open
+       (never all four) and only SOME tyres drop off (never all
+       four); the rest stay shut / on the vehicle. Glass shatters
+       (pale cracked glass, crack strips, shards on the ground).
+       The wreck stays boardable, and boarding it is the ONLY way
+       to search its supplies. */
+    d.vehicle.condition = "destroyed";
+    d.vehicle.destroyed = true;
     d.vehicle.locked = false;
-    if (d.doorPivot) d.doorPivot.rotation.y = -2.0; /* door torn open */
+    if (d.group) d.group.scale.set(1, 1, 1); /* never flattened */
+    /* doors: 1..(n-1) of them hang open at varied angles; a door
+       already open before the smash counts toward that number */
+    var pivots = d.doorPivots || [];
+    var openDoors = {};
+    pivots.forEach(function (pivot, di) {
+      if (Math.abs(pivot.rotation.y) > 0.3) openDoors[di] = true;
+    });
+    var doorOrder = pivots.map(function (_, di) { return di; });
+    for (var di2 = doorOrder.length - 1; di2 > 0; di2--) {
+      var dj = (RNG() * (di2 + 1)) | 0;
+      var dt2 = doorOrder[di2]; doorOrder[di2] = doorOrder[dj]; doorOrder[dj] = dt2;
+    }
+    var doorGoal = pivots.length > 1
+      ? 1 + ((RNG() * (pivots.length - 1)) | 0) : pivots.length;
+    doorOrder.forEach(function (di) {
+      if (Object.keys(openDoors).length < doorGoal) openDoors[di] = true;
+    });
+    pivots.forEach(function (pivot, di) {
+      if (!openDoors[di]) return; /* this door survives, stays shut */
+      var side = pivot.userData.side || 1;
+      pivot.rotation.y = side * -rand(0.7, 2.2); /* hanging open */
+      pivot.rotation.z = side * rand(0.05, 0.22); /* sagging on hinges */
+    });
+    /* tyres: 1-2 drop off and lie flat beside the vehicle, the
+       rest stay on (a pre-wrecked car already lost one, so the
+       total off the car still never reaches all four) */
+    var wheels = d.wheelParts || [];
+    var wheelOrder = wheels.map(function (_, wi) { return wi; });
+    for (var wi2 = wheelOrder.length - 1; wi2 > 0; wi2--) {
+      var wj = (RNG() * (wi2 + 1)) | 0;
+      var wt = wheelOrder[wi2]; wheelOrder[wi2] = wheelOrder[wj]; wheelOrder[wj] = wt;
+    }
+    var dropCount = wheels.length > 1
+      ? Math.min(1 + (RNG() < 0.5 ? 1 : 0), wheels.length - 1) : 0;
+    var leanSide = 0;
+    wheelOrder.slice(0, dropCount).forEach(function (wi) {
+      var wp = wheels[wi];
+      leanSide = wp.side;
+      var outX = wp.side * ((d.vehW || 1.95) / 2 + rand(0.7, 1.1));
+      var outZ = wp.z + rand(-0.6, 0.6);
+      wp.tyre.position.set(outX, 0.2, outZ);
+      wp.tyre.rotation.set(rand(-0.15, 0.15), rand(0, 3.1), rand(-0.1, 0.1));
+      wp.hub.position.set(outX, 0.24, outZ);
+      wp.hub.rotation.copy(wp.tyre.rotation);
+    });
+    /* a barely-there lean toward the missing tyre - damaged, the
+       body itself does not sag or collapse */
+    d.baseTilt = leanSide * 0.025;
+    if (d.group) d.group.rotation.z = d.baseTilt;
+    if (d.glassM) {
+      d.glassM.color.setHex(0xb9d2dc); /* glass pale + shattered */
+      d.glassM.roughness = 0.9;
+    }
+    if (d.shatterGroup) d.shatterGroup.visible = true;
+    burst(d.x, 1.2, d.z, 0xd7e6ec, 26, 3.2, 3.4); /* glass spray */
+    if (d.bodyM) d.bodyM.color.lerp(new THREE.Color(0x2e2a26), 0.35);
+    /* roof keeps its height, so the supply crate stays where it is */
     var hasLoot = searchPoints.some(function (sp) {
       return sp.available && sp.vehicleId === d.vehicle.id;
     });
-    toast(hasLoot ? "可搜索" : "可躲藏", 1500);
+    toast(hasLoot ? "車輛破壞・上車搜索" : "車輛破壞", 1800);
   } else if (d.kind === "counter") {
-    if (d.group) { d.group.scale.y = 0.42; d.group.rotation.z = 0.12; }
+    /* COMPLETELY destroyed: flattened to rubble, collision gone,
+       and its supplies are searched standing here - no boarding */
+    if (d.group) { d.group.scale.y = 0.13; d.group.rotation.z = 0.16; }
     if (d.wall) { d.wall.blockPlayer = false; d.wall.blockZombie = false; }
-    toast("可搜索", 1500);
+    toast("完全破壞・可搜索", 1800);
   }
   updateHUD();
   return true;
@@ -1025,6 +1171,9 @@ function hitDestructibles(x, z, angle, range, minDot, amount) {
     if (dist > reach || dist >= bestD) return;
     var dot = dist < 1.7 ? 1 : (dx * fx + dz * fz) / (dist || 1);
     if (dot < minDot) return;
+    /* never smash a counter or car through a building wall: the
+       blow must have a clear line to the thing it hits */
+    if (typeof losClear === "function" && !losClear(x, z, d.x, d.z)) return;
     best = d; bestD = dist;
   });
   if (!best) return -1;
@@ -1136,10 +1285,12 @@ function levelOfVenue(type) {
   var i = LEVEL_ORDER.indexOf(type);
   return i < 0 ? 0 : i + 1;
 }
-/* Every region flies its own flag colour - one fixed colour per
-   region, the same on the flagpoles at its entrance and boundary
-   roads, on the hanging flags in its lobby, on the minimap and on
-   the all-region map, so the colour alone tells you where you are.
+/* Every island flies its own flag colour - one fixed colour per
+   island, and exactly ONE flag per island: a single flagpole beside
+   the main building's front entrance, saying what kind of island
+   this is. No flags anywhere else - none on boundary roads, none
+   hanging in lobbies. The same colour marks that one flag on the
+   minimap and the island on the all-region map.
    Matte cloth throughout: only supplies glow. */
 var REGION_FLAGS = {
   park:     { css: "#1e9a44", name: "綠色",       emblem: "公", ink: "#14632c", accent: "#ffe9b0" },
@@ -1154,7 +1305,7 @@ var REGION_FLAGS = {
   lab:      { css: "#9fcb1e", name: "黃綠色",     emblem: "毒", ink: "#5c7a0e", accent: "#eef7b8" },
   maze:     { css: "#232733", name: "黑色",       emblem: "迷", ink: "#232733", accent: "#d8a83a" }
 };
-var regionFlags = [];   /* flagpoles + hanging flags in this venue */
+var regionFlags = [];   /* the one entrance flagpole in this venue */
 /* Eight compass directions: N, NE, E, SE, S, SW, W, NW. Every
    venue can be left in any of the eight, and you arrive in the
    neighbouring venue at the opposite compass point - leave the
@@ -1271,8 +1422,17 @@ function addWall(cx, cz, w, d, opts) {
 }
 function addObstacle(x, z, r) { obstacles.push({ x: x, z: z, r: r }); }
 /* solid furniture / cabinets: real collision so nobody walks through a
-   shelf or counter, but low furniture does not block line of sight */
-function addSolid(cx, cz, w, d) { return addWall(cx, cz, w, d, { los: false }); }
+   shelf or counter, but low furniture does not block line of sight.
+   A cabinet is NEVER vaulted: every solid (cabinet, counter, shelf,
+   locker, wardrobe, display, desk...) blocks the hero mid-jump too,
+   so jumping or sprinting can never land or squeeze her inside one.
+   opts.allowJump would opt a piece back into being jumpable; no
+   caller uses it. */
+function addSolid(cx, cz, w, d, opts) {
+  opts = opts || {};
+  return addWall(cx, cz, w, d, { los: opts.los === true,
+    noJump: opts.allowJump !== true });
+}
 /* oriented box obstacle (vehicles, crate stacks, benches, barricades):
    exact footprint, no invisible fat circle blocking the passage */
 function addRectObstacle(x, z, hw, hd, rot) {
@@ -3035,7 +3195,7 @@ function bigBuilding(x, z, w, d, opts) {
     spans.push([cursor, len / 2]);
     spans.forEach(function (sp) {
       var segLen = sp[1] - sp[0];
-      if (segLen < 0.25) return;
+      if (segLen < 0.02) return; /* even a short span is a real wall */
       var c = (sp[0] + sp[1]) / 2;
       if (horiz) { wp(GEO.box, wallM, c, hgt / 2, fixed, segLen, hgt, t); addWall(x + c, z + fixed, segLen, t); }
       else { wp(GEO.box, wallM, fixed, hgt / 2, c, t, hgt, segLen); addWall(x + fixed, z + c, t, segLen); }
@@ -3159,7 +3319,7 @@ function iwall(h, lx, lz, w, d, height, color) {
   addWall(h.x + lx, h.z + lz, w, d);
 }
 function iobst(h, lx, lz, r) { addObstacle(h.x + lx, h.z + lz, r); }
-function isolid(h, lx, lz, w, d) { addSolid(h.x + lx, h.z + lz, w, d); }
+function isolid(h, lx, lz, w, d, opts) { addSolid(h.x + lx, h.z + lz, w, d, opts); }
 function isign(h, lx, y, lz, w, text, bg, fg, rotY) {
   return signBoard(h.group, lx, y, lz, w, w * 0.3, text, bg, fg, rotY || 0);
 }
@@ -3689,29 +3849,28 @@ function policeInterior(h) {
   ibox(h, mat(0x2e4a66, 0.9), -16, 0.45, 1.15 - 0.55, 0.95, 0.12, 0.8);
   isolid(h, -16, 0.1, 3.3, 2.6);
   ibox(h, mat(0x9fb4c4, 0.35, 0.4), -20.75, 1.7, -0.5, 0.1, 1.4, 2.6, true);
-  /* 拘留室: three barred cells along the north wall, gates opening
-     only onto the corridor - no entrance or exit of their own */
+  /* 拘留室: three barred cells along the north wall, gates shut -
+     no entrance or exit of their own */
   [-16, -11].forEach(function (lx) {
     iwall(h, lx, -6.5, 0.3, 5, 2.7, 0x9aa8b4);
   });
   var barM = mat(0x39424e, 0.45, 0.7);
   var cellCentres = [-18.5, -13.5, -8.5];
+  /* the barred front is CONTINUOUS, gate leaves shut and locked:
+     nobody walks through the bars, nobody jumps over them, and no
+     attack reaches through them (one solid no-jump, sight-blocking
+     wall the full width of the cell block) */
   for (var bx = -20.8; bx <= -6.2; bx += 0.52) {
-    var inGate = cellCentres.some(function (gc) { return Math.abs(bx - gc) < 0.95; });
-    if (inGate) continue;
     icyl(h, barM, bx, 1.35, -4, 0.11, 2.7, 0.11, true);
   }
   ibox(h, barM, -13.5, 2.62, -4, 15, 0.18, 0.14, true);
   ibox(h, barM, -13.5, 0.18, -4, 15, 0.18, 0.14, true);
-  [[-20.23, 1.55], [-16, 3.1], [-11, 3.1], [-6.78, 1.55]]
-    .forEach(function (sg) { isolid(h, sg[0], -4, sg[1], 0.35); });
+  isolid(h, -13.5, -4, 15.2, 0.45, { los: true, noJump: true });
   cellCentres.forEach(function (cx) {
-    /* open barred gate leaf flat against the cell front */
-    ibox(h, barM, cx + 1.35, 1.3, -3.78, 1.55, 0.12, 0.08, true);
-    ibox(h, barM, cx + 1.35, 0.35, -3.78, 1.55, 0.12, 0.08, true);
-    [-0.6, 0, 0.6].forEach(function (o) {
-      icyl(h, barM, cx + 1.35 + o, 1.3, -3.78, 0.09, 2.4, 0.09, true);
-    });
+    /* shut gate leaf, flush in the barred front */
+    ibox(h, barM, cx, 1.3, -3.82, 1.7, 0.12, 0.08, true);
+    ibox(h, barM, cx, 0.35, -3.82, 1.7, 0.12, 0.08, true);
+    ibox(h, barM, cx, 2.25, -3.82, 1.7, 0.12, 0.08, true);
     /* bed, toilet and sink in every cell */
     ibox(h, mat(0x6b7a86, 0.85), cx - 0.6, 0.45, -8.35, 3.4, 0.9, 1.05, true);
     ibox(h, mat(0xd8dee6, 0.9), cx - 1.9, 0.98, -8.35, 0.85, 0.18, 0.8);
@@ -4572,13 +4731,13 @@ function coolingTower(x, z) {
   }
   addObstacle(x, z, 7.8);
 }
-/* ----- region flags: one fixed colour per region -----
-   A pair of tall flagpoles at the main entrance / plaza, more
-   beside the boundary roads (never on the carriageway, never in a
-   doorway or walkway), and hanging flags of the same colour in
-   the lobby of every indoor facility. The cloth is a segmented
-   plane that ripples in the wind; the logo pictogram (police cap,
-   hospital red cross, ...) reads correctly from both sides. */
+/* ----- region flag: ONE per island -----
+   A single tall flagpole beside the main building's front
+   entrance - it only says what kind of island this is, so it is
+   never repeated around the island, on boundary roads or in
+   lobbies. The cloth is a segmented plane that ripples in the
+   wind; the logo pictogram (police cap, hospital red cross, ...)
+   reads correctly from both sides. */
 var flagTexCache = {}, flagMatCache = {};
 function flagTexture(type, banner) {
   var key = type + (banner ? ":banner" : "");
@@ -4729,129 +4888,67 @@ function regionFlagPole(type, spot, parent, collide, signPts) {
   regionFlags.push(rec);
   return rec;
 }
-/* hanging flag on the lobby partition of an indoor facility,
-   flanking the centre gap where the portrait camera can see it
-   and clear of every lobby sign board */
-function hangingRegionFlag(type, x) {
-  var meta = REGION_FLAGS[type];
-  var g = new THREE.Group();
-  g.position.set(x, 0, 42);
-  worldGroup.add(g);
-  [-0.26, 0.26].forEach(function (zo) {
-    var rod = part(g, GEO.cyl, mat(0x8a6a42, 0.6, 0.35),
-      0, 3.02, zo, 0.09, 1.95, 0.09, true);
-    rod.rotation.z = Math.PI / 2;
-    [-0.98, 0.98].forEach(function (o) {
-      part(g, GEO.sph, mat(parseInt(meta.accent.slice(1), 16), 0.55, 0.25),
-        o, 3.02, zo, 0.2, 0.2, 0.2);
-    });
-  });
-  flagCloth(g, type, 1.55, 2.25, 1.82, true);
-  regionFlags.push({ kind: "banner", type: type, x: x, z: 42, rot: 0,
-    main: false, height: 3.02, cloth: [], parent: "world",
-    color: meta.css, colorName: meta.name, phase: 0 });
-}
+/* The ONE flag spot per island: beside the main building's front
+   entrance (never in the doorway or walkway itself). */
 function regionFlagSpots(type) {
   var PI = Math.PI;
-  function F(x, z, rot, main, box, inside) {
-    return { x: x, z: z, rot: rot, main: !!main, box: box || null,
+  function F(x, z, rot, box, inside) {
+    return { x: x, z: z, rot: rot, main: true, box: box || null,
       inside: !!inside };
   }
+  /* park office front door (south side of the 公園管理室) */
   if (type === "park") return [
-    /* main pair just off the crossroads' north corners, inside
-       the portrait camera's view from the spawn point */
-    F(-8.4, -11, 0, true, [-11, -7.9, -14, -9.5]),
-    F(8.4, -11, PI, true, [7.9, 11, -14, -9.5]),
-    F(-10.5, -70, 0, false, [-16, -8, -72, -64]),
-    F(10.5, 70, PI, false, [8, 16, 64, 72]),
-    F(70, -10.5, -PI / 2, false, [64, 72, -16, -8]),
-    F(-70, 10.5, PI / 2, false, [-72, -64, 8, 16])];
+    F(-45.5, -23.5, PI, [-48, -44, -25.5, -21])];
+  /* grand hotel main building south front door */
   if (type === "village") return [
-    F(-10, 13, 0, true, [-13, -9.2, 10, 16]),
-    F(10, -13, PI, true, [9.2, 13, -16, -10]),
-    F(-43, -61, PI, false, [-48, -41, -66, -59]),
-    F(43, -61, 0, false, [41, 48, -66, -59]),
-    F(-43, 61, PI, false, [-48, -41, 59, 66]),
-    F(43, 61, 0, false, [41, 48, 59, 66]),
-    F(-11, -124, 0, false, [-16, -9, -128, -118]),
-    F(11, 124, PI, false, [9, 16, 118, 128]),
-    F(124, -11, -PI / 2, false, [118, 128, -16, -9]),
-    F(-124, 11, PI / 2, false, [-128, -118, 9, 16])];
+    F(62, -16, PI, [58.5, 66, -18, -13])];
+  /* chemical plant main hall south front entrance */
   if (type === "factory") return [
-    F(-11.5, -20, 0, true, [-15, -10, -21.5, -18]),
-    F(11.5, -20, PI, true, [10, 15, -21.5, -18]),
-    F(-52, 7, 0, false, [-55, -47, 3, 12]),
-    F(52, -3, PI, false, [47, 55, -6, 3]),
-    F(-10, -70, 0, false, [-16, -7, -72, -64]),
-    F(10, 70, PI, false, [7, 16, 64, 72]),
-    F(70, 14, -PI / 2, false, [64, 72, 9, 14.5]),
-    F(-70, 14, PI / 2, false, [-72, -64, 9, 14.5])];
+    F(13, -20, PI, [10.5, 15.5, -21.5, -18])];
+  /* teaching building south main entrance (no arch) */
   if (type === "school") return [
-    F(-9, -19, 0, true, [-13, -7.5, -21, -17]),
-    F(9, -19, PI, true, [7.5, 13, -21, -17]),
-    F(-10, 68, PI, false, [-15, -8, 62, 71]),
-    F(10, 68, 0, false, [8, 15, 62, 71]),
-    F(68, -10, PI / 2, false, [62, 71, -15, -7]),
-    F(-68, 10, -PI / 2, false, [-71, -62, 7, 15]),
-    F(-10, -68, 0, false, [-15, -7, -71, -62])];
+    F(7.5, -22, PI, [5.5, 10, -24, -20])];
+  /* hospital main building emergency entrance, beside the canopy */
   if (type === "hospital") return [
-    F(-9.5, -11.5, 0, true, [-14, -8, -13, -9.8]),
-    F(10.5, -11.5, PI, true, [8.5, 15, -13, -9.8]),
-    F(-10, -24.5, 0, false, [-15, -8.5, -26, -23]),
-    F(10, -24.5, PI, false, [8.5, 15, -26, -23]),
-    F(-10, -70, 0, false, [-16, -7, -72, -64]),
-    F(10, 70, PI, false, [7, 16, 64, 72]),
-    F(70, 14, -PI / 2, false, [64, 72, 9, 14.5]),
-    F(-70, 27, PI / 2, false, [-72, -64, 25.8, 32])];
+    F(10, -23.5, PI, [8, 12.5, -25.5, -21.5])];
+  /* lab: just inside the south main entrance, beside the lobby gap */
   if (type === "lab") return [
-    F(-36, -8, 0, true, [-41, -31, -12, -5], true),
-    F(36, 8, PI, true, [31, 41, 5, 12], true)];
+    F(5.5, 40.5, PI, [4, 8, 38.5, 41], true)];
+  /* maze has no main building: beside its south entrance */
   if (type === "maze") return [
-    F(-4.6, 4.6, 0, true, [-5.8, -3.4, 3.4, 5.8]),
-    F(4.6, -4.6, PI, true, [3.4, 5.8, -5.8, -3.4]),
-    F(-5, 66, 0, false, [-5.8, -3.8, 63, 68]),
-    F(5, 66, PI, false, [3.8, 5.8, 63, 68]),
-    F(5, -66, PI, false, [3.8, 5.8, -68, -63]),
-    F(66, 5, PI / 2, false, [63, 68, 3.8, 5.8]),
-    F(-66, -5, -PI / 2, false, [-68, -63, -5.8, -3.8])];
+    F(5, 66, PI, [3.8, 5.8, 63, 68])];
   return [];
 }
 function facilityFlagSpots() {
-  var PI = Math.PI;
-  function F(x, z, rot, main, box) {
-    return { x: x, z: z, rot: rot, main: !!main, box: box || null };
-  }
-  return [
-    F(-8.6, 53, 0, true, [-12, -8.2, 51, 56]),
-    F(8.6, 53, PI, true, [8.2, 12, 51, 56]),
-    F(-10.5, -70, 0, false, [-16, -8, -72, -64]),
-    F(10.5, 70, PI, false, [8, 16, 64, 72]),
-    F(70, -10.5, -PI / 2, false, [64, 72, -16, -8]),
-    F(-70, 10.5, PI / 2, false, [-72, -64, 8, 16])];
+  /* full-area facilities (police / library / mall / cinema): the
+     one flag stands beside the south main entrance drive */
+  return [{ x: 8.6, z: 53, rot: Math.PI, main: true,
+    box: [8.2, 12, 51, 56] }];
 }
 function buildRegionFlags(type, floor) {
   if (!REGION_FLAGS[type]) return;
+  /* Exactly one flag per island, at the main building's front
+     entrance on the ground floor. Upper floors never grow a
+     second one: full-area facilities keep that same entrance flag
+     standing on the street below, while the school / hospital
+     upper floors and the lab roof simply have none up there. */
+  if (floor > 1 && type !== "police" && type !== "library" &&
+      type !== "mall" && type !== "cinema") return;
   var signPts = signMeshes.map(function (m) {
     var wp = new THREE.Vector3();
     m.getWorldPosition(wp);
     return { x: wp.x, z: wp.z };
   });
   if (facility && type !== "lab") {
-    /* exterior poles stand on the street at ground level even when
-       you are on an upper floor; they only collide at ground level */
+    /* the entrance pole stands on the street at ground level even
+       when you are on an upper floor; it only collides down there */
     facilityFlagSpots().forEach(function (spot) {
       regionFlagPole(type, spot, belowGroup, floor <= 1, signPts);
     });
-    hangingRegionFlag(type, -5.3);
-    hangingRegionFlag(type, 5.3);
   } else {
     regionFlagSpots(type).forEach(function (spot) {
       regionFlagPole(type, spot, worldGroup, true, signPts);
     });
-    if (type === "lab") {
-      hangingRegionFlag(type, -5.3);
-      hangingRegionFlag(type, 5.3);
-    }
   }
   updateRegionFlags(0);
 }
@@ -4877,24 +4974,53 @@ function updateRegionFlags(t) {
     });
   });
 }
-function schoolArch(x, z) {
-  var g = wgroup(x, z, 0);
-  /* posts stand on the grass either side of the walkway, never
-     in the carriageway - only the beam crosses over it */
-  [-5.9, 5.9].forEach(function (o) {
-    part(g, GEO.box, mat(0x9a7a5c, 0.9), o, 2.3, 0, 0.85, 4.6, 0.85, true);
-    addObstacle(x + o, z, 0.75);
-  });
-  part(g, GEO.box, mat(0x7a5c40, 0.9), 0, 4.85, 0, 13.2, 0.7, 1.0, true);
-  signBoard(g, 0, 3.95, 0.56, 4.6, 1.25, "學校", "#f2e8d8", "#8f4a1e", 0);
-  signBoard(g, 0, 3.95, -0.56, 4.6, 1.25, "學校", "#f2e8d8", "#8f4a1e", Math.PI);
-}
-
 function vehicle(x, z, rot, color, opts) {
   opts = opts || {};
   var bus = !!opts.bus || !!opts.truck;
   var truck = !!opts.truck;
   var L = bus ? 8.6 : 4.4, W = bus ? 2.6 : 1.95;
+  /* NO vehicles indoors, ever: if the requested spot overlaps any
+     building / house / container footprint, the vehicle is moved
+     outside - snapped to the nearest kerbside, or pushed out past
+     the nearest wall if there is no road to snap to */
+  (function keepOutdoors() {
+    function indoorAt(px, pz, prot) {
+      var ex = Math.abs(Math.cos(prot)) * W / 2 +
+        Math.abs(Math.sin(prot)) * L / 2 + 0.4;
+      var ez = Math.abs(Math.sin(prot)) * W / 2 +
+        Math.abs(Math.cos(prot)) * L / 2 + 0.4;
+      for (var i = 0; i < hideouts.length; i++) {
+        var h = hideouts[i];
+        if (h.kind === "car" || h.kind === "bus") continue;
+        if (Math.abs(px - h.x) < h.hw + ex &&
+            Math.abs(pz - h.z) < h.hd + ez) return h;
+      }
+      return null;
+    }
+    var host = indoorAt(x, z, rot);
+    if (!host) return;
+    var placed = hideouts.filter(function (h) {
+      return h.kind === "car" || h.kind === "bus";
+    });
+    var tries = [[x, z], [host.x, host.z + host.hd + 14],
+      [host.x, host.z - host.hd - 14],
+      [host.x + host.hw + 14, host.z], [host.x - host.hw - 14, host.z],
+      [host.x + host.hw + 22, host.z + host.hd + 22],
+      [host.x - host.hw - 22, host.z + host.hd + 22]];
+    for (var ti = 0; ti < tries.length; ti++) {
+      if (typeof snapVehicleSpot !== "function") break;
+      var snap = snapVehicleSpot(tries[ti][0], tries[ti][1], placed);
+      if (snap && !indoorAt(snap.x, snap.z, snap.rot)) {
+        x = snap.x; z = snap.z; rot = snap.rot;
+        return;
+      }
+    }
+    /* no road to snap to: park it in the yard past the nearest wall */
+    var dxl = (host.hw + W) - Math.abs(x - host.x);
+    var dzl = (host.hd + L) - Math.abs(z - host.z);
+    if (dxl < dzl) x = host.x + (x >= host.x ? 1 : -1) * (host.hw + L / 2 + 2.5);
+    else z = host.z + (z >= host.z ? 1 : -1) * (host.hd + L / 2 + 2.5);
+  })();
   /* Most vehicles are wrecked or stand with a door hanging open;
      only a few are intact with the doors shut tight - and those
      are the ones holding designated supplies. */
@@ -4950,6 +5076,9 @@ function vehicle(x, z, rot, color, opts) {
   }
   var wheel = mat(0x121315, 0.95), hub = mat(0x8a939c, 0.4, 0.7);
   var wz = bus ? L / 2 - 1.5 : 1.45;
+  /* every tyre+hub is kept so destruction can drop SOME of them
+     off the vehicle, lying flat beside it (never all four) */
+  var wheelParts = [];
   [[-W / 2, wz], [W / 2, wz], [-W / 2, -wz], [W / 2, -wz]].forEach(function (w, wi) {
     if (condition === "wrecked" && wi === 1) {
       /* wheel torn off: bare hub, tyre lying beside the vehicle */
@@ -4964,20 +5093,69 @@ function vehicle(x, z, rot, color, opts) {
     t.rotation.z = Math.PI / 2;
     var hb = part(g, GEO.cyl, hub, w[0] * 1.03, bus ? 0.55 : 0.42, w[1], 0.45, 0.34, 0.45);
     hb.rotation.z = Math.PI / 2;
+    wheelParts.push({ tyre: t, hub: hb, side: w[0] > 0 ? 1 : -1, z: w[1] });
   });
-  /* the side door tells the story: shut tight (intact), swung
-     open (open), or bent half-off its hinges (wrecked) */
-  var doorPivot = new THREE.Group();
-  var doorLen = bus ? 1.7 : 1.45, doorH = bus ? 1.75 : 0.68;
-  doorPivot.position.set(W / 2 + 0.04, bus ? 1.25 : 0.72, doorLen / 2 + 0.15);
-  g.add(doorPivot);
-  var doorPanel = part(doorPivot, GEO.box, bodyM, 0, 0, -doorLen / 2,
-    0.09, doorH, doorLen, true);
-  part(doorPivot, GEO.box, glassM, 0.01, doorH * 0.28, -doorLen / 2,
-    0.1, doorH * 0.42, doorLen * 0.82);
-  part(doorPivot, GEO.box, mat(0x1a1d20, 0.7), 0.08, -doorH * 0.18,
-    -doorLen + 0.22, 0.07, 0.09, 0.34); /* handle */
-  fadeMats.push(doorPanel.material);
+  /* ALL the doors exist (car: 2 per side; bus: 2 per side; truck:
+     cab doors both sides) so destruction can leave SOME of them
+     hanging open (never all of them). Before that the main door
+     tells the story:
+     shut tight (intact), swung open (open), or bent half-off its
+     hinges (wrecked); the rest stay shut. */
+  var doorSpecs = truck
+    ? [{ side: 1, hingeZ: 4.15, len: 1.5, y: 1.12, h: 1.5 },
+       { side: -1, hingeZ: 4.15, len: 1.5, y: 1.12, h: 1.5 }]
+    : bus
+    ? [{ side: 1, hingeZ: 3.9, len: 1.7, y: 1.25, h: 1.75 },
+       { side: 1, hingeZ: -2.2, len: 1.7, y: 1.25, h: 1.75 },
+       { side: -1, hingeZ: 3.9, len: 1.7, y: 1.25, h: 1.75 },
+       { side: -1, hingeZ: -2.2, len: 1.7, y: 1.25, h: 1.75 }]
+    : [{ side: 1, hingeZ: 0.82, len: 1.08, y: 0.72, h: 0.68 },
+       { side: 1, hingeZ: -0.34, len: 1.02, y: 0.72, h: 0.68 },
+       { side: -1, hingeZ: 0.82, len: 1.08, y: 0.72, h: 0.68 },
+       { side: -1, hingeZ: -0.34, len: 1.02, y: 0.72, h: 0.68 }];
+  var doorPivots = doorSpecs.map(function (ds) {
+    var pivot = new THREE.Group();
+    pivot.position.set(ds.side * (W / 2 + 0.04), ds.y, ds.hingeZ);
+    g.add(pivot);
+    part(pivot, GEO.box, bodyM, 0, 0, -ds.len / 2, 0.09, ds.h, ds.len, true);
+    part(pivot, GEO.box, glassM, ds.side * 0.01, ds.h * 0.28, -ds.len / 2,
+      0.1, ds.h * 0.42, ds.len * 0.82);
+    part(pivot, GEO.box, mat(0x1a1d20, 0.7), ds.side * 0.08, -ds.h * 0.18,
+      -ds.len + 0.22, 0.07, 0.09, 0.34); /* handle */
+    pivot.userData.side = ds.side;
+    return pivot;
+  });
+  var doorPivot = doorPivots[0];
+  /* shattered glass, hidden until destruction: dark crack
+     strips across every glass band plus pale shards scattered on
+     the ground around the vehicle. Fade materials so boarding
+     the wreck still fades the whole shell. Deterministic offsets
+     (no RNG) so the seeded layout never shifts. */
+  var shatterGroup = new THREE.Group();
+  shatterGroup.visible = false;
+  g.add(shatterGroup);
+  var crackM = fadeMat(0x2c343c, 0.9), shardM = fadeMat(0xd7e6ec, 0.35, 0.1);
+  fadeMats.push(crackM, shardM);
+  var glassY = truck ? 1.92 : bus ? 2.67 : 1.42; /* on the roof/glass line, visible from above */
+  var crackZ0 = truck ? 2.7 : bus ? -3.4 : -1.15;
+  var crackZ1 = truck ? 3.95 : bus ? 3.4 : 0.65;
+  for (var ci = 0; ci < 7; ci++) {
+    var cz = crackZ0 + (crackZ1 - crackZ0) * ci / 6;
+    var crack = part(shatterGroup, GEO.box, crackM,
+      (ci % 3 - 1) * W * 0.22, glassY, cz, W * 0.72, 0.035, 0.07);
+    crack.rotation.y = (ci % 2 ? 1 : -1) * (0.35 + (ci % 3) * 0.22);
+    var crack2 = part(shatterGroup, GEO.box, crackM,
+      (1 - ci % 3) * W * 0.2, glassY + 0.01, cz + 0.14, W * 0.5, 0.035, 0.055);
+    crack2.rotation.y = (ci % 2 ? -1 : 1) * (0.7 + (ci % 3) * 0.18);
+  }
+  for (var si = 0; si < 12; si++) {
+    var sSide = si % 2 ? 1 : -1;
+    var shard2 = part(shatterGroup, GEO.box, shardM,
+      sSide * (W / 2 + 0.45 + (si % 3) * 0.34), 0.06,
+      -L / 2 + 0.5 + (L - 1) * ((si * 37) % 11) / 10,
+      0.3, 0.045, 0.2, true);
+    shard2.rotation.y = si * 0.83;
+  }
   if (condition === "open") {
     doorPivot.rotation.y = -2.0;
     /* seats visible through the open door, boot lid up */
@@ -5024,16 +5202,22 @@ function vehicle(x, z, rot, color, opts) {
     doorInX: x, doorInZ: z,
     fadeMats: fadeMats, shadowMeshes: shadowMeshes, group: g
   });
-  if (condition === "intact") {
-    /* doors shut tight: designated supplies inside can only be
-       reached by smashing the vehicle open */
-    hide.destructible = registerDestructible({
-      kind: "vehicle", label: "車門緊閉的" + hide.name,
-      x: x, z: z, hw: W / 2, hd: L / 2, rot: rot, maxHp: 4,
-      group: g, vehicle: hide, glassM: glassM, doorPivot: doorPivot,
-      baseTilt: 0
-    });
-  }
+  /* every vehicle can be destroyed - damaged, not collapsed:
+     some doors hanging open, some tyres dropped off, glass
+     shattered, body at full height; an intact
+     one (doors shut tight, designated supplies inside) takes the
+     most hits, an already-wrecked one the fewest. Destroyed or
+     not, its supplies are only searched by boarding it */
+  hide.destructible = registerDestructible({
+    kind: "vehicle",
+    label: condition === "intact" ? "車門緊閉的" + hide.name : hide.name,
+    x: x, z: z, hw: W / 2, hd: L / 2, rot: rot,
+    maxHp: condition === "intact" ? 4 : condition === "open" ? 3 : 2,
+    group: g, vehicle: hide, glassM: glassM, bodyM: bodyM,
+    doorPivot: doorPivot, doorPivots: doorPivots,
+    wheelParts: wheelParts, shatterGroup: shatterGroup,
+    vehW: W, baseTilt: g.rotation.z || 0
+  });
   return hide;
 }
 
@@ -5133,31 +5317,107 @@ function spotClearOf(list, x, z, minD) {
     if (Math.hypot(x - list[i].x, z - list[i].z) < minD) return false;
   return true;
 }
-function shiftClearOf(x, z, list, minD, alsoList, alsoMin) {
-  if (spotClearOf(list, x, z, minD)) return { x: x, z: z };
-  var rings = [minD + 0.7, minD + 2.4, minD + 4.2];
-  for (var r = 0; r < rings.length; r++)
-    for (var a = 0; a < 8; a++) {
-      var ang = a / 8 * Math.PI * 2 + ((x * 7 + z * 13) % 1) * 0.7;
-      var nx = x + Math.cos(ang) * rings[r];
-      var nz = z + Math.sin(ang) * rings[r];
-      if (Math.abs(nx) > BOUND - 2 || Math.abs(nz) > BOUND - 2) continue;
-      if (!spotClearOf(list, nx, nz, minD)) continue;
-      if (alsoList && !spotClearOf(alsoList, nx, nz, alsoMin)) continue;
-      if (pointOnRoad(nx, nz, 0.9) || pointInRouteLane(nx, nz, 1.0)) continue;
-      return { x: nx, z: nz };
-    }
+/* One bench rule for every level: a bench stands exactly
+   1.5 metres back from the carriageway edge (bench centre to
+   road edge = 1.5 * METER units), facing the road it lines,
+   and never closer than that to ANY road - so the distance
+   from a chair to the road is the same in every venue. The
+   requested spot only chooses WHICH stretch of roadside it
+   belongs to: the bench is snapped to the nearest valid slot
+   at that exact setback, or not placed at all. */
+var BENCH_ROAD_SETBACK = 1.5 * METER;
+function pointClearOfSolids(x, z, pad) {
+  for (var i = 0; i < walls.length; i++) {
+    var w = walls[i];
+    if (x > w.minX - pad && x < w.maxX + pad &&
+        z > w.minZ - pad && z < w.maxZ + pad) return false;
+  }
+  for (var j = 0; j < obstacles.length; j++) {
+    var o = obstacles[j];
+    if (o.rect) {
+      var dx = x - o.x, dz = z - o.z;
+      var lx = dx * o.rect.cos - dz * o.rect.sin;
+      var lz = dx * o.rect.sin + dz * o.rect.cos;
+      if (Math.abs(lx) < o.rect.hw + pad &&
+          Math.abs(lz) < o.rect.hd + pad) return false;
+    } else if (Math.hypot(x - o.x, z - o.z) < o.r + pad) return false;
+  }
+  return true;
+}
+function hideoutExpandedAt(x, z, pad) {
+  for (var i = 0; i < hideouts.length; i++) {
+    var h = hideouts[i];
+    if (h.kind === "car" || h.kind === "bus") continue;
+    if (Math.abs(x - h.x) < h.hw + pad &&
+        Math.abs(z - h.z) < h.hd + pad) return h;
+  }
+  return null;
+}
+function pointInSea(x, z) {
+  if (typeof seaShores === "undefined" || !seaShores) return false;
+  for (var i = 0; i < seaShores.length; i++) {
+    var s = seaShores[i], along, out;
+    if (s.side === "N") { along = x; out = -z - s.bound; }
+    else if (s.side === "S") { along = x; out = z - s.bound; }
+    else if (s.side === "W") { along = z; out = -x - s.bound; }
+    else { along = z; out = x - s.bound; }
+    if (Math.abs(along) < s.bound + 24 && out > s.shore(along) - 2.5)
+      return true;
+  }
+  return false;
+}
+function benchSpotValid(x, z) {
+  if (Math.abs(x) > BOUND - 2.5 || Math.abs(z) > BOUND - 2.5) return false;
+  if (pointOnRoad(x, z, BENCH_ROAD_SETBACK - 0.01)) return false; /* same distance to every road */
+  if (pointInSea(x, z)) return false;
+  if (hideoutExpandedAt(x, z, 1.3)) return false; /* never inside a building */
+  if (pointInRouteLane(x, z, 1.0)) return false;
+  if (!spotClearOf(treeSpotsPlaced, x, z, 3.4)) return false;
+  if (!spotClearOf(benchSpotsPlaced, x, z, 6.0)) return false;
+  for (var i = 0; i < bushes.length; i++)
+    if (Math.hypot(x - bushes[i].x, z - bushes[i].z) < bushes[i].r + 1.2)
+      return false;
+  return pointClearOfSolids(x, z, 0.9);
+}
+function benchRoadsideSpot(x, z) {
+  var cands = [];
+  roadRects.forEach(function (r) {
+    if (r.meta && r.meta.parking) return; /* car parks are not a bench row */
+    var sides = [
+      { fixed: r.minZ - BENCH_ROAD_SETBACK, horiz: true, rot: 0 },
+      { fixed: r.maxZ + BENCH_ROAD_SETBACK, horiz: true, rot: Math.PI },
+      { fixed: r.minX - BENCH_ROAD_SETBACK, horiz: false, rot: Math.PI / 2 },
+      { fixed: r.maxX + BENCH_ROAD_SETBACK, horiz: false, rot: -Math.PI / 2 }
+    ];
+    sides.forEach(function (sd) {
+      var lo = (sd.horiz ? r.minX : r.minZ) + 1;
+      var hi = (sd.horiz ? r.maxX : r.maxZ) - 1;
+      if (hi < lo) return;
+      var proj = clamp(sd.horiz ? x : z, lo, hi);
+      var alongs = [proj];
+      for (var a = lo; a <= hi; a += 3.5) alongs.push(a);
+      alongs.forEach(function (along) {
+        var cx = sd.horiz ? along : sd.fixed;
+        var cz = sd.horiz ? sd.fixed : along;
+        cands.push({ x: cx, z: cz, rot: sd.rot,
+          d: Math.hypot(cx - x, cz - z) });
+      });
+    });
+  });
+  cands.sort(function (a, b) { return a.d - b.d; });
+  for (var i = 0; i < cands.length; i++)
+    if (benchSpotValid(cands[i].x, cands[i].z)) return cands[i];
   return null;
 }
 function bench(x, z, rot) {
-  rot = snapAxis(rot);
-  var _o = offRoadBesideVehicle(x, z, 1.25, 1.25, 1.15); x = _o.x; z = _o.z;
-  var _c = clearOfRoute(x, z); x = _c.x; z = _c.z;
-  var _t = shiftClearOf(x, z, treeSpotsPlaced, 3.4, benchSpotsPlaced, 2.6);
-  if (!_t) return; /* no bench rather than a trunk through the seat */
-  x = _t.x; z = _t.z;
+  /* the requested facing is superseded by the roadside rule:
+     every bench faces its road from the one fixed setback */
+  var spot = benchRoadsideSpot(x, z);
+  if (!spot) return; /* no bench rather than one at a wrong distance */
+  x = spot.x; z = spot.z; rot = spot.rot;
   benchSpotsPlaced.push({ x: x, z: z, rot: rot,
-    faceX: Math.sin(rot), faceZ: Math.cos(rot) });
+    faceX: Math.sin(rot), faceZ: Math.cos(rot),
+    roadSetback: BENCH_ROAD_SETBACK });
   var g = wgroup(x, z, rot);
   part(g, GEO.box, mat(0x8a6a42, 0.9), 0, 0.55, 0, 2.2, 0.12, 0.6, true);
   part(g, GEO.box, mat(0x8a6a42, 0.9), 0, 0.95, -0.3, 2.2, 0.5, 0.1, true);
@@ -5166,22 +5426,71 @@ function bench(x, z, rot) {
   });
   addRectObstacle(x, z, 1.12, 0.4, rot);
 }
+/* Trees never stand on a main road - trunk AND canopy clear
+   every carriageway (and car park), building, route lane and
+   bench. A requested spot that breaks the rule slides to the
+   nearest spot that keeps it, or the tree is not planted. */
+function treeSpotValid(x, z, canopyR) {
+  if (Math.abs(x) > BOUND + 12 || Math.abs(z) > BOUND + 12) return false;
+  if (pointOnRoad(x, z, canopyR)) return false;
+  if (pointInSea(x, z)) return false;
+  if (hideoutExpandedAt(x, z, 0.9)) return false;
+  if (pointInRouteLane(x, z, 1.0)) return false;
+  if (!spotClearOf(benchSpotsPlaced, x, z, 3.4)) return false;
+  if (!spotClearOf(treeSpotsPlaced, x, z, 2.6)) return false;
+  return pointClearOfSolids(x, z, 0.65);
+}
+function findTreeSpot(x, z, canopyR) {
+  if (treeSpotValid(x, z, canopyR)) return { x: x, z: z };
+  var rings = [0.8, 1.6, 2.4, 3.2, 4.5, 6, 8, 11, 14];
+  for (var r = 0; r < rings.length; r++) {
+    var best = null, bestD = 1e9;
+    for (var a = 0; a < 16; a++) {
+      var ang = a / 16 * Math.PI * 2 + ((x * 7 + z * 13) % 1) * 0.4;
+      var nx = x + Math.cos(ang) * rings[r];
+      var nz = z + Math.sin(ang) * rings[r];
+      if (!treeSpotValid(nx, nz, canopyR)) continue;
+      var d = Math.hypot(nx - x, nz - z);
+      if (d < bestD) { bestD = d; best = { x: nx, z: nz }; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
 function tree(x, z) {
-  var _o = offRoadBesideVehicle(x, z, 1.0, 1.0, 0.8); x = _o.x; z = _o.z;
-  var _b = shiftClearOf(x, z, benchSpotsPlaced, 3.4, treeSpotsPlaced, 2.4);
-  if (!_b) return; /* no tree rather than a trunk through a bench */
-  x = _b.x; z = _b.z;
-  treeSpotsPlaced.push({ x: x, z: z });
+  var spot = findTreeSpot(x, z, 2.35);
+  if (!spot) return; /* no tree rather than one on the road */
+  x = spot.x; z = spot.z;
+  treeSpotsPlaced.push({ x: x, z: z, kind: "tree", canopyR: 2.35 });
   var g = wgroup(x, z, rand(0, 3));
-  part(g, GEO.cyl, mat(0x5c4430, 0.95), 0, 1.5, 0, 0.55, 3.0, 0.7, true);
+  var trunkM = mat(0x5c4430, 0.95);
+  /* trunk rooted into the ground with a flared base - the
+     whole tree is one connected piece, nothing floats */
+  part(g, GEO.cone, trunkM, 0, 0.16, 0, 1.25, 0.55, 1.25, true);
+  part(g, GEO.cyl, trunkM, 0, 1.55, 0, 0.55, 3.1, 0.7, true);
   var leaf = mat(0x2c5c34, 0.95), leaf2 = mat(0x3a7040, 0.95);
-  /* canopy sways as one crown in the wind, trunk stays planted */
+  /* canopy pivot sits at the trunk top, and real branches run
+     from the trunk into every leaf cluster, so the foliage is
+     visibly attached and swaying can never detach it */
   var canopyG = new THREE.Group();
-  canopyG.position.set(0, 3.55, 0);
+  canopyG.position.set(0, 2.95, 0);
   g.add(canopyG);
-  part(canopyG, GEO.sph, leaf, 0, 0.35, 0, 3.6, 3.0, 3.6, true);
-  part(canopyG, GEO.sph, leaf2, 1.1, -0.35, 0.6, 2.4, 2.0, 2.4, true);
-  part(canopyG, GEO.sph, leaf2, -1.1, -0.25, -0.5, 2.2, 1.9, 2.2, true);
+  var clusters = [
+    { p: [0, 0.95, 0], s: [3.6, 3.0, 3.6], m: leaf },
+    { p: [1.05, 0.35, 0.55], s: [2.4, 2.0, 2.4], m: leaf2 },
+    { p: [-1.05, 0.45, -0.5], s: [2.2, 1.9, 2.2], m: leaf2 }
+  ];
+  clusters.forEach(function (c) {
+    var dir = new THREE.Vector3(c.p[0], c.p[1] + 0.35, c.p[2]);
+    var len = dir.length();
+    var branch = part(canopyG, GEO.cyl, trunkM,
+      c.p[0] / 2, (c.p[1] + 0.35) / 2 - 0.18, c.p[2] / 2,
+      0.3, len + 0.5, 0.3, true);
+    branch.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0), dir.normalize());
+    part(canopyG, GEO.sph, c.m, c.p[0], c.p[1], c.p[2],
+      c.s[0], c.s[1], c.s[2], true);
+  });
   windSway.push({ group: canopyG, amp: 0.022,
     phase: (x * 0.43 + z * 0.71) % 6.28 });
   addObstacle(x, z, 0.7);
@@ -5208,15 +5517,6 @@ function barrels(x, z) {
   });
   addObstacle(x + 0.25, z + 0.4, 1.25);
 }
-function puddle(x, z, r) {
-  var m = new THREE.Mesh(own(new THREE.CircleGeometry(r, 26)),
-    own(new THREE.MeshStandardMaterial({ color: 0x1e5c50, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.82 })));
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(x, 0.07, z);
-  m.receiveShadow = true;
-  worldGroup.add(m);
-}
-
 /* ----- fountain pool (library plaza): raised stone basin with a
    coping lip, aqua-tiled interior, rippling water and a tiered
    centrepiece spraying arcing jets into the pool. Matte stone and
@@ -6337,7 +6637,6 @@ function roadMarkings(theme) {
       part(worldGroup, GEO.box, mat(hs % 2 ? 0x1c1c1c : 0xd8c95a, 0.85),
         -18 + hs * 3, 0.085, -20.6, 1.6, 0.045, 0.7);
     }
-    puddle(-14, 6, 3.4); puddle(20, -16, 2.6); puddle(6, 28, 3.0); puddle(-24, -18, 2.2);
   } else if (theme === "police") {
     /* station forecourt + patrol-car parking bays + crosswalk */
     groundPad(0, -17, 48, 15, mat(0x5c6672, 0.97));
@@ -6525,38 +6824,14 @@ var seaBoats = [];    /* anchored sailboats riding the swell */
 var windSway = [];    /* palm crowns / tree canopies / umbrellas */
 var calmWaters = [];  /* pool surfaces shimmering in the breeze */
 /* One prevailing wind for the whole island: the flags ripple,
-   palms, trees and umbrellas sway, leaves drift, and the sea
+   palms, trees and umbrellas sway, and the sea
    and boats answer the same gusts - never a flag waving over
    a dead-calm ocean. Gusts breathe slowly, never jump. */
 function windGust(t) {
   return clamp(0.72 + 0.28 * Math.sin(t * 0.53) +
     0.18 * Math.sin(t * 1.37 + 1.7), 0.3, 1.2);
 }
-var windLeaves = null, windLeafData = [];
-function ensureWindLeaves() {
-  if (windLeaves) return;
-  windLeaves = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(0.34, 0.19),
-    new THREE.MeshStandardMaterial({ color: 0xffffff,
-      roughness: 0.95, side: THREE.DoubleSide,
-      transparent: true, opacity: 0.92 }), 64);
-  windLeaves.frustumCulled = false;
-  var cols = [0x5c8a3e, 0x7aa64e, 0xa8b45e, 0xd8c98a, 0x4a7a4a];
-  var c = new THREE.Color();
-  for (var i = 0; i < 64; i++) {
-    windLeafData.push({
-      x: (Math.random() - 0.5) * 60, z: (Math.random() - 0.5) * 60,
-      hy: 0.35 + Math.random() * 3.8, phase: Math.random() * 6.28,
-      spin: 1.6 + Math.random() * 2.6, pace: 0.75 + Math.random() * 0.6,
-      s: 0.8 + Math.random() * 0.9 });
-    windLeaves.setColorAt(i, c.setHex(cols[i % cols.length]));
-  }
-  if (windLeaves.instanceColor) windLeaves.instanceColor.needsUpdate = true;
-  scene.add(windLeaves);
-}
-var _wlM = new THREE.Matrix4(), _wlQ = new THREE.Quaternion(),
-    _wlE = new THREE.Euler(), _wlP = new THREE.Vector3(),
-    _wlS = new THREE.Vector3();
+var windLeaves = null; /* retired: no leaves floating in mid-air */
 function updateSeaAndWind(t, dt) {
   var gust = windGust(t);
   /* sea surface: wave bands travel in toward the shore and the
@@ -6640,75 +6915,63 @@ function updateSeaAndWind(t, dt) {
     sw.group.rotation.x =
       Math.cos(t * 1.28 + sw.phase * 1.3) * sw.amp * 0.72 * gust;
   });
-  /* leaves on the wind, outdoors only - never inside a sealed
-     floor, the lab, or while hiding inside a building or car */
-  var outdoors = state === "playing" && FLOOR_Y === 0 && region &&
-    region.type !== "lab" && region.type !== "maze" &&
-    !(playerHidden && !playerInBush);
-  if (!outdoors) {
-    if (windLeaves) windLeaves.visible = false;
-    return;
-  }
-  ensureWindLeaves();
-  windLeaves.visible = true;
-  var step = Math.min(dt || 0.016, 0.05);
-  var spd = 2.6 + 3.4 * gust;
-  windLeafData.forEach(function (lf, i) {
-    lf.x += 0.91 * spd * lf.pace * step;
-    lf.z += 0.41 * spd * lf.pace * step;
-    var dx = lf.x - P.x, dz = lf.z - P.z;
-    if (dx > 30) lf.x -= 60; else if (dx < -30) lf.x += 60;
-    if (dz > 30) lf.z -= 60; else if (dz < -30) lf.z += 60;
-    _wlP.set(lf.x,
-      lf.hy + Math.sin(t * 2.1 + lf.phase) * 0.38 +
-        Math.sin(t * 0.9 + lf.phase * 2.0) * 0.22,
-      lf.z);
-    _wlE.set(t * lf.spin + lf.phase, lf.phase + t * 0.7,
-      t * lf.spin * 0.8);
-    _wlQ.setFromEuler(_wlE);
-    _wlS.setScalar(lf.s);
-    _wlM.compose(_wlP, _wlQ, _wlS);
-    windLeaves.setMatrixAt(i, _wlM);
-  });
-  windLeaves.instanceMatrix.needsUpdate = true;
+  /* No loose leaves drifting in mid-air: foliage stays on its
+     tree. The wind still sways canopies, palms, flags and the
+     sea above - leaves never hang suspended in the air. */
+  if (windLeaves) windLeaves.visible = false;
 }
 function palmTree(x, z, scale, phase) {
   /* phase given = the fixed island-beach template (same palm,
      same lean, same fronds at every shore); omitted = resort
      palms may vary */
   var fixed = phase != null;
-  var _b = shiftClearOf(x, z, benchSpotsPlaced, 3.4, treeSpotsPlaced, 2.4);
-  if (!_b) return null;
-  x = _b.x; z = _b.z;
-  treeSpotsPlaced.push({ x: x, z: z });
-  var g = wgroup(x, z, fixed ? phase : rand(0, 6.28));
   var sc = scale || 1;
+  /* same road rule as every tree: trunk and fronds clear the
+     carriageway, or the palm slides to the nearest clear spot */
+  var spot = findTreeSpot(x, z, 3.35 * sc);
+  if (!spot) return null;
+  x = spot.x; z = spot.z;
+  treeSpotsPlaced.push({ x: x, z: z, kind: "palm", canopyR: 3.35 * sc });
+  var g = wgroup(x, z, fixed ? phase : rand(0, 6.28));
   var lean = fixed ? Math.sin(phase * 3.1) * 0.12 : rand(-0.14, 0.14);
   var trunkM = mat(0x7a6248, 0.95), leafM = mat(0x2e7040, 0.95),
       leaf2M = mat(0x3d8a4c, 0.95);
-  var tx = 0;
-  for (var i = 0; i < 4; i++) {
-    tx += lean * i * 0.55;
-    var seg = part(g, GEO.cyl, trunkM, tx, 0.75 + i * 1.35, 0,
-      0.52 - i * 0.06, 1.5, 0.52 - i * 0.06, true);
-    seg.rotation.z = -lean;
+  /* one continuous trunk, rooted with a flared base sunk into
+     the ground and overlapping segments all the way up into
+     the crown - no gap at the bottom, none at the top */
+  part(g, GEO.cone, trunkM, 0, 0.14, 0, 1.3, 0.6, 1.3, true);
+  for (var i = 0; i < 5; i++) {
+    var seg = part(g, GEO.cyl, trunkM,
+      lean * i * i * 0.22, 0.65 + i * 1.18, 0,
+      0.56 - i * 0.05, 1.6, 0.56 - i * 0.05, true);
+    seg.rotation.z = -lean * (0.4 + i * 0.35);
   }
-  var topX = lean * 3.3, topY = 5.9;
-  /* crown on its own pivot so the fronds sway in the wind */
+  var topX = lean * 3.52, topY = 5.75;
+  /* crown pivot at the trunk top: nut, stems and fronds sway
+     together around the point where they join the trunk */
   var crown = new THREE.Group();
-  crown.position.set(topX, topY - 0.28, 0);
+  crown.position.set(topX, topY, 0);
   g.add(crown);
+  part(crown, GEO.sph, mat(0x6b4f30, 0.95), 0, -0.18, 0,
+    1.05, 0.9, 1.05, true);
   for (var f = 0; f < 7; f++) {
     var a = f / 7 * Math.PI * 2 +
       (fixed ? Math.sin(phase * 5.3 + f * 2.4) * 0.18 : rand(-0.2, 0.2));
-    var frond = part(crown, GEO.sph, f % 2 ? leafM : leaf2M,
-      Math.cos(a) * 1.55, 0, Math.sin(a) * 1.55,
-      3.3, 0.34, 0.85, true);
-    frond.rotation.y = -a;
-    frond.rotation.z = Math.cos(a) * 0.42;
-    frond.rotation.x = -Math.sin(a) * 0.42;
+    var tilt = f % 2 ? 0.3 : 0.08;
+    var fg = new THREE.Group();
+    fg.rotation.y = -a;
+    crown.add(fg);
+    /* a real stem runs from the crown centre out into the
+       leaf, and the leaf's inner tip overlaps the nut - every
+       frond is visibly attached, none floats in mid-air */
+    var stem = part(fg, GEO.cyl, mat(0x4a6b34, 0.95),
+      0.72, 0.1, 0, 0.14, 1.8, 0.14, true);
+    stem.rotation.z = -Math.PI / 2 + tilt;
+    var frond = part(fg, GEO.sph, f % 2 ? leafM : leaf2M,
+      1.55, 0.1 + Math.sin(tilt) * 1.35, 0,
+      3.5, 0.34, 0.9, true);
+    frond.rotation.z = tilt;
   }
-  part(crown, GEO.sph, mat(0x6b4f30, 0.95), 0, -0.27, 0, 0.85, 0.7, 0.85, true);
   windSway.push({ group: crown, amp: 0.05,
     phase: (x * 0.37 + z * 0.61) % 6.28 });
   g.scale.setScalar(sc);
@@ -7395,13 +7658,15 @@ function buildOuterGrounds(type, floor) {
     if (type === "hospital" && z < HOSPITAL_FENCE_Z - 4 && Math.abs(x) > 46) {
       tree(x, z); return; /* compound garden corners */
     }
-    /* perimeter planting on the ring axis: trees, hedges and
-       benches facing the venue - storage/service items belong in
-       their own zone, never dumped around the outside */
+    /* perimeter planting on the ring axis: trees and hedges,
+       and benches that snap to the roadside row at the one
+       fixed setback facing their road (see bench) - storage /
+       service items belong in their own zone, never dumped
+       around the outside */
     var pickKind = (i * 7 + x * 3 + z) % 4;
     if (pickKind === 0) tree(x, z);
     else if (pickKind === 1 && type === "park") {
-      /* park benches belong on the roadside row 6 metres from the
+      /* park benches belong on the roadside row at the fixed setback from the
          carriageway (layoutPark) - the outer lawns get trees only,
          so no bench stands out here facing the beach or the lawn */
       tree(x, z);
@@ -7409,7 +7674,7 @@ function buildOuterGrounds(type, floor) {
            z + (Math.abs(x) > Math.abs(z) ? 3.6 : 0));
     }
     else if (pickKind === 1) {
-      /* bench faces the venue, tree beside it (never through it) */
+      /* bench snaps to its roadside row; tree planted clear of it */
       bench(x, z, Math.abs(x) > Math.abs(z)
         ? (x > 0 ? -Math.PI / 2 : Math.PI / 2)
         : (z > 0 ? Math.PI : 0));
@@ -7506,11 +7771,14 @@ function buildTunnelMouth(x, z, rotY, label, go) {
 /* Hospital fence + checkpoint + sentinels. There are patients
    inside, so the hospital grounds stay fenced: a chain-link fence
    runs the full map width at HOSPITAL_FENCE_Z, with one checkpoint
-   gate in the middle. The hero passes the gate freely (no pass
-   needed - the sentinels wave him through); zombies are stopped by
-   the fence, by the gate barrier, and by sentinel shotgun fire
-   (see updateGuards), so the compound interior is always
-   zombie-free. Matte materials only - only supplies glow. */
+   gate in the middle. The hero may ONLY enter or leave through
+   that checkpoint: the gate opening is physically sealed (see the
+   dynamic wall below) until a sentinel has checked her ID and the
+   twin barrier arms have risen, in BOTH directions, every time.
+   Zombies are stopped by the fence, by the gate barrier, and by
+   sentinel shotgun fire (see updateGuards), so the compound
+   interior is always zombie-free. Matte materials only - only
+   supplies glow. */
 function buildHospitalFence() {
   var FZ = HOSPITAL_FENCE_Z, GATE = 6.2; /* posts clear of the entrance drive (x -5.5..5.5) */
   var postMat = mat(0x5a6672, 0.5, 0.6);
@@ -7533,12 +7801,19 @@ function buildHospitalFence() {
     /* fat collision so neither sprint nor knockback can tunnel */
     addWall(cx, FZ, len, 1.2, { los: false, noJump: true });
   });
-  /* gate barrier: zombies only - the hero walks straight through */
-  addWall(0, FZ, GATE * 2, 1.6,
-    { blockPlayer: false, blockZombie: true, los: false, noJump: true });
+  /* Gate opening sealed for EVERYONE until the ID check passes:
+     a fat dynamic wall spanning the whole opening and reaching
+     south past the barrier arms, so sprint, dodge, jump and
+     knockback can never tunnel or slip round the side of the
+     checkpoint. updateGuards lifts blockPlayer only while the
+     arms stand raised after a check; zombies stay blocked always.
+     dynamic keeps the supply-reach BFS from treating the compound
+     as unreachable. */
+  checkpoint.wall = addWall(0, FZ + 0.8, GATE * 2, 3.2,
+    { blockZombie: true, los: false, noJump: true, dynamic: true });
   /* checkpoint gate: striped posts, header sign (green facing the
-     view, red from inside - the door colour rule), raised barrier
-     arm and a guard booth just inside */
+     view, red from inside - the door colour rule), twin barrier
+     arms south of the arch and a guard booth just inside */
   var gate = wgroup(0, FZ, 0);
   [-GATE, GATE].forEach(function (o) {
     part(gate, GEO.box, getDoorStripeMat(false), o, 1.7, 0, 0.55, 3.4, 0.55, true);
@@ -7551,28 +7826,35 @@ function buildHospitalFence() {
     "#b3231b", "#f2f6f8", Math.PI);
   signBoard(gate, 0, 2.62, 0.4, 5.6, 0.72, "病患保護區・殭屍禁入",
     "#f2f6f8", "#c22e1e", 0);
-  /* Barrier arm across the lane: level (rotation 0) until the
-     sentinel has checked the hero's ID, then it swings UP to
-     near-vertical (negative rotation.z - the arm extends toward
-     -x, so a positive angle would drive the tip down into the
-     ground). Its sweep plane sits at z = FZ + 0.55, clear of
-     everything it passes: the header beam and signs (z <= 0.42),
-     the gate posts (z <= 0.28), the guard booth and sentinels
-     (well off the lane), and any zombie pressed against the
-     gate wall (body edge stops at z = FZ + 0.8). The hero waits
-     south of the plane during the check, so the rising arm
-     never hits anyone or anything. */
-  var armPivot = new THREE.Group();
-  armPivot.position.set(GATE, 1.05, 0.55);
-  gate.add(armPivot);
-  part(armPivot, GEO.box, getDoorStripeMat(true),
-    -(GATE - 0.2), 0, 0, GATE * 2 - 0.4, 0.16, 0.16, true);
-  part(gate, GEO.box, mat(0x39424e, 0.6, 0.5), GATE, 0.55, 0.55,
-    0.55, 1.1, 0.55, true);
-  checkpoint.arm = armPivot;
+  /* Twin barrier arms, one from EACH side, meeting at the centre
+     of the lane: level until the sentinel has checked the hero's
+     ID, then both swing UP toward their own posts. Their sweep
+     plane sits at z = FZ + 1.6, a full 1.6 m south of the arch -
+     clear of the header beam, its signs and the gate posts, so a
+     rising arm can never touch the arch - and clear of the guard
+     booth, the sentinels beside the posts, and any zombie pressed
+     against the gate wall (body edge stops at z = FZ + 2.4). The
+     hero waits outside the plane during the check, so the rising
+     arms never hit anyone or anything. */
+  checkpoint.arms = [];
+  [-1, 1].forEach(function (sd) {
+    var pivot = new THREE.Group();
+    pivot.position.set(sd * GATE, 1.05, 1.6);
+    gate.add(pivot);
+    /* arm reaches from its post to just short of the centre line */
+    part(pivot, GEO.box, getDoorStripeMat(true),
+      -sd * (GATE / 2 - 0.08), 0, 0, GATE - 0.16, 0.16, 0.16, true);
+    part(gate, GEO.box, mat(0x39424e, 0.6, 0.5), sd * GATE, 0.55, 1.6,
+      0.55, 1.1, 0.55, true);
+    addObstacle(sd * GATE, FZ + 1.6, 0.5);
+    /* left arm extends +x (positive rotation.z raises it), right
+       arm extends -x (negative rotation.z raises it) */
+    checkpoint.arms.push({ pivot: pivot, sign: -sd });
+  });
   checkpoint.checked = false;
   checkpoint.idCheckT = 0;
   checkpoint.armWait = 0;
+  checkpoint.dir = 0;
   addDoorCrystal(0, FZ + 1.0, 4.35, 0, FZ + 0.85, 0, 1, GATE * 2, false);
   /* guard booth inside the gate, east of the checkpoint lane */
   var booth = wgroup(8.8, FZ - 3.2, 0);
@@ -7818,9 +8100,47 @@ function scatterBushes(spots, count) {
     bush(s[0], s[1]); /* planted on the plan, not jittered */
   });
 }
-function scatterContainers(slots, colors) {
+function scatterContainers(slots, colors, count) {
+  /* container homes stand FAR apart: from the candidate slots,
+     greedily pick the set whose closest pair is as far apart as
+     possible (farthest-point selection), so two container homes
+     never end up as neighbours with a narrow alley between them */
+  var pool = shuffle(slots.slice());
+  var want = Math.min(count || pool.length, pool.length);
+  /* farthest-point greedy from EVERY starting slot, keeping the
+     set whose closest pair is farthest apart - a single greedy
+     run can still strand two homes near each other */
+  function greedyFrom(startIdx) {
+    var rest = pool.slice(), set = [rest.splice(startIdx, 1)[0]];
+    while (set.length < want && rest.length) {
+      var bestIdx = 0, bestMin = -1;
+      for (var i = 0; i < rest.length; i++) {
+        var minD = 1e9;
+        for (var j = 0; j < set.length; j++) {
+          var d = Math.hypot(rest[i][0] - set[j][0],
+            rest[i][1] - set[j][1]);
+          if (d < minD) minD = d;
+        }
+        if (minD > bestMin) { bestMin = minD; bestIdx = i; }
+      }
+      set.push(rest.splice(bestIdx, 1)[0]);
+    }
+    var closest = 1e9;
+    for (var a = 0; a < set.length; a++)
+      for (var b = a + 1; b < set.length; b++)
+        closest = Math.min(closest,
+          Math.hypot(set[a][0] - set[b][0], set[a][1] - set[b][1]));
+    return { set: set, closest: set.length > 1 ? closest : 1e9 };
+  }
+  var chosen = null, chosenClosest = -1;
+  for (var si = 0; si < pool.length; si++) {
+    var cand = greedyFrom(si);
+    if (cand.closest > chosenClosest) {
+      chosenClosest = cand.closest; chosen = cand.set;
+    }
+  }
   var cols = shuffle(colors.slice());
-  return slots.map(function (s, i) {
+  return chosen.map(function (s, i) {
     var c = containerHome(s[0], s[1], !!s[2], cols[i % cols.length]);
     lootInsideRandom(c);
     return c;
@@ -7959,7 +8279,7 @@ function sealPerimeter(h, northGapHalf, westGaps) {
       if (len < 0.6) return;
       ibox(h, cabM, sd * 48.6, 0.55, cz, 1.2, 1.1, len, true);
       ibox(h, topM, sd * 48.6, 1.16, cz, 1.05, 0.14, len);
-      isolid(h, sd * 48.6, cz, 1.3, len);
+      isolid(h, sd * 48.6, cz, 1.3, len, { noJump: true });
       for (var pz = sp[0] + 4; pz < sp[1] - 2; pz += 8.2) {
         var bushTop = part(h.group, GEO.sph, topM, sd * 48.6, 1.45, pz,
           0.95, 0.7, 0.95, true);
@@ -7973,7 +8293,7 @@ function sealPerimeter(h, northGapHalf, westGaps) {
     var len = sp[1] - sp[0], cx = (sp[0] + sp[1]) / 2;
     ibox(h, cabM, cx, 0.55, -48.6, len, 1.1, 1.2, true);
     ibox(h, topM, cx, 1.16, -48.6, len, 0.14, 1.05);
-    isolid(h, cx, -48.6, len, 1.3);
+    isolid(h, cx, -48.6, len, 1.3, { noJump: true });
     for (var px = sp[0] + 4; px < sp[1] - 2; px += 8.2) {
       var bushTop2 = part(h.group, GEO.sph, topM, px, 1.45, -48.6,
         0.95, 0.7, 0.95, true);
@@ -8015,7 +8335,7 @@ function sealGroundPerimeter(h, northGapHalf) {
       var len = sg[1] - sg[0], cz = (sg[0] + sg[1]) / 2;
       ibox(h, cabM, x, 0.55, cz, 1.2, 1.1, len, true);
       ibox(h, topM, x, 1.16, cz, 1.05, 0.14, len);
-      isolid(h, x, cz, 1.3, len);
+      isolid(h, x, cz, 1.3, len, { noJump: true });
       for (var pz = sg[0] + 4; pz < sg[1] - 2; pz += 8.2) {
         var bushTop = part(h.group, GEO.sph, topM, x, 1.45, pz,
           0.95, 0.7, 0.95, true);
@@ -8029,7 +8349,7 @@ function sealGroundPerimeter(h, northGapHalf) {
     var len = sg[1] - sg[0], cx = (sg[0] + sg[1]) / 2;
     ibox(h, cabM, cx, 0.55, -48.6, len, 1.1, 1.2, true);
     ibox(h, topM, cx, 1.16, -48.6, len, 0.14, 1.05);
-    isolid(h, cx, -48.6, len, 1.3);
+    isolid(h, cx, -48.6, len, 1.3, { noJump: true });
     for (var px = sg[0] + 4; px < sg[1] - 2; px += 8.2) {
       var bushTop2 = part(h.group, GEO.sph, topM, px, 1.45, -48.6,
         0.95, 0.7, 0.95, true);
@@ -8067,7 +8387,7 @@ function exteriorWallPlanters(collide) {
     part(belowGroup, GEO.box, boxM, x, 0.32, z, w, 0.64, d, true);
     part(belowGroup, GEO.box, hedgeM, x, 0.92, z,
       Math.max(0.5, w - 0.25), 0.62, Math.max(0.5, d - 0.25), true);
-    if (collide) addSolid(x, z, w, d);
+    if (collide) addSolid(x, z, w, d, { noJump: true });
   }
   ["E", "W"].forEach(function (side) {
     var x = side === "E" ? 50.4 : -50.4;
@@ -8263,12 +8583,13 @@ function layoutPark() {
   [[-18, -52], [18, -52], [-52, 14], [52, -14], [-14, 58], [14, 58]].forEach(function (t) {
     treeSpots.push(t);
   });
-  /* Park benches line the roads: every bench faces the carriageway
-     and stands exactly 6 metres back from the road edge (road
-     half-width 6.5 + 6 * METER units to the bench centre). No bench
-     faces the lawn, the beach or the fountain, and the trees
-     scattered afterwards slide clear of every seat. */
-  var benchOff = 6.5 + 6 * METER;
+  /* Park benches line the roads at the one setback every level
+     uses: exactly 1.5 metres back from the road edge (road
+     half-width 6.5 + BENCH_ROAD_SETBACK to the bench centre),
+     facing the carriageway. No bench faces the lawn, the beach
+     or the fountain, and the trees scattered afterwards slide
+     clear of every seat. */
+  var benchOff = 6.5 + BENCH_ROAD_SETBACK;
   [-38, -18, 18, 38].forEach(function (along) {
     bench(-benchOff, along, Math.PI / 2);   /* west lawn, faces east road */
     bench(benchOff, along, -Math.PI / 2);   /* east lawn, faces west road */
@@ -8407,6 +8728,11 @@ function layoutVillage() {
   [-92, -69, -46, 46, 69, 92, 115].forEach(function (px) {
     palmTree(px, -10.6, 0.95); palmTree(px + 8, 10.6, 1.02);
   });
+  /* roadside benches along the main streets, at the same
+     1.5-metre setback from the carriageway as every level */
+  [[-10.55, -34], [10.55, -34], [-10.55, 34], [10.55, 34],
+   [-34, -10.55], [34, -10.55], [-34, 10.55], [34, 10.55]
+  ].forEach(function (bp) { bench(bp[0], bp[1], 0); });
   /* trees and palms between the suites (fixed grid, seeded jitter) */
   for (var tx = -120; tx <= 120; tx += 16) {
     for (var tz = -120; tz <= 120; tz += 16) {
@@ -8494,10 +8820,15 @@ function layoutLab() {
       icyl(h, mat(0x39424e, 0.5, 0.6), tx, 3.55, tz, 2.9, 0.35, 2.9, true);
       iobst(h, tx, tz, 1.6);
     }
-    deskTable(h, cx, cz + (north ? 3.5 : -3.5), 8, 2.2, 0xd8dee2, false);
+    /* south corner rooms sit against the z=30 wall: their desk
+       stands further south, clear of the door gap in that wall,
+       so the room can always be entered and left on foot */
+    var deskOff = north ? 3.5 : (cz > 32 ? -1.5 : -3.5);
+    deskTable(h, cx, cz + deskOff, 8, 2.2, 0xd8dee2, false);
     for (var b = 0; b < 5; b++) {
       icyl(h, mat([0x4a7a3a, 0xd8c95a, 0xc22e1e, 0x2e6f8f, 0x7a2e5c][b], 0.5),
-        cx - 2.8 + b * 1.4, 1.5, cz + (north ? 3 : -3), 0.34, 0.58, 0.34);
+        cx - 2.8 + b * 1.4, 1.5, cz + deskOff + (north ? -0.5 : 0.5),
+        0.34, 0.58, 0.34);
     }
     [[-5, -2], [5, -2], [-3, 5], [4, 5], [0, -6]].forEach(function (o) {
       resident(cx + o[0], cz + o[1] * (north ? 1 : -1));
@@ -8753,9 +9084,9 @@ function layoutCity() {
       { door: s.door, tank: i === tankSlot });
   });
   var containers = scatterContainers(
-    shuffle([[-2, -38, false], [-39, -4, true], [39, 6, true], [6, 39, false],
-             [-38, 38, false], [38, -38, false]]).slice(0, 4),
-    [0x2e6f8f, 0x8f4a2e, 0x4a7a3a, 0x7a2e3a]);
+    [[-2, -38, false], [-39, -4, true], [39, 6, true], [6, 39, false],
+     [-38, 38, false], [38, -38, false]],
+    [0x2e6f8f, 0x8f4a2e, 0x4a7a3a, 0x7a2e3a], 4);
   scatterVehicles(
     [[-15, -15, 0.5], [16, 14, -0.9], [19, -16, 1.7], [-19, 16, 2.6],
      [40, 36, 0.3], [-40, -38, -1.2], [44, -14, 1.1], [-44, 34, -0.4]],
@@ -8827,14 +9158,16 @@ function layoutFactory() {
   var office = house(officeSlots[0][0], officeSlots[0][1], 12, 9, 0x3a4a52, "辦公室", { door: "N" });
   var guardHouse = house(officeSlots[1][0], officeSlots[1][1], 11, 8, 0x52483a, "值班室", { door: "N" });
   var containers = scatterContainers(
-    shuffle([[-10, 41, false], [14, 42, false], [45, 8, true], [-45, 24, true],
-             [30, 44, false], [-28, 44, false]]).slice(0, 4),
-    [0x2e5c7a, 0x8f6a2e, 0x3a6b5c, 0x5c3d7a]);
-  /* stacked spare containers (scenery, not enterable) */
-  var stack = wgroup(44, -2, 0); /* beside the plant road, not on it */
+    [[-16, 44, false], [18, 45, false], [45, 8, true], [-45, 24, true],
+     [34, 45, false], [-34, 45, false]],
+    [0x2e5c7a, 0x8f6a2e, 0x3a6b5c, 0x5c3d7a], 4);
+  /* stacked spare containers (scenery, not enterable), in the west
+     yard far from every container home - never a narrow alley
+     between two container blocks */
+  var stack = wgroup(-44, -2, 0); /* beside the plant road, not on it */
   part(stack, GEO.box, mat(0x7a2e3a, 0.62, 0.35), 0, 1.4, 0, 2.7, 2.8, 6.8, true);
   part(stack, GEO.box, mat(0x2e5c7a, 0.62, 0.35), 0, 4.2, 0, 2.7, 2.8, 6.8, true);
-  addSolid(44, -2, 2.8, 6.9);
+  addSolid(-44, -2, 2.8, 6.9);
   var truck = vehicle(-19, 22.4, Math.PI / 2, 0xd8d2c4,
     { truck: true, name: "貨車", condition: "wrecked" });
   lootVehicle(truck);
@@ -8842,7 +9175,7 @@ function layoutFactory() {
     [[18, 19, -0.7], [-19, -7, 2.2], [25, -13, 1.2], [-27, 45, -0.2],
      [8, 32, 0.9], [-8, -14, -1.4]],
     3, [0x5c5c46, 0x7a2e26, 0x2e4a66, 0x2e6b5c, 0x6b4a7a]);
-  shuffle([[-18, -18], [19, -18], [-30, 20], [31, 13], [-44, -2], [12, 8], [-14, 34]])
+  shuffle([[-18, -18], [19, -18], [-30, 20], [31, 13], [44, -2], [12, 8], [-14, 34]])
     .slice(0, 5).forEach(function (p) { barrels(p[0], p[1]); });
   /* service yard: barrels grouped by the plant, routes clear */
   commonClutter("factory", []);
@@ -8870,7 +9203,7 @@ function layoutSchool() {
     name: "教學大樓", kind: "building", color: 0x9a7a5c, css: "#9a7a5c",
     roof: 0x5c4030, h: 3.5, upper: 3.3, facade: "school", floor: 0x8a7a62,
     sign: "教學大樓", signBg: "#f2e8d8", signFg: "#8f4a1e", tank: true,
-    /* main entrance under the school arch + one corridor side door */
+    /* south main entrance + one corridor side door */
     doors: [
       { side: "S", at: 0, width: 3.6 },
       { side: "E", at: 3, width: 2.8 } /* east end: west end is the interior stair room */
@@ -8903,9 +9236,9 @@ function layoutSchool() {
   var shopEast = RNG() < 0.5;
   var shop = house(shopEast ? 37 : -37, -14, 12, 9, 0x5c6b52, "福利社", {});
   playground(shopEast ? -20 : 20, -13);
-  schoolArch(0, -19);
-  /* the school's orange flag pair flanks the arch - built with
-     every other region's flags in buildRegionFlags */
+  /* no arch over the campus entrance: the school's single orange
+     flag stands beside the teaching building's front door, built
+     with every other island's one flag in buildRegionFlags */
   /* hoops at the two ends of the court (court center -16,2, long axis x),
      centered across its width, rims facing the center circle */
   hoop(-25.2, 2, Math.PI / 2); hoop(-7.8, 2, -Math.PI / 2);
@@ -8933,7 +9266,8 @@ function layoutSchool() {
 /* ----- HOSPITAL: big hospital building + outpatient + pharmacy
    behind a fence with a sentinel checkpoint, because there are
    patients inside. Zombies roam the street south of the fence but
-   can never enter the compound; the hero passes the gate freely. */
+   can never enter the compound; the hero crosses only through
+   the checkpoint, ID-checked in both directions. */
 function layoutHospital() {
   roadMarkings("hospital");
   buildHospitalFence();
@@ -8990,8 +9324,8 @@ function layoutHospital() {
   lootVehicle(amb2, { hospital: true });
   /* street south of the fence: zombies roam here, layout re-rolled */
   var containers = scatterContainers(
-    shuffle([[41, 8, true], [-41, 32, true], [-41, 10, true], [41, 34, true]]).slice(0, 2),
-    [0x2e5c7a, 0x4a7a3a]);
+    [[41, 8, true], [-41, 32, true], [-41, 10, true], [41, 34, true]],
+    [0x2e5c7a, 0x4a7a3a], 2);
   scatterVehicles(
     [[-25, 18, 0.4], [25, 16, -0.8], [-34, 43, 0.2], [35, 41, -0.3],
      [14, 35, 1.6], [-14, 30, -1.2]],
@@ -9014,7 +9348,7 @@ function layoutHospital() {
 }
 
 /* ----- POLICE STATION: full-area station interior. Office bullpen,
-   forensics, evidence, armory/garage, dormitory, and the detention
+   forensics, evidence, armory, dormitory, and the detention
    zone as an independent area: 監管室 -> 通道 -> 拘留室, with no
    entrance or exit of its own. One formal entrance, one side
    emergency exit - both stand open. ----- */
@@ -9079,28 +9413,28 @@ function layoutPolice() {
   deskTable(h, -40, -15, 5, 2.2, 0x8a6a42, false);
   chairRow(h, -40, -18.5, 3, 0x2e4a66, false);
   ibox(h, mat(0x9fb4c4, 0.35, 0.4), -47.6, 1.8, -15, 0.12, 1.7, 6, true);
-  /* 拘留室: barred cells along the north wall, gates only onto the
-     corridor - no entrance or exit of their own */
+  /* 拘留室: barred cells along the north wall, gates shut - no
+     entrance or exit of their own */
   var barM = mat(0x39424e, 0.45, 0.7);
   var cellCentres = [-44, -38.5, -33];
   [-41.25, -35.75].forEach(function (lx) {
     roomWall(h, lx, -48, lx, -30, [], wallCol);
   });
+  /* the barred front is CONTINUOUS, gate leaves shut and locked:
+     nobody walks through the bars, Alice cannot jump over them,
+     and no attack reaches through them (one solid no-jump,
+     sight-blocking wall the full width of the cell block) */
   for (var bx = -47.6; bx <= -32.4; bx += 0.55) {
-    if (cellCentres.some(function (gc) { return Math.abs(bx - gc) < 1.0; })) continue;
     icyl(h, barM, bx, 1.4, -30, 0.11, 2.8, 0.11, true);
   }
   ibox(h, barM, -40, 2.72, -30, 16, 0.18, 0.14, true);
   ibox(h, barM, -40, 0.18, -30, 16, 0.18, 0.14, true);
-  [[-46.8, 2.2], [-41.25, 3.4], [-35.75, 3.4], [-32.6, 1.6]].forEach(function (sg) {
-    isolid(h, sg[0], -30, sg[1], 0.4);
-  });
+  isolid(h, -40, -30, 16.4, 0.45, { los: true, noJump: true });
   cellCentres.forEach(function (cx) {
-    ibox(h, barM, cx + 1.5, 1.35, -29.75, 1.7, 0.12, 0.08, true);
-    ibox(h, barM, cx + 1.5, 0.35, -29.75, 1.7, 0.12, 0.08, true);
-    [-0.65, 0, 0.65].forEach(function (o) {
-      icyl(h, barM, cx + 1.5 + o, 1.35, -29.75, 0.09, 2.5, 0.09, true);
-    });
+    /* shut gate leaf, flush in the barred front */
+    ibox(h, barM, cx, 1.35, -29.78, 1.9, 0.12, 0.08, true);
+    ibox(h, barM, cx, 0.35, -29.78, 1.9, 0.12, 0.08, true);
+    ibox(h, barM, cx, 2.35, -29.78, 1.9, 0.12, 0.08, true);
     ibox(h, mat(0x6b7a86, 0.85), cx - 0.7, 0.45, -46.8, 3.8, 0.9, 1.2, true);
     ibox(h, mat(0xd8dee6, 0.9), cx - 2.0, 0.98, -46.8, 0.95, 0.18, 0.9);
     isolid(h, cx - 0.7, -46.8, 3.9, 1.3);
@@ -9146,16 +9480,17 @@ function layoutPolice() {
   deskTable(h, 36, -4, 8, 2.6, 0x8a6a42, true);
   chairRow(h, 36, -8.5, 5, 0x2e4a66, false);
   chairRow(h, 36, 0.5, 5, 0x2e4a66, false);
-  /* armory + patrol garage (east south) */
-  isign(h, 23.75, 2.5, 28.5, 4.6, "裝備室・車庫", "#16283e", "#ffe27a", -Math.PI / 2);
+  /* armory (east south): equipment shelves, lockers and a counter.
+     NO vehicles indoors - patrol cars park outside on the ring
+     road like every other vehicle in the game */
+  isign(h, 23.75, 2.5, 28.5, 4.6, "裝備室", "#16283e", "#ffe27a", -Math.PI / 2);
   zoneFloor(h, 24, 8, 48, 42, 0x4a5566);
   shelfUnit(h, 36, 9.2, 18, 0.95, 0x39424e, [0x2c3038, 0x5c6b7a, 0xd8a83a]);
-  var car1 = vehicle(31, 26, 0, 0xe8ecf2,
-    { sign: "警車", name: "警車", condition: "intact" });
-  lootVehicle(car1);
-  var car2 = vehicle(42, 26, 0, 0xd8dee6,
-    { sign: "警車", name: "警車", condition: "wrecked" });
-  lootVehicle(car2);
+  shelfUnit(h, 36, 41, 18, 0.95, 0x39424e, [0x5c6b7a, 0xd8a83a, 0x2c3038]);
+  shelfUnit(h, 47, 25, 0.95, 16, 0x46688a, [0x2e5c9a, 0xd8dee6, 0x39424e]);
+  deskTable(h, 31, 19, 6, 2.2, 0x5c6b7a, false);
+  deskTable(h, 42, 19, 6, 2.2, 0x5c6b7a, false);
+  counterDesk(h, 36, 32, 9, 1.8, 0x2e4a66, "裝備櫃檯", 0);
   h.spawnSpots = [[0, 16], [-36, 0], [36, -30], [-9, -38], [-40, -15], [36, 24]];
   lootInsideRandom(h); lootInsideRandom(h); lootInsideRandom(h);
   [[0, -20], [-36, 16], [36, -24], [-40, -38], [12, 24], [-12, -12],
@@ -10026,6 +10361,257 @@ function spawnTimedCrate() {
   c.used = true;
   makeSearchPoint(c.x, c.z, c).cand = c;
 }
+/* ----- coin shop: from level 3, one shop per level -----
+   The shop always sits INSIDE a building, in one designated
+   space of that building (the school shop in the 福利社, the
+   hospital shop in the 藥局大樓, the mall shop inside a real
+   shop room, and so on - see shopSpacesFor). It is an indoor
+   shop counter against that space's wall: back shelf, counter
+   with goods, a 商店 sign above the shelf and a matte gold
+   coin disc. Never outdoors, never a market stall dropped in
+   an aisle, never blocking a doorway or route. The front
+   standing point is proven reachable on foot from the level
+   entry, and shopping only works standing inside that same
+   building in front of the counter (never through a wall). */
+function buildShopStall(x, z, rot, width) {
+  width = width || 4.6;
+  var g = wgroup(x, z, rot);
+  var wood = mat(0x7a5a38, 0.9), woodDark = mat(0x5c422a, 0.92);
+  /* back shelf against the wall + counter in front of it */
+  part(g, GEO.box, wood, 0, 1.05, -0.72, width, 2.1, 0.55, true);
+  part(g, GEO.box, woodDark, 0, 2.14, -0.72, width + 0.12, 0.09, 0.66);
+  part(g, GEO.box, wood, 0, 0.55, 0.38, width, 1.1, 0.95, true);
+  part(g, GEO.box, mat(0xe8dcc4, 0.8), 0, 1.14, 0.38,
+    width + 0.18, 0.1, 1.12, true);
+  /* goods: ammo boxes and bottles on the shelf rows, a medkit
+     and the cannon shell on display - matte, no glow */
+  var goods = [0x5c6b3a, 0x8a6a2e, 0x3a5c7a, 0x7a3a4a, 0x4a6b5c];
+  goods.forEach(function (col, gi) {
+    var gx = (gi - 2) * (width / 5.2);
+    part(g, GEO.box, mat(col, 0.8), gx, 0.62, -0.4,
+      0.55, 0.42, 0.1, true);
+    part(g, GEO.box, mat(goods[(gi + 2) % 5], 0.8), gx, 1.28, -0.4,
+      0.55, 0.42, 0.1, true);
+    part(g, GEO.cyl, mat(col, 0.55), gx, 1.82, -0.72,
+      0.3, 0.5, 0.3, true);
+    if (gi < 4)
+      part(g, GEO.box, mat(col, 0.8),
+        -width / 2 + 0.55 + gi * 0.85, 1.4, 0.38,
+        0.55, 0.42, 0.55, true);
+  });
+  part(g, GEO.box, mat(0xf2f0e8, 0.7), width / 2 - 0.55, 1.42, 0.38,
+    0.6, 0.45, 0.5, true);
+  part(g, GEO.box, mat(0xc22e1e, 0.7), width / 2 - 0.55, 1.43, 0.65,
+    0.14, 0.34, 0.03);
+  part(g, GEO.box, mat(0xc22e1e, 0.7), width / 2 - 0.55, 1.43, 0.65,
+    0.34, 0.14, 0.03);
+  var shell = part(g, GEO.cyl, mat(0x39424e, 0.45, 0.6),
+    width / 2 - 0.5, 1.62, -0.72, 0.42, 0.8, 0.42, true);
+  part(g, GEO.cone, mat(0xd8a83a, 0.45, 0.55),
+    width / 2 - 0.5, 2.2, -0.72, 0.42, 0.36, 0.42, true);
+  /* sign above the shelf, flat to the wall, + coin disc */
+  signBoard(g, 0, 2.52, -0.95, 3.2, 0.85, "商店",
+    "#fff3c4", "#8a5a00", 0);
+  var coinDisc = part(g, GEO.cyl, mat(0xd8a83a, 0.4, 0.6),
+    -width / 2 + 0.55, 1.72, 0.38, 0.62, 0.1, 0.62, true);
+  coinDisc.rotation.x = Math.PI / 2;
+  part(g, GEO.cyl, woodDark, -width / 2 + 0.55, 1.32, 0.38,
+    0.1, 0.5, 0.1);
+  addRectObstacle(x, z, width / 2 + 0.15, 1.05, rot);
+  return g;
+}
+/* The designated shop space of each venue: a real room or zone
+   inside one of its buildings, counter against that space's
+   wall, front facing into the room. Entries with `building`
+   are offsets inside that named building (so random swaps of
+   building positions keep the shop in the right space);
+   entries with x/z are inside the full-area facility.
+   The first entry is the venue's shop space; later entries
+   are fallbacks in another indoor space of the same venue. */
+function shopSpacesFor(type) {
+  switch (type) {
+    case "park": return [
+      { building: "小吃攤", space: "小吃攤內", dx: -0.6, dz: 2.75, rot: Math.PI },
+      { building: "公園管理室", space: "公園管理室內", dx: -0.6, dz: -2.75, rot: 0 }
+    ];
+    case "school": return [
+      { building: "福利社", space: "福利社內", dx: 0, dz: -2.2, rot: 0, width: 3.4 },
+      { building: "教學大樓", space: "教學大樓走廊", dx: -14, dz: 7.4, rot: Math.PI }
+    ];
+    case "hospital": return [
+      { building: "藥局大樓", space: "藥局大樓內", dx: -4.6, dz: 5.0, rot: Math.PI },
+      { building: "門診大樓", space: "門診大樓內", dx: -4.6, dz: 5.0, rot: Math.PI }
+    ];
+    case "police": return [
+      { x: 25.6, z: 15, space: "裝備室", rot: Math.PI / 2 },
+      { x: 27, z: 43.6, space: "儲藏室", rot: 0 }
+    ];
+    case "library": return [
+      { x: 32, z: 40.3, space: "咖啡書店", rot: Math.PI },
+      { x: 27, z: 43.6, space: "儲藏室", rot: 0 }
+    ];
+    case "mall": return [
+      { x: -27, z: 38.5, space: "百貨店舖內", rot: Math.PI },
+      { x: 27, z: 38.5, space: "百貨店舖內", rot: Math.PI },
+      { x: -27, z: -44.5, space: "百貨店舖內", rot: 0 }
+    ];
+    case "cinema": return [
+      { x: -40, z: 38.5, space: "電影院大廳商店區", rot: Math.PI },
+      { x: 40, z: 38.5, space: "電影院大廳商店區", rot: Math.PI }
+    ];
+    case "village": return [
+      { building: "泳池吧", space: "泳池吧內", dx: -0.6, dz: -2.75, rot: 0 },
+      { building: "海邊餐廳", space: "海邊餐廳內", dx: -0.6, dz: 2.75, rot: Math.PI }
+    ];
+    case "factory": return [
+      { building: "辦公室", space: "辦公室內", dx: 0, dz: -3.25, rot: 0 },
+      { building: "值班室", space: "值班室內", dx: 0.8, dz: 3.25, rot: Math.PI }
+    ];
+    case "lab": return [
+      { x: 32.6, z: 36, space: "血清研發室", rot: -Math.PI / 2 },
+      { x: -32.6, z: 36, space: "隔離觀察室", rot: Math.PI / 2 }
+    ];
+    default: return [];
+  }
+}
+function placeShopStall(type, floor, entry) {
+  shopStall = null;
+  if (level < 3 || floor > 1 || type === "maze") return null;
+  /* Reachability of the counter front on foot, BFS from the
+     level entry on a fine 0.5-unit grid: the coarse zombie nav
+     grid (1.5 units on the big resort island) cannot thread a
+     1.8-wide house door, so it would wrongly reject a shop
+     inside a small building the hero walks into every day. */
+  var fStep = 0.5, fMin = -BOUND - 18;
+  var fN = Math.ceil((BOUND + 18) * 2 / fStep) + 1;
+  var fBlocked = new Uint8Array(fN * fN), fSeen = new Uint8Array(fN * fN);
+  function fRange(a2, b2) {
+    return [Math.max(0, Math.ceil((a2 - fMin) / fStep)),
+            Math.min(fN - 1, Math.floor((b2 - fMin) / fStep))];
+  }
+  walls.forEach(function (w) {
+    /* dynamic walls open for the hero - the hospital checkpoint
+       gate after its ID check, elevator doors - so they never
+       seal a shop away from her */
+    if (w.dynamic) return;
+    if (!w.blockPlayer && !w.navBlock) return;
+    var rx = fRange(w.minX - 0.5, w.maxX + 0.5);
+    var rz = fRange(w.minZ - 0.5, w.maxZ + 0.5);
+    for (var j = rz[0]; j <= rz[1]; j++)
+      for (var i = rx[0]; i <= rx[1]; i++) fBlocked[j * fN + i] = 1;
+  });
+  obstacles.forEach(function (o) {
+    var ext = (o.rect ? Math.hypot(o.rect.hw, o.rect.hd) : o.r) + 0.5;
+    var rx = fRange(o.x - ext, o.x + ext), rz = fRange(o.z - ext, o.z + ext);
+    for (var j = rz[0]; j <= rz[1]; j++)
+      for (var i = rx[0]; i <= rx[1]; i++) {
+        var x2 = fMin + i * fStep, z2 = fMin + j * fStep;
+        if (o.rect) {
+          var dx = x2 - o.x, dz = z2 - o.z;
+          var lx = dx * o.rect.cos - dz * o.rect.sin;
+          var lz = dx * o.rect.sin + dz * o.rect.cos;
+          if (Math.abs(lx) < o.rect.hw + 0.5 && Math.abs(lz) < o.rect.hd + 0.5)
+            fBlocked[j * fN + i] = 1;
+        } else if (Math.hypot(x2 - o.x, z2 - o.z) < o.r + 0.5)
+          fBlocked[j * fN + i] = 1;
+      }
+  });
+  function fCell(x2, z2) {
+    var i = clamp(Math.round((x2 - fMin) / fStep), 0, fN - 1);
+    var j = clamp(Math.round((z2 - fMin) / fStep), 0, fN - 1);
+    return j * fN + i;
+  }
+  var fStart = fCell(entry.x, entry.z);
+  if (fBlocked[fStart]) {
+    var si0 = fStart % fN, sj0 = (fStart / fN) | 0, found = -1;
+    for (var r0 = 1; r0 <= 12 && found < 0; r0++)
+      for (var dj0 = -r0; dj0 <= r0 && found < 0; dj0++)
+        for (var di0 = -r0; di0 <= r0; di0++) {
+          var ni0 = si0 + di0, nj0 = sj0 + dj0;
+          if (ni0 < 0 || nj0 < 0 || ni0 >= fN || nj0 >= fN) continue;
+          if (!fBlocked[nj0 * fN + ni0]) { found = nj0 * fN + ni0; break; }
+        }
+    fStart = found;
+  }
+  if (fStart >= 0) {
+    var queue = [fStart];
+    fSeen[fStart] = 1;
+    for (var head = 0; head < queue.length; head++) {
+      var cur = queue[head], ci = cur % fN, cj = (cur / fN) | 0;
+      if (ci + 1 < fN && !fSeen[cur + 1] && !fBlocked[cur + 1]) {
+        fSeen[cur + 1] = 1; queue.push(cur + 1);
+      }
+      if (ci > 0 && !fSeen[cur - 1] && !fBlocked[cur - 1]) {
+        fSeen[cur - 1] = 1; queue.push(cur - 1);
+      }
+      if (cj + 1 < fN && !fSeen[cur + fN] && !fBlocked[cur + fN]) {
+        fSeen[cur + fN] = 1; queue.push(cur + fN);
+      }
+      if (cj > 0 && !fSeen[cur - fN] && !fBlocked[cur - fN]) {
+        fSeen[cur - fN] = 1; queue.push(cur - fN);
+      }
+    }
+  }
+  function reachable(x2, z2) {
+    for (var r = 0; r <= 1.6; r += 0.4)
+      for (var a2 = 0; a2 < 8; a2++)
+        if (fSeen[fCell(x2 + Math.cos(a2 * 0.785) * r,
+            z2 + Math.sin(a2 * 0.785) * r)]) return true;
+    return false;
+  }
+  var spaces = shopSpacesFor(type);
+  for (var si2 = 0; si2 < spaces.length; si2++) {
+    var sp = spaces[si2];
+    var building = null, x, z;
+    if (sp.building) {
+      for (var hi = 0; hi < hideouts.length; hi++)
+        if (hideouts[hi].name === sp.building) { building = hideouts[hi]; break; }
+      if (!building) continue;
+      x = building.x + sp.dx; z = building.z + sp.dz;
+    } else {
+      building = facility;
+      if (!building) continue;
+      x = sp.x; z = sp.z;
+    }
+    var width = sp.width || 4.6, rot = sp.rot;
+    var fx = x + Math.sin(rot) * 2.3, fz = z + Math.cos(rot) * 2.3;
+    /* the whole counter footprint and its front standing point
+       must lie inside that one building space */
+    if (hideoutAt(x, z) !== building) continue;
+    if (hideoutAt(fx, fz) !== building) continue;
+    var cos = Math.cos(rot), sin = Math.sin(rot), inside = true;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      var lx = c[0] * (width / 2 + 0.1), lz = c[1] * 1.05;
+      var wx = x + lx * cos + lz * sin, wz = z - lx * sin + lz * cos;
+      if (Math.abs(wx - building.x) > building.hw - 0.15 ||
+          Math.abs(wz - building.z) > building.hd - 0.15) inside = false;
+    });
+    if (!inside) continue;
+    if (!isClearSpot(x, z, 0.35, true)) continue;
+    if (!isClearSpot(fx, fz, 0.85, true)) continue;
+    if (!reachable(fx, fz)) continue;
+    var group = buildShopStall(x, z, rot, width);
+    shopStall = { x: x, z: z, rot: rot, group: group,
+      frontX: fx, frontZ: fz, building: building,
+      buildingName: building.name, space: sp.space, width: width };
+    /* mark the counter footprint blocked in the nav grid too,
+       so zombies route around it instead of through it */
+    if (navGrid) {
+      for (var j = 0; j < navGrid.n; j++)
+        for (var i = 0; i < navGrid.n; i++) {
+          var wx2 = navGrid.min + i * navGrid.step - x;
+          var wz2 = navGrid.min + j * navGrid.step - z;
+          if (Math.abs(wx2) > 4.4 || Math.abs(wz2) > 4.4) continue;
+          var lx2 = wx2 * cos - wz2 * sin, lz2 = wx2 * sin + wz2 * cos;
+          if (Math.abs(lx2) < width / 2 + 0.35 && Math.abs(lz2) < 1.35)
+            navGrid.blocked[j * navGrid.n + i] = 1;
+        }
+      navFieldAt = -9;
+    }
+    return shopStall;
+  }
+  return null; /* no outdoor fallback: the shop belongs indoors */
+}
 function placeResidents(entry, count, bruteCount) {
   var inside = shuffle(pendingResidents.filter(function (r) {
     if (!r.inside) return false;
@@ -10187,6 +10773,64 @@ function blockExteriorDoors(type, floor) {
     if (horizPassage) addWall(mx, mz, 2.4, w + 1.2); else addWall(mx, mz, w + 1.2, 2.4);
   });
 }
+/* Exterior-wall integrity audit, run on every region build: walk
+   the full perimeter of every building / house / container home
+   and verify a real blocking wall covers every point except the
+   door openings themselves. Any gap found (a skipped short span,
+   a corner mismatch, a future layout edit) is sealed on the spot
+   with a no-jump, sight-blocking wall, so no building can ever be
+   walked through, jumped into, or attacked through its outer wall. */
+function sealBuildingExteriors() {
+  hideouts.forEach(function (h) {
+    if (h.kind === "car" || h.kind === "bus") return;
+    var doors = h.doors || [];
+    function isDoorGap(px, pz) {
+      for (var i = 0; i < doors.length; i++) {
+        var d = doors[i];
+        /* door centre projected onto the wall plane */
+        var mx = (d.x + d.inX) / 2, mz = (d.z + d.inZ) / 2;
+        var half = (d.width || 2.2) / 2 + 0.15;
+        if (Math.abs(px - mx) < half && Math.abs(pz - mz) < half) return true;
+      }
+      return false;
+    }
+    function covered(px, pz) {
+      for (var i = 0; i < walls.length; i++) {
+        var w = walls[i];
+        if (!w.blockPlayer) continue;
+        if (px >= w.minX - 0.06 && px <= w.maxX + 0.06 &&
+            pz >= w.minZ - 0.06 && pz <= w.maxZ + 0.06) return true;
+      }
+      return false;
+    }
+    /* sample each edge; merge consecutive uncovered points into
+       one sealing wall run */
+    var edges = [
+      { horiz: true, fixed: h.z - h.hd, from: h.x - h.hw, to: h.x + h.hw },
+      { horiz: true, fixed: h.z + h.hd, from: h.x - h.hw, to: h.x + h.hw },
+      { horiz: false, fixed: h.x - h.hw, from: h.z - h.hd, to: h.z + h.hd },
+      { horiz: false, fixed: h.x + h.hw, from: h.z - h.hd, to: h.z + h.hd }
+    ];
+    edges.forEach(function (e) {
+      var runStart = null, step = 0.4;
+      function flush(endAt) {
+        if (runStart === null) return;
+        var len = Math.max(0.5, endAt - runStart + step);
+        var c = (runStart + endAt) / 2;
+        if (e.horiz) addWall(c, e.fixed, len, 0.45, { noJump: true });
+        else addWall(e.fixed, c, 0.45, len, { noJump: true });
+        runStart = null;
+      }
+      for (var at = e.from; at <= e.to + 0.001; at += step) {
+        var px = e.horiz ? at : e.fixed;
+        var pz = e.horiz ? e.fixed : at;
+        if (isDoorGap(px, pz) || covered(px, pz)) flush(at - step);
+        else if (runStart === null) runStart = at;
+      }
+      flush(e.to);
+    });
+  });
+}
 function seededRandom(seedText) {
   var h = 2166136261;
   for (var i = 0; i < seedText.length; i++) {
@@ -10224,12 +10868,13 @@ function buildRegion(type, entrySide, opts) {
     spawnBag = []; lastSpawnKey = null;
     guards = []; doorCrystals = []; hospitalGateCd = 0;
     destructibles = []; trafficLights = []; crosswalkStripes = [];
-    checkpoint = { arm: null, checked: false, idCheckT: 0, armWait: 0 };
+    checkpoint = { arms: [], wall: null, checked: false, idCheckT: 0, armWait: 0, dir: 0 };
     facility = null; facilityDoors = [];
     minimapWalls = []; elevator = null;
     mazePanels = []; secretDoors = []; mazeWallSegs = []; mazeShiftTimer = 12;
     fountainFx = null;
     pendingSearch = []; pendingResidents = [];
+    shopStall = null; traps = [];
     portals = []; smokePuffs = []; seaFoams = []; seaSides = []; seaShores = [];
     seaSurfaces = []; seaCrests = []; seaBoats = []; windSway = [];
     calmWaters = [];
@@ -10293,6 +10938,7 @@ function buildRegion(type, entrySide, opts) {
     buildCrosswalks();
     buildVerticalLinks(type, floor);
     blockExteriorDoors(type, floor);
+    sealBuildingExteriors(); /* every outer wall verified + sealed */
     buildRegionFlags(type, floor);
     var entry = opts.entry || null;
     if (!entry) {
@@ -10301,6 +10947,12 @@ function buildRegion(type, entrySide, opts) {
         : teleportEntry(type);
     }
     buildNavGrid();
+    /* from level 3 on, exactly one coin shop per level, inside
+       a designated space of one of the venue's buildings on the
+       ground floor - placed after the nav grid so its front is
+       proven reachable from the entry, before crates/residents
+       so they keep clear of it */
+    placeShopStall(type, floor, entry);
     RNG = seededRandom(type + ":" + floor + ":search");
     placeSearchPoints(entry);
     RNG = seededRandom(type + ":" + floor + ":residents");
@@ -12945,8 +13597,10 @@ function updateProjectiles(dt) {
     pr.group.position.set(pr.x, FLOOR_Y + y, pr.z);
     if (pr.kind === "bow") pr.group.rotation.x = -Math.cos(prog * Math.PI) * 0.45;
     else pr.group.rotation.z += dt * 20;
+    /* a projectile stopped by a wall hits NOTHING that step -
+       never a zombie or counter standing behind the wall */
     var hit = null;
-    for (var zi = 0; zi < zombies.length; zi++) {
+    if (!blocked) for (var zi = 0; zi < zombies.length; zi++) {
       var z = zombies[zi];
       if (z.dying > 0) continue;
       if (Math.hypot(z.x - pr.x, z.z - pr.z) < 0.55 + z.radius) { hit = z; break; }
@@ -12955,7 +13609,7 @@ function updateProjectiles(dt) {
       damageZombie(hit, pr.dmg, Math.sin(pr.angle), Math.cos(pr.angle), pr.kb);
       SFX.hit();
       shake = Math.max(shake, reducedMotion ? 0.04 : 0.12);
-    } else if (pr.kind === "dart") {
+    } else if (!blocked && pr.kind === "dart") {
       for (var di2 = 0; di2 < destructibles.length; di2++) {
         var dd2 = destructibles[di2];
         if (dd2.broken) continue;
@@ -13066,7 +13720,28 @@ function makeMedkit() {
   scene.add(g);
   return g;
 }
-/* Serum/medkit groups own their beam/ring geometry and glow
+/* 🟡 gold coin dropped by a zombie (15%): a spinning gold disc
+   with a pale face and a thin gold beam, like the other supplies
+   that glow. Walk over it to collect. */
+function makeCoin() {
+  var g = new THREE.Group();
+  var gold = new THREE.MeshStandardMaterial({ color: 0xffc81e,
+    emissive: 0xbf8a00, emissiveIntensity: 1.15, roughness: 0.32, metalness: 0.65 });
+  var face = new THREE.MeshStandardMaterial({ color: 0xffe27a,
+    emissive: 0xd8a83a, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5 });
+  var disc = part(g, GEO.cyl, gold, 0, 0.62, 0, 0.86, 0.14, 0.86, true);
+  disc.rotation.x = Math.PI / 2;
+  var inner = part(g, GEO.cyl, face, 0, 0.62, 0, 0.58, 0.17, 0.58);
+  inner.rotation.x = Math.PI / 2;
+  var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 5.2, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffd21e, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.position.y = 3.1; beam.renderOrder = 4;
+  g.add(beam);
+  g.userData.disposables = [gold, face, beam.geometry, beam.material];
+  scene.add(g);
+  return g;
+}
+/* Serum/medkit/coin groups own their beam/ring geometry and glow
    materials (the shared GEO/mat() parts must NOT be disposed);
    release the owned ones or every pickup leaks GPU buffers. */
 function disposePickupGroup(g) {
@@ -13104,7 +13779,7 @@ function makeSearchPoint(x, z, opts) {
     available: true, respawn: 0,
     phase: rand(0, 6.28), hospital: !!opts.hospital, inside: !!opts.inside,
     cat: opts.cat || "road", vehicleId: opts.vehicleId || null,
-    lockedBy: opts.lockedBy || null,
+    lockedBy: opts.lockedBy || null, bid: opts.bid || null,
     partVenue: opts.partVenue || null, recovery: !!opts.recovery,
     label: opts.label || (opts.cat === "vehicle" ? "車上物資" : opts.cat === "container" ? "貨櫃屋內物資"
       : opts.cat === "building" ? "室內物資" : "路邊物資") };
@@ -13218,14 +13893,19 @@ var beamGroup = (function () {
     { m: core.material, base: 0.5 },
     { m: ring.material, base: 0.9 }
   ];
+  g.userData.ring = ring;
   return g;
 })();
 var beamInT = 0;
 /* Classic beam teleport (restored): the beam stays full width
    around the hero while he rises away / descends into place;
-   only its opacity fades in and out. No body compression. */
-function setBeamVisual(widthScale, opacityScale) {
-  beamGroup.scale.set(Math.max(0.02, widthScale), 1,
+   only its opacity fades in and out. No body compression.
+   The parabolic jump narrows this column into the pad and
+   blooms it back on landing; mid-flight it is off entirely -
+   only the thin arc line flies. */
+function setBeamVisual(widthScale, opacityScale, lengthScale) {
+  beamGroup.scale.set(Math.max(0.02, widthScale),
+    lengthScale == null ? 1 : Math.max(0.02, lengthScale),
     Math.max(0.02, widthScale));
   beamGroup.userData.mats.forEach(function (e) {
     e.m.opacity = e.base * clamp(opacityScale, 0, 1);
@@ -13291,6 +13971,7 @@ boom: function () { noiseHit(0.34, 0.5, 190); tone(96, 0.3, "sine", 0.42, 38); n
 hit: function () { noiseHit(0.14, 0.34, 320); tone(110, 0.16, "sine", 0.32, 55);},
 kill: function () { noiseHit(0.22, 0.3, 240); tone(320, 0.3, "sawtooth", 0.13, 60);},
 pickup: function () { tone(880, 0.12, "sine", 0.2); tone(1318, 0.2, "sine", 0.2, null, 0.08);},
+coin: function () { tone(1568, 0.1, "square", 0.1); tone(2093, 0.22, "square", 0.1, null, 0.07);},
 heal: function () { tone(523, 0.16, "sine", 0.2); tone(659, 0.16, "sine", 0.2, null, 0.1); tone(784, 0.26, "sine", 0.2, null, 0.2);},
 loot: function () { tone(659, 0.12, "triangle", 0.22); tone(880, 0.12, "triangle", 0.22, null, 0.09); tone(1174, 0.24, "triangle", 0.22, null, 0.18);},
 weapon: function () { tone(440, 0.14, "square", 0.12); tone(660, 0.14, "square", 0.12, null, 0.1); tone(880, 0.3, "square", 0.14, null, 0.2);},
@@ -13413,6 +14094,14 @@ var player = makePlayer(selectedChar);
 var state = "title"; // title | playing | paused | transition | over
 var P = null, zombies = [], pickups = [];
 var elapsed = 0, score = 0, kills = 0, serums = 0, searches = 0;
+var coins = 0; /* 🟡 gold coins: zombie drops 15%, supply crates 50%,
+                  each gain a random 1-100 coins */
+var cannonAmmo = 0; /* 鎧機炮彈藥: bought at the shop for 300 coins;
+                       the finale cannon cannot fire without one */
+var shopStall = null; /* the one coin-shop stall of this level (level 3+) */
+var shopOpen = false;
+var passCount = 0; /* 通行證 (200 coins): death auto-revives once, consumed */
+var traps = []; /* bought traps placed on the ground this region */
 var level = 1, mission = null;
 var combo = 0, comboTimer = 0, bestScore = 0, continues = 0;
 var spawnTimer = 0, serumTimer = 0, medTimer = 0, crateTimer = 0, groanTimer = 2, heartTimer = 0;
@@ -13606,7 +14295,7 @@ function hudSet(key, el, prop, val) {
 function updateHUD() {
   if (!hudEls) {
     hudEls = {};
-    ["hpfill", "stfill", "time", "wave", "score", "combo",
+    ["hpfill", "stfill", "time", "wave", "score", "combo", "coins",
      "lowhp", "btn-dodge", "btn-sprint", "hiddenpill"]
       .forEach(function (id) { hudEls[id] = $(id); });
   }
@@ -13621,6 +14310,8 @@ function updateHUD() {
   hudSet("score", hudEls.score, "textContent", Math.floor(score).toLocaleString("en-US"));
   hudSet("combo", hudEls.combo, "textContent",
     combo >= 2 ? combo + " 連擊 ×" + comboMult() : "");
+  hudSet("coins", hudEls.coins, "textContent",
+    coins.toLocaleString("en-US"));
   hudSet("lowhp", hudEls.lowhp, "className",
     (state === "playing" && hp <= 30 && hp > 0) ? "on" : "");
   hudSet("dodge", hudEls["btn-dodge"], "className",
@@ -13664,7 +14355,7 @@ function missionForLevel(lv) {
     9: { type: "kill", target: 20, title: "清除屍潮",
       desc: "擊退 20 隻殭屍。" },
     10: { type: "final", target: 1, title: "最後一關・地下實驗室",
-      desc: "解鏈，引上屋頂架炮炸飛牠！" }
+      desc: "買炮彈→解鏈→引上屋頂架炮炸飛牠！" }
   };
   return table[clamp(lv, 1, FINAL_LEVEL)];
 }
@@ -13674,10 +14365,14 @@ function missionLabel() {
     if (endgame.superState === "dead")
       return "復原 " + endgame.recovery + " / 3";
     if (endgame.superState === "blown") return "復原";
-    if (!endgame.chain) return "解鏈 " + endgame.partCount + "/9";
+    if (!endgame.chain)
+      return cannonAmmo < 1 && endgame.partCount >= 9
+        ? "買炮彈 300🟡" : "解鏈 " + endgame.partCount + "/9";
     if (endgame.superState === "roaring") return "上屋頂";
-    if (region.floor <= 1) return "引上屋頂";
-    if (!endgame.cannon.deployed) return "角落架炮";
+    if (region.floor <= 1)
+      return cannonAmmo < 1 ? "買炮彈 300🟡" : "引上屋頂";
+    if (!endgame.cannon.deployed)
+      return cannonAmmo < 1 ? "下樓買炮彈" : "角落架炮";
     return "按住攻擊";
   }
   if (mission.phase === "part") return "零件";
@@ -13714,8 +14409,9 @@ function enterLevel(kind, lv, destType, entry) {
     startRegion(type, "S", { beamIn: true, floor: 1,
       entry: entry || teleportEntry(type) });
   } else { /* next island, level already advanced, destination
-              rolled at random by beginTeleport */
-    startRegion(type, "S", { beamIn: true,
+              rolled at random by beginTeleport: the hero is
+              still mid-parabola, arcing down onto the corner */
+    startRegion(type, "S", { arcIn: true,
       entry: entry || teleportEntry(type) });
     if (newZombieTypeAtLevel(level)) toast("⚠ 新殭屍", 1800);
   }
@@ -13735,6 +14431,12 @@ function islandCorner(type, idx) {
   var bound = (WORLD_MAP[type] || WORLD_MAP.park).bound;
   var inset = bound - 10;
   return { x: s[0] * inset, z: s[1] * inset, corner: idx };
+}
+/* Hospital teleport corners are the two SOUTH corners only -
+   outside the fence - so arriving on or leaving the island can
+   never bypass the sentinel checkpoint. */
+function randomCornerIdx(type) {
+  return type === "hospital" ? 2 + ((RNG() * 2) | 0) : (RNG() * 4) | 0;
 }
 function cornerEntry(type, idx) {
   var c = islandCorner(type, idx);
@@ -13805,7 +14507,7 @@ function placeExtraction() {
   var sameRun = extraction.placed && extraction.venue === region.type &&
     extraction.level === level && extraction.corner >= 0;
   if (!sameRun) {
-    extraction.corner = (RNG() * 4) | 0;
+    extraction.corner = randomCornerIdx(region.type);
     extraction.venue = region.type;
     extraction.level = level;
     extraction.placed = true;
@@ -13824,11 +14526,14 @@ function placeExtraction() {
   /* ground floor: stand the pad on the rolled corner, sliding
      inward only if that corner is blocked; if every slide of
      the rolled corner fails, take the next corner that works */
-  var order = [0, 1, 2, 3].map(function (i) {
-    return (extraction.corner + i) % 4;
-  });
+  /* hospital pad fallback stays on the south corners too */
+  var order = region.type === "hospital"
+    ? [extraction.corner, extraction.corner === 2 ? 3 : 2]
+    : [0, 1, 2, 3].map(function (i) {
+        return (extraction.corner + i) % 4;
+      });
   var spot = null;
-  for (var oi = 0; oi < 4 && !spot; oi++) {
+  for (var oi = 0; oi < order.length && !spot; oi++) {
     spot = cornerSpotNear(islandCorner(region.type, order[oi]));
     if (spot) extraction.corner = order[oi];
   }
@@ -14123,6 +14828,11 @@ function releaseSuperZombie() {
 function deployCannon() {
   var c = endgame.cannon;
   if (c.deployed || c.cooldown > 0) return;
+  if (cannonAmmo < 1) {
+    toast("缺鎧機炮彈藥・商店 300🟡", 2400);
+    SFX.creak();
+    return;
+  }
   if (region.type !== "lab" || region.floor <= 1) {
     toast("先引上屋頂", 1600);
     return;
@@ -14195,6 +14905,12 @@ function fireCannon() {
   var c = endgame.cannon;
   if (!superZombie || superZombie.dying > 0) return;
   if (endgame.superState !== "free") return;
+  if (cannonAmmo < 1) {
+    /* the bought shell is the only way to blast the super zombie */
+    toast("缺鎧機炮彈藥・商店 300🟡", 2400);
+    SFX.creak();
+    return;
+  }
   var dist = Math.hypot(superZombie.x - c.x, superZombie.z - c.z);
   var distM = dist / METER;
   SFX.boom();
@@ -14202,7 +14918,8 @@ function fireCannon() {
   burst(c.x + Math.sin(c.angle) * 2, 0.8, c.z + Math.cos(c.angle) * 2,
     0xffb03a, 60, 4.5, 5);
   if (distM <= 10) {
-    /* too close: the super zombie smashes the cannon */
+    /* too close: the super zombie smashes the cannon before the
+       shell is spent - the bought ammo survives for the retry */
     toast("太近・拉開重架", 2200);
     if (c.group) worldGroup.remove(c.group);
     c.group = null;
@@ -14212,7 +14929,9 @@ function fireCannon() {
     hurtPlayer(18, superZombie.x, superZombie.z);
     return;
   }
-  /* direct hit: the super zombie is blown clean off the rooftop */
+  /* direct hit: the bought shell is spent, the super zombie is
+     blown clean off the rooftop */
+  cannonAmmo -= 1;
   var z = superZombie;
   var dx = (z.x - c.x) / (dist || 1), dz = (z.z - c.z) / (dist || 1);
   for (var i = 1; i <= 10; i++)
@@ -14444,11 +15163,12 @@ function updateEndgame(dt, t) {
     z.attackCd = 0.9;
     shake = Math.max(shake, 0.55);
     if (tx === P.x && tz === P.z) {
-      hurtPlayer(24, z.x, z.z);
+      if (losClear(z.x, z.z, P.x, P.z)) hurtPlayer(24, z.x, z.z);
     } else {
       zombies.forEach(function (zz) {
         if (zz !== z && zz.dying === 0 &&
-            Math.hypot(zz.x - z.x, zz.z - z.z) < 3.6) {
+            Math.hypot(zz.x - z.x, zz.z - z.z) < 3.6 &&
+            losClear(z.x, z.z, zz.x, zz.z)) {
           zz.hp = 0; zz.guardKill = true; killZombie(zz);
           burst(zz.x, 1.4, zz.z, 0x571a12, 24, 3.4, 4);
         }
@@ -14460,10 +15180,14 @@ function endgamePillText() {
   if (endgame.ended) return "";
   if (endgame.superState === "dead")
     return "🌱 " + endgame.recovery + "/3";
-  if (endgame.superState === "roaring") return "上屋頂";
-  if (endgame.chain) return "架炮";
-  if (endgame.partCount >= 9) return "解鏈";
-  return "🔩 " + endgame.partCount + "/9";
+  var shell = (level >= 3
+    ? "・炮彈" + (cannonAmmo >= 1 ? "✓" : "0") : "") +
+    (passCount > 0 ? "・🎫通行證" : "");
+  if (endgame.superState === "roaring") return "上屋頂" + shell;
+  if (endgame.chain) return "架炮" + shell;
+  if (endgame.partCount >= 9)
+    return (cannonAmmo < 1 ? "買炮彈" : "解鏈") + shell;
+  return "🔩 " + endgame.partCount + "/9" + shell;
 }
 
 function residentPlan(type, floor) {
@@ -14551,17 +15275,29 @@ function startRegion(type, entrySide, opts) {
   if (worldGroup) worldGroup.visible = true;
   if (belowGroup) belowGroup.visible = true;
   var portrait = camera.aspect < 0.85;
-  /* snap the camera onto the arrival point: hero starts centred */
-  camPos.set(P.x, FLOOR_Y + (portrait ? 16.4 : 14.6),
-    P.z + (portrait ? 11.8 : 11.6));
+  /* snap the camera onto the arrival point: hero starts centred.
+     A parabolic arrival keeps the flight camera instead - it is
+     already side-tracking the arc and swings home on landing. */
+  if (!opts.arcIn) {
+    camPos.set(P.x, FLOOR_Y + (portrait ? 16.4 : 14.6),
+      P.z + (portrait ? 11.8 : 11.6));
+    camLook.set(P.x, FLOOR_Y + 0.8, P.z - 1.6);
+  }
   camLeadX = 0; camLeadZ = 0;
-  if (opts.beamIn) {
+  if (opts.arcIn) {
+    /* parabolic arrival: updateTransition places the beam on the
+       descending half of the arc; the hero appears on touchdown */
+    beamInT = 0;
+    P.hurtCd = Math.max(P.hurtCd, ARC_IN_DUR + ARC_LAND_DUR + 0.3);
+    player.group.visible = false;
+  } else if (opts.beamIn) {
     /* classic arrival: full-width beam, hero descends inside it
        WITHOUT rotating, facing his entry direction throughout */
     beamInT = BEAM_IN_DUR;
     P.hurtCd = Math.max(P.hurtCd, BEAM_IN_DUR + 0.3);
     beamGroup.position.set(P.x, FLOOR_Y, P.z);
-    beamGroup.rotation.y = P.angle;
+    beamGroup.rotation.set(0, P.angle, 0);
+    beamGroup.userData.ring.visible = true;
     setBeamVisual(1, 0);
     player.group.scale.set(cs, cs, cs);
     player.group.position.set(P.x, FLOOR_Y + 6.8, P.z);
@@ -14591,7 +15327,12 @@ function startRegion(type, entrySide, opts) {
   if (endgame.superState === "dead") spawnRecoveryPoints();
   banner(preserve ? shortRegionName()
     : "第" + level + "關・" + shortRegionName());
-  /* no arrival toast: banner + objective pill already say it */
+  /* shop arrivals are the exception: the first shop (level 3)
+     and the finale shell reminder are worth one toast */
+  if (!preserve && floor <= 1 && shopStall && level === 3)
+    toast("🟡 商店出現・地圖「商」", 2800);
+  else if (!preserve && type === "lab" && floor <= 1 && cannonAmmo < 1)
+    toast("先去商店買鎧機炮彈藥 300🟡", 3000);
   SFX.wave();
   gateFlash = 2;
   /* one starting serum; more appear on the supply timer, spaced
@@ -14891,7 +15632,7 @@ function teleportEntry(type) {
      building door, never the middle of a road. The sealed lab
      lands at one of its four interior corners. Only the opening
      Central Park start keeps its fountain-side spot. */
-  return cornerEntry(type, (RNG() * 4) | 0);
+  return cornerEntry(type, randomCornerIdx(type));
 }
 function nextTeleportVenue() {
   /* The jump destination is random: any island whose cannon
@@ -14904,79 +15645,370 @@ function nextTeleportVenue() {
   if (!pool.length) return "lab";
   return pool[(RNG() * pool.length) | 0];
 }
+/* ----- parabolic jump: the hero crouches on the corner pad,
+   then leaps as a thin line of light along ONE parabola - out
+   over the beach and sea to the apex (the island swaps there
+   under a white flash), down the far side of the arc onto a
+   corner of the next island, where the beam bursts and she
+   appears. In flight there is no column at all: a bright head
+   point draws the line along the arc and the tail fades out
+   behind it, so the jump reads as one smooth stroke. ----- */
+var arcTube = null; /* thin parabola line of the half being flown */
+var ARC_TUBE_SEG = 160; /* fine segments: the line draws smoothly */
+var ARC_TUBE_RAD = 6;
+function arcEase(u, d0, d1) {
+  /* cubic Hermite progress: end slopes d0/d1 (per unit u) let
+     the line leave the pad gently, cross the apex without a
+     speed jump (both halves share slope 1.15 there) and glide
+     into touchdown instead of slamming to a stop */
+  var u2 = u * u, u3 = u2 * u;
+  return (u3 - 2 * u2 + u) * d0 + (-2 * u3 + 3 * u2) + (u3 - u2) * d1;
+}
+function buildArcTube(fromX, fromZ, dirX, dirZ, dist, height, rising) {
+  disposeArcTube();
+  var pts = [], cum = [0], prev = null;
+  for (var i = 0; i <= 40; i++) {
+    var s = i / 40;
+    var h = rising ? height * (2 * s - s * s) : height * (1 - s * s);
+    var pt = new THREE.Vector3(fromX + dirX * dist * s,
+      FLOOR_Y + Math.max(0.25, h), fromZ + dirZ * dist * s);
+    pts.push(pt);
+    if (prev) cum.push(cum[cum.length - 1] + pt.distanceTo(prev));
+    prev = pt;
+  }
+  var curve = new THREE.CatmullRomCurve3(pts);
+  var g = new THREE.Group();
+  function makeLine(radius, colorHex, opacity, order) {
+    var geo = new THREE.TubeGeometry(curve, ARC_TUBE_SEG, radius,
+      ARC_TUBE_RAD, false);
+    /* per-vertex colour carries the tail fade (additive black
+       is invisible), rewritten each frame as the head advances */
+    geo.setAttribute("color", new THREE.BufferAttribute(
+      new Float32Array(geo.attributes.position.count * 3), 3));
+    var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: 0xffffff, vertexColors: true, transparent: true,
+      opacity: opacity, depthWrite: false,
+      blending: THREE.AdditiveBlending }));
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    mesh.userData.baseColor = new THREE.Color(colorHex);
+    return mesh;
+  }
+  /* a hairline core inside a soft halo - together still only
+     ~0.26m across, a line rather than a bar */
+  var outer = makeLine(0.13, 0x53ffd8, 0.45, 7);
+  var core = makeLine(0.05, 0xffffff, 0.95, 8);
+  g.add(outer); g.add(core);
+  /* the head: one bright point with a small halo, nothing else */
+  var head = new THREE.Group();
+  var haloGeo = new THREE.SphereGeometry(0.3, 14, 10);
+  var halo = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({
+    color: 0x53ffd8, transparent: true, opacity: 0.28,
+    depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.renderOrder = 9; halo.frustumCulled = false;
+  var headGeo = new THREE.SphereGeometry(0.13, 14, 10);
+  var headCore = new THREE.Mesh(headGeo, new THREE.MeshBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.95,
+    depthWrite: false, blending: THREE.AdditiveBlending }));
+  headCore.renderOrder = 10; headCore.frustumCulled = false;
+  head.add(halo); head.add(headCore);
+  head.visible = false;
+  g.add(head);
+  g.userData.tubes = [outer, core];
+  g.userData.head = head;
+  g.userData.cum = cum;
+  g.userData.total = cum[cum.length - 1] || 1;
+  g.userData.mats = [
+    { m: outer.material, base: 0.45 },
+    { m: core.material, base: 0.95 },
+    { m: halo.material, base: 0.28 },
+    { m: headCore.material, base: 0.95 }
+  ];
+  g.userData.geos = [outer.geometry, core.geometry, haloGeo, headGeo];
+  scene.add(g);
+  arcTube = g;
+  revealArcTube(0);
+}
+function arcLengthAt(s) {
+  /* arc metres from the start of the half to progress s, so the
+     drawn line tip sits exactly under the head point (the tube
+     segments are spaced by arc length, not by s) */
+  var cum = arcTube.userData.cum;
+  var f = clamp(s, 0, 1) * (cum.length - 1);
+  var i = Math.min(cum.length - 2, Math.floor(f));
+  return cum[i] + (cum[i + 1] - cum[i]) * (f - i);
+}
+function revealArcTube(s) {
+  if (!arcTube) return;
+  var total = arcTube.userData.total;
+  var headArc = arcLengthAt(s);
+  arcTube.userData.tubes.forEach(function (mesh) {
+    var idxTotal = mesh.geometry.index.count;
+    mesh.geometry.setDrawRange(0,
+      Math.floor(idxTotal * clamp(headArc / total, 0, 1) / 3) * 3);
+    /* tail fade: full bright at the head, easing away over
+       ~13m behind it to a faint thread of the path flown */
+    var colAttr = mesh.geometry.attributes.color;
+    var col = colAttr.array, base = mesh.userData.baseColor;
+    var per = ARC_TUBE_RAD + 1;
+    for (var v = 0; v < colAttr.count; v++) {
+      var behind = headArc - total * Math.floor(v / per) / ARC_TUBE_SEG;
+      var a = behind <= 0 ? 1
+        : Math.max(0.07, Math.exp(-behind / 13));
+      if (behind > -0.01 && behind < 2.5)
+        a = Math.min(1.7, a + (1 - Math.max(0, behind) / 2.5) * 0.7);
+      col[v * 3] = base.r * a;
+      col[v * 3 + 1] = base.g * a;
+      col[v * 3 + 2] = base.b * a;
+    }
+    colAttr.needsUpdate = true;
+  });
+}
+function fadeArcTube(scale) {
+  if (!arcTube) return;
+  arcTube.userData.mats.forEach(function (e) {
+    e.m.opacity = e.base * clamp(scale, 0, 1);
+  });
+}
+function disposeArcTube() {
+  if (!arcTube) return;
+  scene.remove(arcTube);
+  arcTube.userData.geos.forEach(function (geo) { geo.dispose(); });
+  arcTube.userData.mats.forEach(function (e) { e.m.dispose(); });
+  arcTube = null;
+}
+function cancelArcFlight() {
+  /* restart / continue in the middle of a jump: drop the arc
+     line and the apex flash so nothing lingers over the pad */
+  disposeArcTube();
+  transition.flight = null;
+  var fade = $("fade");
+  fade.style.opacity = 0;
+  fade.style.background = "";
+  fade.style.transition = "";
+}
+function placeArcHero(x, h, z, dirX, dirZ) {
+  /* the hero IS the line while she flies the parabola: her body
+     is gone and the beam column is off - only the bright head
+     and its fading thread cross from island A to island B, and
+     she appears again on touchdown */
+  var cs = curChar().scale;
+  player.group.visible = false;
+  player.group.scale.set(cs, cs, cs);
+  player.group.position.set(x, FLOOR_Y + h, z);
+  player.group.rotation.set(0, Math.atan2(dirX, dirZ), 0);
+  setBeamVisual(0, 0);
+  if (arcTube) {
+    arcTube.userData.head.visible = true;
+    arcTube.userData.head.position.set(x, FLOOR_Y + h, z);
+  }
+  transition.flight = { x: x, y: FLOOR_Y + h, z: z,
+    dirX: dirX, dirZ: dirZ };
+  /* a rare spark drifting off the line, kept sparse so the
+     stroke itself stays clean */
+  if (RNG() < 0.4)
+    burst(x + rand(-0.25, 0.25), h + rand(-0.1, 0.35),
+      z + rand(-0.25, 0.25), RNG() < 0.5 ? 0x53ffd8 : 0xffd97a,
+      1, 0.3, 0.12);
+}
 function beginTeleport() {
   if (transition.active || state !== "playing") return;
   transition.active = true;
   transition.t = 0;
-  transition.phase = "out";
+  transition.phase = "crouch";
   transition.swapped = false;
   /* roll the destination now: a random island still missing its
      part (the lab once all nine are in), landing on one of its
      four fixed corners */
   transition.dest = nextTeleportVenue();
-  transition.entry = cornerEntry(transition.dest, (RNG() * 4) | 0);
+  transition.entry = cornerEntry(transition.dest, randomCornerIdx(transition.dest));
+  /* launch direction: straight out through the corner, over the
+     beach and the sea - the parabola leaves island A that way */
+  var dl = Math.hypot(P.x, P.z) || 1;
+  transition.fromX = P.x; transition.fromZ = P.z;
+  transition.dirX = P.x / dl; transition.dirZ = P.z / dl;
+  transition.flight = { x: P.x, y: FLOOR_Y, z: P.z,
+    dirX: transition.dirX, dirZ: transition.dirZ };
   state = "transition";
   resetControls();
+  setSearchUI(false); /* the rally countdown bar leaves with her */
   extractionGroup.userData.portalBeam.visible = false;
   beamGroup.position.set(P.x, FLOOR_Y, P.z);
-  beamGroup.rotation.y = P.angle;
+  beamGroup.rotation.set(0, P.angle, 0);
+  beamGroup.userData.ring.visible = true;
   setBeamVisual(1, 0);
+  buildArcTube(P.x, P.z, transition.dirX, transition.dirZ,
+    ARC_DIST, ARC_HEIGHT, true);
   var cs = curChar().scale;
   player.group.scale.set(cs, cs, cs);
   player.group.position.set(P.x, FLOOR_Y, P.z);
-  player.group.rotation.set(0, P.angle, 0);
+  /* turn to face the jump: out over the sea */
+  player.group.rotation.set(0,
+    Math.atan2(transition.dirX, transition.dirZ), 0);
   player.group.visible = true;
-  /* launch ring on the pad */
+  /* the apex flash is driven per-frame, not by the CSS fade */
+  var fade = $("fade");
+  fade.style.transition = "none";
+  fade.style.background = "#e8fbff";
+  fade.style.opacity = 0;
+  /* launch ring gathering on the pad */
   burst(P.x, 0.35, P.z, 0x53ffd8, 42, 4.2, 1.6);
   burst(P.x, 0.6, P.z, 0xffd97a, 26, 2.6, 3.2);
   SFX.teleport(); /* laser sweep */
 }
 function updateTransition(dt) {
   transition.t += dt;
-  var dur = BEAM_OUT_DUR;
-  var k = Math.min(1, transition.t / dur);
-  /* Jump teleport: a quick crouch on the pad, then the hero
-     leaps up inside the full-width beam - no rotation, body
-     shape unchanged - trailing a spiral of sparks, and fades
-     out at the top of the jump on the way to the next island. */
   var cs = curChar().scale;
-  var leap = k < 0.14
-    ? -0.16 * Math.sin(k / 0.14 * Math.PI)
-    : Math.pow((k - 0.14) / 0.86, 1.55) * 7.2;
-  player.group.visible = k < 0.96;
+  var fade = $("fade");
+  if (transition.phase === "crouch") {
+    /* crouch on the pad while the beam gathers and narrows
+       down toward the thin line she is about to become, sparks
+       spiralling in - then she springs */
+    var k = Math.min(1, transition.t / ARC_CROUCH_DUR);
+    var dip = -0.2 * Math.sin(k * Math.PI);
+    player.group.visible = true;
+    player.group.scale.set(cs, cs, cs);
+    player.group.position.set(transition.fromX, FLOOR_Y + dip,
+      transition.fromZ);
+    beamGroup.position.set(transition.fromX, FLOOR_Y, transition.fromZ);
+    setBeamVisual(1 - 0.68 * k, k);
+    var sa = transition.t * 14;
+    burst(transition.fromX + Math.cos(sa) * 1.6, 0.4 + k * 1.6,
+      transition.fromZ + Math.sin(sa) * 1.6, 0x53ffd8, 2, 0.3, 1.4);
+    burst(transition.fromX - Math.cos(sa) * 1.6, 0.4 + k * 1.6,
+      transition.fromZ - Math.sin(sa) * 1.6, 0xffd97a, 2, 0.3, 1.4);
+    if (transition.t >= ARC_CROUCH_DUR) {
+      transition.phase = "out";
+      transition.t = 0;
+      burst(transition.fromX, 0.35, transition.fromZ, 0x53ffd8, 46, 4.6, 1.8);
+      burst(transition.fromX, 0.6, transition.fromZ, 0xffffff, 30, 2.8, 3.6);
+      tone(320, 1.25, "sine", 0.15, 1900); /* rising whoosh */
+    }
+    return;
+  }
+  if (transition.phase === "out") {
+    /* rising half of the parabola: pad -> apex over the sea,
+       eased out of the crouch so the line gathers speed */
+    var u = Math.min(1, transition.t / ARC_OUT_DUR);
+    var s = arcEase(u, 0.35, 1.15);
+    var x = transition.fromX + transition.dirX * ARC_DIST * s;
+    var z = transition.fromZ + transition.dirZ * ARC_DIST * s;
+    var h = ARC_HEIGHT * (2 * s - s * s);
+    placeArcHero(x, h, z, transition.dirX, transition.dirZ);
+    revealArcTube(s);
+    /* white flash swallows the apex as the island swaps */
+    fade.style.opacity = u > 0.88 ? (u - 0.88) / 0.12 * 0.92 : 0;
+    if (u >= 1 && !transition.swapped) {
+      transition.swapped = true;
+      level = Math.min(level + 1, FINAL_LEVEL);
+      var dest = transition.dest || venueForLevel(level);
+      var entry = transition.entry || teleportEntry(dest);
+      /* build island B under the apex; still mid-flight, so the
+         state stays "transition" until touchdown */
+      enterLevel("next", level, dest, entry);
+      state = "transition";
+      transition.phase = "in";
+      transition.t = 0;
+      transition.landX = P.x; transition.landZ = P.z;
+      var dl = Math.hypot(P.x, P.z) || 1;
+      var ox = P.x / dl, oz = P.z / dl; /* outward through the corner */
+      if (dest === "lab") {
+        /* sealed lab: the arc finishes indoors, dropping from
+           above the hall onto the interior corner */
+        transition.inDist = 24;
+        transition.inHeight = 12;
+        transition.inFromX = P.x - ox * transition.inDist;
+        transition.inFromZ = P.z - oz * transition.inDist;
+        transition.dirInX = ox; transition.dirInZ = oz;
+      } else {
+        /* descending half: from the apex over B's sea, down onto
+           the corner pad - the same parabola, mirrored */
+        transition.inDist = ARC_DIST;
+        transition.inHeight = ARC_HEIGHT;
+        transition.inFromX = P.x + ox * ARC_DIST;
+        transition.inFromZ = P.z + oz * ARC_DIST;
+        transition.dirInX = -ox; transition.dirInZ = -oz;
+      }
+      buildArcTube(transition.inFromX, transition.inFromZ,
+        transition.dirInX, transition.dirInZ,
+        transition.inDist, transition.inHeight, false);
+      placeArcHero(transition.inFromX, transition.inHeight,
+        transition.inFromZ, transition.dirInX, transition.dirInZ);
+      tone(1900, 1.25, "sine", 0.12, 260); /* falling whoosh */
+    }
+    return;
+  }
+  if (transition.phase === "in") {
+    /* descending half of the parabola: apex -> landing corner,
+       same apex speed as the climb, gliding into touchdown */
+    var u2 = Math.min(1, transition.t / ARC_IN_DUR);
+    var s2 = arcEase(u2, 1.15, 0.4);
+    var x2 = transition.inFromX + transition.dirInX * transition.inDist * s2;
+    var z2 = transition.inFromZ + transition.dirInZ * transition.inDist * s2;
+    var h2 = transition.inHeight * (1 - s2 * s2);
+    placeArcHero(x2, h2, z2, transition.dirInX, transition.dirInZ);
+    revealArcTube(s2);
+    fade.style.opacity = Math.max(0, 0.92 * (1 - transition.t / 0.32));
+    if (u2 >= 1) {
+      /* touchdown: the line lands on the corner, the beam blooms
+         back up around her, and the hero appears on the pad */
+      transition.phase = "land";
+      transition.t = 0;
+      transition.landFromAngle =
+        Math.atan2(transition.dirInX, transition.dirInZ);
+      transition.flight = { x: transition.landX, y: FLOOR_Y,
+        z: transition.landZ, dirX: transition.dirInX,
+        dirZ: transition.dirInZ };
+      player.group.visible = true; /* she appears on landing */
+      player.group.position.set(transition.landX, FLOOR_Y,
+        transition.landZ);
+      beamGroup.position.set(transition.landX, FLOOR_Y,
+        transition.landZ);
+      beamGroup.rotation.set(0, P.angle, 0);
+      beamGroup.userData.ring.visible = true;
+      setBeamVisual(0.32, 1); /* blooms outward in the land phase */
+      fade.style.opacity = 0;
+      burst(transition.landX, 0.35, transition.landZ, 0x53ffd8, 46, 4.8, 1.6);
+      burst(transition.landX, 0.5, transition.landZ, 0xffd97a, 34, 3.4, 3.8);
+      shake = Math.max(shake, 0.32);
+      SFX.pickup();
+    }
+    return;
+  }
+  /* land: absorb the touchdown, turn to face the island, beam
+     ring expands and dissolves, arc trail fades behind her */
+  var k3 = Math.min(1, transition.t / ARC_LAND_DUR);
+  var dip3 = -0.15 * Math.sin(k3 * Math.PI);
+  var da = P.angle - transition.landFromAngle;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da < -Math.PI) da += Math.PI * 2;
+  player.group.visible = true;
   player.group.scale.set(cs, cs, cs);
-  player.group.position.set(P.x, FLOOR_Y + leap, P.z);
-  player.group.rotation.y = P.angle; /* no rotation in the beam */
-  beamGroup.position.set(P.x, FLOOR_Y, P.z);
-  var beamOp = k < 0.15 ? k / 0.15
-    : k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
-  setBeamVisual(1, beamOp);
-  if (RNG() < 0.85) {
-    burst(P.x + rand(-1.2, 1.2), rand(0.3, 3.2), P.z + rand(-1.2, 1.2),
-      0x9fe8ff, 3, 0.7, 3.0);
-  }
-  /* spiral spark trail winding up around the jumping hero */
-  for (var si = 0; si < 2; si++) {
-    var sa = transition.t * 9 + si * Math.PI;
-    burst(P.x + Math.cos(sa) * 1.5,
-      Math.max(0.3, leap + rand(-0.4, 1.6)),
-      P.z + Math.sin(sa) * 1.5,
-      si ? 0xffd97a : 0x53ffd8, 2, 0.35, 1.1);
-  }
-  $("fade").style.opacity = k > 0.88 ? (k - 0.88) / 0.12 * 0.92 : 0;
-  if (transition.t >= dur && !transition.swapped) {
-    transition.swapped = true;
-    level = Math.min(level + 1, FINAL_LEVEL);
+  player.group.position.set(transition.landX, FLOOR_Y + dip3,
+    transition.landZ);
+  player.group.rotation.set(0,
+    transition.landFromAngle + da * easeInOut(k3), 0);
+  beamGroup.position.set(transition.landX, FLOOR_Y, transition.landZ);
+  setBeamVisual(0.32 + k3 * 1.55, 1 - k3);
+  fadeArcTube(1 - k3);
+  if (k3 >= 1) {
     transition.active = false;
-    /* No level introduction: jump straight down onto a corner
-       of the randomly rolled island. */
-    var dest = transition.dest || venueForLevel(level);
-    var entry = transition.entry || teleportEntry(dest);
+    transition.phase = "done";
     transition.dest = null; transition.entry = null;
-    enterLevel("next", level, dest, entry);
+    transition.flight = null;
+    disposeArcTube();
+    setBeamVisual(0, 0);
+    beamGroup.rotation.set(0, P.angle, 0);
+    beamGroup.userData.ring.visible = true;
+    player.group.position.set(P.x, FLOOR_Y, P.z);
+    player.group.rotation.set(0, P.angle, 0);
+    P.hurtCd = Math.min(P.hurtCd, 0.45); /* no blink after appearing */
+    fade.style.opacity = 0;
+    fade.style.background = "";
+    fade.style.transition = "";
+    state = "playing";
   }
 }
-
 /* ================= Spawning (residents + edge walk-ins) ================= */
 function createZombie(x, z, brute, opts) {
   opts = opts || {};
@@ -15185,9 +16217,11 @@ function spawnPickup(kind, x, z) {
     }
     if (!spot) return;
     x = spot.x; z = spot.z;
-  } else if (bushAt(x, z) || !isClearSpot(x, z, 1.2, true)) {
+  } else if (kind !== "coin" && (bushAt(x, z) || !isClearSpot(x, z, 1.2, true))) {
     /* e.g. a brute died in the grass: drop beside the patch, not on it.
-       A drop inside a building stays inside that building. */
+       A drop inside a building stays inside that building. A coin
+       always drops exactly where the zombie fell, so the 15% roll
+       is never quietly eaten by placement. */
     var found = null;
     for (var r = 2; r <= 7 && !found; r += 1.2) {
       for (var a = 0; a < 8 && !found; a++) {
@@ -15204,9 +16238,11 @@ function spawnPickup(kind, x, z) {
   })) {
     kind = "medkit"; /* a brute drop too close to another serum */
   }
-  var g = kind === "serum" ? makeSerum() : makeMedkit();
+  var g = kind === "serum" ? makeSerum()
+    : kind === "coin" ? makeCoin() : makeMedkit();
   g.position.set(x, FLOOR_Y, z);
-  pickups.push({ group: g, kind: kind, x: x, z: z, phase: rand(0, 6.28), life: kind === "serum" ? 75 : 45 });
+  pickups.push({ group: g, kind: kind, x: x, z: z, phase: rand(0, 6.28),
+    life: kind === "serum" ? 75 : kind === "coin" ? 30 : 45 });
 }
 
 
@@ -15494,7 +16530,9 @@ function backToTitle() {
   resetControls();
   pendingElevatorRide = null;
   elevatorPanelOpen = false;
+  shopOpen = false;
   mapOpen = false;
+  $("shop-screen").classList.add("hidden");
   $("elevator-screen").classList.add("hidden");
   $("map-screen").classList.add("hidden");
   charPicked = false;
@@ -15527,12 +16565,14 @@ function startGame() {
   citizens = [];
   $("ending-screen").classList.add("hidden");
   refreshWeaponMesh();
-  elapsed = 0; score = 0; kills = 0; serums = 0; searches = 0; level = 1;
+  elapsed = 0; score = 0; kills = 0; serums = 0; searches = 0; coins = 0; level = 1;
+  cannonAmmo = 0; shopOpen = false; passCount = 0; traps = [];
+  $("shop-screen").classList.add("hidden");
   combo = 0; comboTimer = 0; continues = 0; hiddenToastShown = false; carHintShown = false;
   spawnTimer = 8; serumTimer = serumInterval(); crateTimer = supplyInterval(); medTimer = 52; groanTimer = 1.5;
   shake = 0; gateFlash = 0; searchProgress = 0; searchTarget = null;
   transition.active = false;
-  $("fade").style.opacity = 0;
+  cancelArcFlight();
   $("title-screen").classList.add("hidden");
   $("end-screen").classList.add("hidden");
   $("pause-screen").classList.add("hidden");
@@ -15547,6 +16587,27 @@ function startGame() {
   enterLevel("start", 1);
 }
 function gameOver() {
+  if (passCount > 0 && state === "playing") {
+    /* 通行證: consumed to revive on the spot instead of dying -
+       full HP, brief invulnerability, nearby zombies knocked back */
+    passCount -= 1;
+    P.hp = 100;
+    P.dead = false;
+    P.hurtCd = 2.5;
+    P.stamina = 100; P.exhausted = false;
+    combo = 0; comboTimer = 0;
+    zombies.forEach(function (z) {
+      if (z.dying > 0 || z.super) return;
+      var dx = z.x - P.x, dz = z.z - P.z, d = Math.hypot(dx, dz);
+      if (d < 9) { z.vx += dx / (d || 1) * 13; z.vz += dz / (d || 1) * 13; }
+    });
+    banner("通行證復活");
+    toast("通行證已使用・HP 全滿", 2400);
+    burst(P.x, 1.4, P.z, 0xffd21e, 60, 3.6, 5);
+    SFX.mission();
+    updateHUD();
+    return;
+  }
   resetControls();
   state = "over";
   document.body.classList.remove("playing");
@@ -15581,7 +16642,7 @@ function continueGame() {
   spawnTimer = 8; serumTimer = serumInterval(); crateTimer = supplyInterval(); medTimer = Math.max(medTimer, 36);
   shake = 0; gateFlash = 0; searchProgress = 0; searchTarget = null;
   transition.active = false;
-  $("fade").style.opacity = 0;
+  cancelArcFlight();
   $("title-screen").classList.add("hidden");
   $("end-screen").classList.add("hidden");
   $("pause-screen").classList.add("hidden");
@@ -15623,6 +16684,7 @@ function renderWorldMap() {
   $("map-title").textContent = "第" + level + "關・" + shortRegionName();
 }
 function openWorldMap() {
+  if (shopOpen) return;
   if (state !== "playing" && state !== "paused") return;
   ensureAudio();
   resetControls();
@@ -15636,7 +16698,7 @@ function openWorldMap() {
 function closeWorldMap() {
   mapOpen = false;
   $("map-screen").classList.add("hidden");
-  if (state === "paused" && !elevatorPanelOpen) {
+  if (state === "paused" && !elevatorPanelOpen && !shopOpen) {
     state = "playing";
     Music.setDuck(false);
   }
@@ -15723,8 +16785,193 @@ function rideElevator(dest) {
   } else goRide();
 }
 
+/* ----- coin shop panel: prices 15-300 coins. 15 = 30 bullets,
+   300 = one 鎧機炮彈藥, without which the finale cannon cannot
+   fire at the super zombie. ----- */
+function shopItems() {
+  var hasShotgun = curChar().weapons.indexOf("shotgun") >= 0;
+  var heavyAmmo = hasShotgun
+    ? { key: "shells", name: "霰彈 ×12", desc: "散彈槍彈藥", price: 45 }
+    : { key: "arrows", name: "箭矢 ×16", desc: "弓箭彈藥", price: 45 };
+  var heavyWeapon = hasShotgun
+    ? { key: "weapon-shotgun", name: "散彈槍", desc: "武器・附霰彈 ×10",
+        price: 220, disabled: W.owned.shotgun, disabledText: "已擁有" }
+    : { key: "weapon-bow", name: "弓箭", desc: "武器・附箭矢 ×14",
+        price: 180, disabled: W.owned.bow, disabledText: "已擁有" };
+  var trapFull = traps.length >= 6;
+  var items = [
+    { key: "bullets", name: "子彈 ×30", desc: "手槍子彈", price: 15 },
+    { key: "medkit", name: "急救包", desc: "HP +50", price: 30,
+      disabled: P.hp >= 100, disabledText: "HP 已滿" },
+    { key: "bullets90", name: "子彈 ×90", desc: "手槍子彈・大包裝", price: 40 },
+    heavyAmmo,
+    { key: "weapon-knife", name: "刀", desc: "武器・近戰", price: 60,
+      disabled: W.owned.knife, disabledText: "已擁有" },
+    { key: "drink", name: "體力飲料", desc: "體力全滿", price: 60,
+      disabled: P.stamina >= 100 && !P.exhausted, disabledText: "體力已滿" },
+    { key: "trap-clamp", name: "捕獸夾陷阱", desc: "放腳下・殭屍踩到定身＋傷害",
+      price: 80, disabled: trapFull, disabledText: "陷阱已滿" },
+    { key: "weapon-pistol", name: "手槍", desc: "武器・附子彈 ×18",
+      price: 120, disabled: W.owned.pistol, disabledText: "已擁有" },
+    { key: "fullheal", name: "大急救包", desc: "HP 全滿", price: 120,
+      disabled: P.hp >= 100, disabledText: "HP 已滿" },
+    { key: "trap-mine", name: "地雷陷阱", desc: "放腳下・殭屍踩到範圍爆炸",
+      price: 150, disabled: trapFull, disabledText: "陷阱已滿" },
+    heavyWeapon,
+    { key: "pass", name: "通行證",
+      desc: "死亡時自動復活一次・持有 " + passCount + " 張",
+      price: 200, disabled: passCount >= 1, disabledText: "已持有" },
+    { key: "cannon", name: "鎧機炮彈藥 ×1",
+      desc: "最後一關砲擊超級殭屍必備・持有 " + cannonAmmo + " 枚",
+      price: 300, cannon: true,
+      disabled: cannonAmmo >= 1, disabledText: "已持有" }
+  ];
+  items.sort(function (a, b) { return a.price - b.price; });
+  return items;
+}
+/* Bought traps are placed at the hero's feet right away (matte,
+   only supplies glow) and trigger once on the first zombie that
+   steps on them - never on the hero, never on the super zombie. */
+function placeTrap(kind) {
+  var g = new THREE.Group();
+  g.position.set(P.x, FLOOR_Y + 0.06, P.z);
+  if (kind === "clamp") {
+    var ring = new THREE.Mesh(own(new THREE.TorusGeometry(0.62, 0.09, 8, 22)),
+      mat(0x5c5244, 0.5, 0.6));
+    ring.rotation.x = Math.PI / 2;
+    g.add(ring);
+    for (var i = 0; i < 8; i++) {
+      var a = i / 8 * Math.PI * 2;
+      var tooth = part(g, GEO.cone, mat(0x8a939c, 0.4, 0.7),
+        Math.cos(a) * 0.62, 0.16, Math.sin(a) * 0.62, 0.16, 0.34, 0.16);
+      tooth.rotation.z = -Math.cos(a) * 0.5;
+      tooth.rotation.x = Math.sin(a) * 0.5;
+    }
+    part(g, GEO.cyl, mat(0x39424e, 0.6, 0.5), 0, 0.05, 0, 0.7, 0.1, 0.7);
+  } else {
+    part(g, GEO.cyl, mat(0x2c3644, 0.55, 0.5), 0, 0.1, 0, 1.15, 0.2, 1.15, true);
+    part(g, GEO.cyl, mat(0xc22e1e, 0.6), 0, 0.22, 0, 0.34, 0.08, 0.34);
+    for (var j = 0; j < 5; j++) {
+      var a2 = j / 5 * Math.PI * 2;
+      part(g, GEO.cyl, mat(0x8a939c, 0.4, 0.7),
+        Math.cos(a2) * 0.42, 0.26, Math.sin(a2) * 0.42, 0.09, 0.22, 0.09);
+    }
+  }
+  worldGroup.add(g);
+  traps.push({ kind: kind, x: P.x, z: P.z, group: g, phase: rand(0, 6.28) });
+}
+function updateTraps(dt) {
+  for (var i = traps.length - 1; i >= 0; i--) {
+    var tr = traps[i];
+    var victim = null;
+    for (var j = 0; j < zombies.length; j++) {
+      var z = zombies[j];
+      if (z.dying > 0 || z.super) continue;
+      if (Math.hypot(z.x - tr.x, z.z - tr.z) < 1.55) { victim = z; break; }
+    }
+    if (!victim) continue;
+    worldGroup.remove(tr.group);
+    traps.splice(i, 1);
+    if (tr.kind === "clamp") {
+      victim.rootT = 3;
+      SFX.hit();
+      burst(tr.x, 0.5, tr.z, 0x8a939c, 18, 2.2, 2.6);
+      damageZombie(victim, 3, 0, 0, 0);
+      toast("捕獸夾夾住殭屍", 1400);
+    } else {
+      SFX.boom();
+      shake = Math.max(shake, reducedMotion ? 0.1 : 0.4);
+      burst(tr.x, 0.8, tr.z, 0xffb03a, 52, 4.4, 5);
+      burst(tr.x, 0.4, tr.z, 0x5c5244, 30, 3.4, 3.6);
+      makeNoise(tr.x, tr.z, 26, 5);
+      zombies.slice().forEach(function (zz) {
+        if (zz.dying > 0 || zz.super) return;
+        var dx = zz.x - tr.x, dz = zz.z - tr.z;
+        var d = Math.hypot(dx, dz);
+        if (d < 6.5 && losClear(tr.x, tr.z, zz.x, zz.z))
+          damageZombie(zz, d < 3 ? 6 : 3, dx / (d || 1), dz / (d || 1), 11);
+      });
+      toast("地雷爆炸", 1400);
+    }
+  }
+}
+function renderShop(msg) {
+  $("shop-coins").textContent = "🟡 " + coins.toLocaleString("en-US");
+  $("shop-msg").textContent = msg || "";
+  var grid = $("shopgrid");
+  grid.innerHTML = "";
+  shopItems().forEach(function (item) {
+    var btn = document.createElement("button");
+    btn.className = "shopbtn" + (item.cannon ? " cannon" : "");
+    var afford = coins >= item.price;
+    btn.disabled = !!item.disabled || !afford;
+    btn.innerHTML = "<div class=\"sname\">" + item.name + "</div>" +
+      "<div class=\"sdesc\">" + item.desc + "</div>" +
+      "<div class=\"sprice\">🟡 " + item.price +
+      (item.disabled ? "・" + item.disabledText
+        : afford ? "" : "・金幣不足") + "</div>";
+    btn.addEventListener("click", function () { buyShopItem(item.key); });
+    grid.appendChild(btn);
+  });
+}
+function buyShopItem(key) {
+  if (!shopOpen) return false;
+  var item = null;
+  shopItems().forEach(function (it) { if (it.key === key) item = it; });
+  if (!item || item.disabled) return false;
+  if (coins < item.price) { renderShop("金幣不足"); SFX.creak(); return false; }
+  coins -= item.price;
+  var got = item.name;
+  if (key === "bullets") W.ammo.bullets += 30;
+  else if (key === "bullets90") W.ammo.bullets += 90;
+  else if (key === "shells") W.ammo.shells += 12;
+  else if (key === "arrows") W.ammo.arrows += 16;
+  else if (key === "medkit") P.hp = Math.min(100, P.hp + 50);
+  else if (key === "fullheal") P.hp = 100;
+  else if (key === "drink") { P.stamina = 100; P.exhausted = false; }
+  else if (key === "cannon") cannonAmmo += 1;
+  else if (key === "pass") passCount += 1;
+  else if (key === "trap-clamp") placeTrap("clamp");
+  else if (key === "trap-mine") placeTrap("mine");
+  else if (key.indexOf("weapon-") === 0) {
+    var wpn = weaponByKey(key.slice(7));
+    grantWeapon(wpn.key);
+    var nAmmo = starterAmmo(wpn);
+    got = wpn.name + (nAmmo ? "・" + wpn.ammoName + "+" + nAmmo : "");
+    SFX.weapon();
+  }
+  ensureAudio();
+  SFX.coin();
+  if (key === "medkit" || key === "fullheal") SFX.heal();
+  else SFX.loot();
+  burst(P.x, 1.4, P.z, 0xffd21e, 26, 2.6, 3.8);
+  refreshWeaponMesh();
+  updateHUD();
+  renderShop("買到了：" + got);
+  return true;
+}
+function openShopPanel() {
+  if (state !== "playing" || !shopStall) return;
+  ensureAudio();
+  resetControls();
+  shopOpen = true;
+  state = "paused";
+  Music.setDuck(true);
+  renderShop(cannonAmmo >= 1 ? "" : "鎧機炮彈藥 300🟡・最後一關必備");
+  $("shop-screen").classList.remove("hidden");
+  SFX.creak();
+}
+function closeShopPanel() {
+  shopOpen = false;
+  $("shop-screen").classList.add("hidden");
+  if (state === "paused" && !mapOpen && !elevatorPanelOpen) {
+    state = "playing";
+    Music.setDuck(false);
+  }
+}
+
 function togglePause(force) {
-  if (elevatorPanelOpen || mapOpen) return;
+  if (elevatorPanelOpen || mapOpen || shopOpen) return;
   if (force === true || state === "playing") {
     if (state !== "playing") return;
     resetControls();
@@ -15781,8 +17028,31 @@ function giveWeaponLoot(unlock) {
   SFX.weapon();
   burst(P.x, 1.5, P.z, 0xffb03a, 26, 3, 4);
 }
+/* 🟡 coins: every gain is a random 1-100 coins. Credit them,
+   pop the coin count in the HUD with a transient "+N", gold
+   burst + coin chime. No toast - a crate's weapon toast must
+   not be overwritten. */
+function rollCoinGain() { return 1 + Math.floor(RNG() * 100); }
+var coinGainTimer = null;
+function gainCoins(n, x, z, delayMs) {
+  coins += n;
+  burst(x == null ? P.x : x, 1.1, z == null ? P.z : z,
+    0xffd21e, 20, 2.4, 3.6);
+  if (delayMs) setTimeout(function () { SFX.coin(); }, delayMs);
+  else SFX.coin();
+  var cl = $("coinline");
+  cl.classList.remove("pop"); void cl.offsetWidth; cl.classList.add("pop");
+  var cg = $("coin-gain");
+  cg.textContent = "+" + n;
+  if (coinGainTimer) clearTimeout(coinGainTimer);
+  coinGainTimer = setTimeout(function () { cg.textContent = ""; }, 1700);
+  updateHUD();
+}
 function giveLoot(hospitalSupply, lockedBonus) {
   searches++;
+  /* every supply crate ALSO has a 50% chance of a gold coin,
+     on top of its normal supplies - never instead of them */
+  var crateCoin = RNG() < 0.5;
   if (hospitalSupply) {
     /* hospital crates follow the same rule: ammunition is the
        main supply, with only a small heal on top */
@@ -15794,6 +17064,7 @@ function giveLoot(hospitalSupply, lockedBonus) {
     toast(gun.ammoName + "+" + (gun.key === "shotgun" ? 8 : 12) + "・HP+20", 1800);
     SFX.heal();
     burst(P.x, 1.3, P.z, 0xff8a7a, 24, 2.6, 3.8);
+    if (crateCoin) gainCoins(rollCoinGain(), P.x, P.z, 320);
     updateHUD();
     return;
   }
@@ -15819,86 +17090,141 @@ function giveLoot(hospitalSupply, lockedBonus) {
       burst(P.x, 1.3, P.z, 0x6fd3e7, 24, 2.8, 4);
     } else giveWeaponLoot(null); /* already rested: ammunition */
   }
+  if (crateCoin) gainCoins(rollCoinGain(), P.x, P.z, 320);
   updateHUD();
 }
 
 /* ================= Collision / sight / noise ================= */
-function pushOutOfObstacles(obj, radius, isPlayer, isZombie) {
+function pushOutOfObstacles(obj, radius, isPlayer, isZombie, prevX, prevZ) {
   var i, o, dx, dz, rr, d2, d;
   var airborne = isPlayer && P && P.jumpH > 0.5;
+  var targetX = obj.x, targetZ = obj.z;
   collQuery(obj.x, obj.z);
   var nearObs = collObsOut, nearWalls = collWallOut;
-  for (i = 0; !airborne && i < nearObs.length; i++) {
-    o = nearObs[i];
-    dx = obj.x - o.x; dz = obj.z - o.z;
-    rr = o.r + radius;
-    if (dx > rr || dx < -rr || dz > rr || dz < -rr) continue;
-    if (o.rect) {
-      /* oriented box (vehicle / crates / bench): exact footprint */
-      var lx = dx * o.rect.cos - dz * o.rect.sin;
-      var lz = dx * o.rect.sin + dz * o.rect.cos;
-      var qx = clamp(lx, -o.rect.hw, o.rect.hw);
-      var qz = clamp(lz, -o.rect.hd, o.rect.hd);
-      var ex = lx - qx, ez = lz - qz;
-      var ed2 = ex * ex + ez * ez;
-      if (ed2 > radius * radius) continue;
-      var px, pz;
-      if (ed2 > 0.0001) {
-        d = Math.sqrt(ed2);
-        px = qx + (ex / d) * radius;
-        pz = qz + (ez / d) * radius;
-      } else {
-        var dl = lx + o.rect.hw + radius, dr = o.rect.hw - lx + radius;
-        var dtp = lz + o.rect.hd + radius, db = o.rect.hd - lz + radius;
-        var mm = Math.min(dl, dr, dtp, db);
-        px = lx; pz = lz;
-        if (mm === dl) px = -o.rect.hw - radius;
-        else if (mm === dr) px = o.rect.hw + radius;
-        else if (mm === dtp) pz = -o.rect.hd - radius;
-        else pz = o.rect.hd + radius;
-      }
-      obj.x = o.x + px * o.rect.cos + pz * o.rect.sin;
-      obj.z = o.z - px * o.rect.sin + pz * o.rect.cos;
-      continue;
-    }
-    d2 = dx * dx + dz * dz;
-    if (d2 < rr * rr && d2 > 0.0001) {
-      d = Math.sqrt(d2);
-      obj.x = o.x + (dx / d) * rr;
-      obj.z = o.z + (dz / d) * rr;
-    }
+  function jumpable(w) {
+    return airborne && w.los === false && !w.noJump && w.w <= 7 && w.d <= 7;
   }
-  for (i = 0; i < nearWalls.length; i++) {
-    var w = nearWalls[i];
-    if (isPlayer && !w.blockPlayer) continue;
-    /* Jump over SMALL furniture only (a counter, a desk). A wall,
-       a fence, a hedge run or a boundary is never jumped: any
-       long run blocks the hero even mid-jump, so she can never
-       vault the hospital fence or a building wall. */
-    if (airborne && w.los === false && !w.noJump &&
-        w.w <= 7 && w.d <= 7) continue;
-    if (isZombie && !w.blockZombie) continue;
-    if (obj.x < w.minX - radius || obj.x > w.maxX + radius ||
-        obj.z < w.minZ - radius || obj.z > w.maxZ + radius) continue;
-    var cx = clamp(obj.x, w.minX, w.maxX);
-    var cz = clamp(obj.z, w.minZ, w.maxZ);
-    dx = obj.x - cx; dz = obj.z - cz;
-    d2 = dx * dx + dz * dz;
-    if (d2 > radius * radius) continue;
-    if (d2 > 0.0001) {
-      d = Math.sqrt(d2);
-      obj.x = cx + (dx / d) * radius;
-      obj.z = cz + (dz / d) * radius;
-    } else {
-      /* centre inside the box: push out along the shallowest side */
-      var left = obj.x - w.minX + radius, right = w.maxX - obj.x + radius;
-      var top = obj.z - w.minZ + radius, bottom = w.maxZ - obj.z + radius;
-      var m = Math.min(left, right, top, bottom);
-      if (m === left) obj.x = w.minX - radius;
-      else if (m === right) obj.x = w.maxX + radius;
-      else if (m === top) obj.z = w.minZ - radius;
-      else obj.z = w.maxZ + radius;
+  /* is a body centre at (x,z) still sunk into a cabinet / wall /
+     obstacle by more than a hair? Same skip rules as the resolver:
+     airborne clears round/rect obstacles and jumpable pieces only -
+     cabinets (noJump solids) always count. */
+  function penetrating(x, z) {
+    var j, oo, ww, qx, qz;
+    if (!airborne) for (j = 0; j < nearObs.length; j++) {
+      oo = nearObs[j];
+      dx = x - oo.x; dz = z - oo.z;
+      if (oo.rect) {
+        var lx = dx * oo.rect.cos - dz * oo.rect.sin;
+        var lz = dx * oo.rect.sin + dz * oo.rect.cos;
+        qx = clamp(lx, -oo.rect.hw, oo.rect.hw);
+        qz = clamp(lz, -oo.rect.hd, oo.rect.hd);
+        if (Math.hypot(lx - qx, lz - qz) < radius - 0.02) return true;
+      } else if (Math.hypot(dx, dz) < oo.r + radius - 0.02) return true;
     }
+    for (j = 0; j < nearWalls.length; j++) {
+      ww = nearWalls[j];
+      if (isPlayer && !ww.blockPlayer) continue;
+      if (jumpable(ww)) continue;
+      if (isZombie && !ww.blockZombie) continue;
+      qx = clamp(x, ww.minX, ww.maxX);
+      qz = clamp(z, ww.minZ, ww.maxZ);
+      if (Math.hypot(x - qx, z - qz) < radius - 0.02) return true;
+    }
+    return false;
+  }
+  /* Resolve in passes: one sweep can push a sprinting / jumping /
+     dodging hero out of one cabinet straight into the next (or into
+     the wall behind it), so keep sweeping until a whole pass moves
+     nothing. Only then is she guaranteed outside every cabinet. */
+  var settled = false;
+  for (var pass = 0; pass < 6 && !settled; pass++) {
+    var beforeX = obj.x, beforeZ = obj.z;
+    for (i = 0; !airborne && i < nearObs.length; i++) {
+      o = nearObs[i];
+      dx = obj.x - o.x; dz = obj.z - o.z;
+      rr = o.r + radius;
+      if (dx > rr || dx < -rr || dz > rr || dz < -rr) continue;
+      if (o.rect) {
+        /* oriented box (vehicle / crates / bench): exact footprint */
+        var lx2 = dx * o.rect.cos - dz * o.rect.sin;
+        var lz2 = dx * o.rect.sin + dz * o.rect.cos;
+        var qx2 = clamp(lx2, -o.rect.hw, o.rect.hw);
+        var qz2 = clamp(lz2, -o.rect.hd, o.rect.hd);
+        var ex = lx2 - qx2, ez = lz2 - qz2;
+        var ed2 = ex * ex + ez * ez;
+        if (ed2 > radius * radius) continue;
+        var px, pz;
+        if (ed2 > 0.0001) {
+          d = Math.sqrt(ed2);
+          px = qx2 + (ex / d) * radius;
+          pz = qz2 + (ez / d) * radius;
+        } else {
+          var dl = lx2 + o.rect.hw + radius, dr = o.rect.hw - lx2 + radius;
+          var dtp = lz2 + o.rect.hd + radius, db = o.rect.hd - lz2 + radius;
+          var mm = Math.min(dl, dr, dtp, db);
+          px = lx2; pz = lz2;
+          if (mm === dl) px = -o.rect.hw - radius;
+          else if (mm === dr) px = o.rect.hw + radius;
+          else if (mm === dtp) pz = -o.rect.hd - radius;
+          else pz = o.rect.hd + radius;
+        }
+        obj.x = o.x + px * o.rect.cos + pz * o.rect.sin;
+        obj.z = o.z - px * o.rect.sin + pz * o.rect.cos;
+        continue;
+      }
+      d2 = dx * dx + dz * dz;
+      if (d2 < rr * rr && d2 > 0.0001) {
+        d = Math.sqrt(d2);
+        obj.x = o.x + (dx / d) * rr;
+        obj.z = o.z + (dz / d) * rr;
+      }
+    }
+    for (i = 0; i < nearWalls.length; i++) {
+      var w = nearWalls[i];
+      if (isPlayer && !w.blockPlayer) continue;
+      /* Cabinets and every other solid block mid-jump (noJump), and
+         a wall, fence, hedge run or boundary is never jumped either:
+         only a hypothetical allowJump piece could be vaulted, so a
+         jump can never carry the hero into or onto a cabinet. */
+      if (jumpable(w)) continue;
+      if (isZombie && !w.blockZombie) continue;
+      if (obj.x < w.minX - radius || obj.x > w.maxX + radius ||
+          obj.z < w.minZ - radius || obj.z > w.maxZ + radius) continue;
+      var cx = clamp(obj.x, w.minX, w.maxX);
+      var cz = clamp(obj.z, w.minZ, w.maxZ);
+      dx = obj.x - cx; dz = obj.z - cz;
+      d2 = dx * dx + dz * dz;
+      if (d2 > radius * radius) continue;
+      if (d2 > 0.0001) {
+        d = Math.sqrt(d2);
+        obj.x = cx + (dx / d) * radius;
+        obj.z = cz + (dz / d) * radius;
+      } else {
+        /* centre inside the box: push out along the shallowest side */
+        var left = obj.x - w.minX + radius, right = w.maxX - obj.x + radius;
+        var top = obj.z - w.minZ + radius, bottom = w.maxZ - obj.z + radius;
+        var m = Math.min(left, right, top, bottom);
+        if (m === left) obj.x = w.minX - radius;
+        else if (m === right) obj.x = w.maxX + radius;
+        else if (m === top) obj.z = w.minZ - radius;
+        else obj.z = w.maxZ + radius;
+      }
+    }
+    if (Math.abs(obj.x - beforeX) < 0.0001 &&
+        Math.abs(obj.z - beforeZ) < 0.0001) settled = true;
+  }
+  /* Dead squeeze: a gap narrower than the hero between a cabinet and
+     the wall behind it (e.g. the perimeter cabinet strip) makes the
+     passes bounce her between the two faces and end inside the
+     cabinet. However fast she arrived - sprint, jump, dodge,
+     knockback - that substep simply does not happen: keep whichever
+     axis of the move stays clear (so she still slides along the
+     cabinet face), else stay where she was. */
+  if (isPlayer && prevX != null && !settled &&
+      penetrating(obj.x, obj.z) && !penetrating(prevX, prevZ)) {
+    if (!penetrating(targetX, prevZ)) { obj.x = targetX; obj.z = prevZ; }
+    else if (!penetrating(prevX, targetZ)) { obj.x = prevX; obj.z = targetZ; }
+    else { obj.x = prevX; obj.z = prevZ; }
   }
   /* Shore safety net (hero only): whatever gap, knockback or
      corner slip got him past the waterline wall, he is projected
@@ -15951,7 +17277,13 @@ function losClear(x1, z1, x2, z2) {
   var loZ = Math.min(z1, z2), hiZ = Math.max(z1, z2);
   for (var i = 0; i < walls.length; i++) {
     var w = walls[i];
-    if (w.dynamic || w.los === false) continue;
+    /* low furniture (los:false) never blocks sight or attacks;
+       a wall that currently blocks nobody (open elevator doors,
+       an opened secret panel, a lowered maze slab, a smashed
+       counter) blocks nothing either - but a CLOSED elevator
+       door, cell bars and every building wall block fully */
+    if (w.los === false) continue;
+    if (!w.blockPlayer && !w.blockZombie) continue;
     if (w.maxX < loX || w.minX > hiX || w.maxZ < loZ || w.minZ > hiZ) continue;
     if (segHitsBox(x1, z1, x2, z2, w)) return false;
   }
@@ -15984,10 +17316,9 @@ function moveVector() {
 }
 function zombieTargetable(z) {
   if (z.dying > 0) return false;
-  var dist = Math.hypot(z.x - P.x, z.z - P.z);
-  if (dist < 2) return true;
-  var zHide = hideoutAt(z.x, z.z);
-  if (zHide && playerIndoors && zHide.id === playerIndoors.id) return true;
+  /* NO exceptions: a zombie on the other side of a building wall,
+     a partition or the cell bars can never be hit directly, no
+     matter how close it stands to the wall */
   return losClear(P.x, P.z, z.x, z.z);
 }
 function aimAssist(range, maxAngle) {
@@ -16182,12 +17513,14 @@ function killZombie(z) {
     burst(z.x, 0.6, z.z, 0xd8b81e, 20, 2.8, 3.2);
     shake = Math.max(shake, reducedMotion ? 0.08 : 0.3);
     if (P && !P.dead && !playerHidden &&
-        Math.hypot(P.x - z.x, P.z - z.z) < 3.4) {
+        Math.hypot(P.x - z.x, P.z - z.z) < 3.4 &&
+        losClear(z.x, z.z, P.x, P.z)) {
       hurtPlayer(9, z.x, z.z);
     }
     zombies.slice().forEach(function (zz) {
       if (zz !== z && zz.dying === 0 && !zz.super &&
-          Math.hypot(zz.x - z.x, zz.z - z.z) < 3.6) {
+          Math.hypot(zz.x - z.x, zz.z - z.z) < 3.6 &&
+        losClear(z.x, z.z, zz.x, zz.z)) {
         zz.hp -= 3;
         if (zz.hp <= 0) { zz.guardKill = z.guardKill; killZombie(zz); }
       }
@@ -16201,6 +17534,10 @@ function killZombie(z) {
       RNG() < 0.3) {
     spawnPickup(RNG() < 0.25 ? "medkit" : "serum", z.x, z.z);
   }
+  /* 🟡 every zombie the hero kills has a 15% chance to drop a
+     gold coin where it falls - walk over it to collect */
+  if (heroKill && !z.super && RNG() < 0.15)
+    spawnPickup("coin", z.x, z.z);
   if (heroKill) missionProgress("kill");
   updateHUD();
 }
@@ -16305,16 +17642,26 @@ function refreshInteractBtn() {
     interactTarget = playerInCar;
   } else if (region.type === "lab" && superZombie && superZombie.bound &&
       !endgame.chain && Math.hypot(P.x - superZombie.x, P.z - superZombie.z) < 9) {
-    label = endgame.partCount >= 9 ? "解開束縛"
-      : "鏈條 " + endgame.partCount + "/9";
+    label = endgame.partCount < 9 ? "鏈條 " + endgame.partCount + "/9"
+      : cannonAmmo < 1 ? "先買炮彈 300🟡"
+      : "解開束縛";
     interactTarget = { chain: true };
   } else if (region.type === "lab" && region.floor > 1 && endgame.chain &&
       endgame.superState === "free" && !endgame.cannon.deployed &&
       Math.hypot(P.x - ROOF_MOUNT.x, P.z - ROOF_MOUNT.z) < 7) {
     label = endgame.cannon.cooldown > 0
       ? "重組 " + Math.ceil(endgame.cannon.cooldown) + "秒"
+      : cannonAmmo < 1 ? "缺鎧機炮彈藥"
       : "架設鎧機炮";
     interactTarget = { cannon: true };
+  } else if (shopStall &&
+      Math.hypot(P.x - shopStall.frontX, P.z - shopStall.frontZ) < 3.6 &&
+      hideoutAt(P.x, P.z) === shopStall.building &&
+      losClear(P.x, P.z, shopStall.frontX, shopStall.frontZ)) {
+    /* shopping only standing inside the shop's building, in
+       front of its counter - never through a wall */
+    label = "🟡 商店購物";
+    interactTarget = { shop: true };
   } else if (elevator && Math.hypot(P.x - elevator.x, P.z - elevator.z) < 5.2) {
     label = "搭電梯";
     interactTarget = { elevator: true };
@@ -16323,7 +17670,11 @@ function refreshInteractBtn() {
     if (interactTarget)
       label = interactTarget.locked
         ? "🔒 " + interactTarget.name
-        : "躲進" + interactTarget.name;
+        : interactTarget.destroyed
+          ? (searchPoints.some(function (sp) {
+              return sp.available && sp.vehicleId === interactTarget.id;
+            }) ? "上車搜索" : "上車躲藏")
+          : "躲進" + interactTarget.name;
   }
   if (interactShown !== label) {
     interactShown = label;
@@ -16334,9 +17685,17 @@ function refreshInteractBtn() {
 function toggleCarHide() {
   if (state !== "playing" || !P || P.dead) return;
   ensureAudio();
+  if (interactTarget && interactTarget.shop) { openShopPanel(); return; }
   if (interactTarget && interactTarget.chain) {
     if (endgame.partCount < 9) {
       toast("零件 " + endgame.partCount + "/9", 1500);
+      return;
+    }
+    if (cannonAmmo < 1) {
+      /* no cannon shell, no finale: buy one at this level's shop
+         before unchaining the super zombie */
+      toast("先去商店買鎧機炮彈藥 300🟡", 2400);
+      SFX.creak();
       return;
     }
     endgame.chain = true;
@@ -16478,20 +17837,29 @@ function updatePlayer(dt) {
     return;
   }
   if (checkpoint.idCheckT > 0) {
-    /* sentinel ID check at the hospital gate: stand still, face
-       the checkpoint; if he stepped too close to the barrier
-       arm's sweep plane he is waved back to the waiting line,
-       so the arm can rise without ever touching him */
+    /* sentinel ID check at the hospital gate, either direction:
+       stand still and face the checkpoint. Entering, she waits
+       south of the barrier arms; leaving, north of the fence -
+       waved back to the waiting line if she stepped too close,
+       so the arms can rise without ever touching her */
     checkpoint.idCheckT -= dt;
     P.vx = 0; P.vz = 0; P.kbx = 0; P.kbz = 0;
-    P.angle = Math.PI;
-    if (region.type === "hospital" && P.z < HOSPITAL_FENCE_Z + 2.4)
-      P.z += (HOSPITAL_FENCE_Z + 2.4 - P.z) * Math.min(1, 2.4 * dt);
+    if (!checkpoint.dir)
+      checkpoint.dir = P.z > HOSPITAL_FENCE_Z ? -1 : 1;
+    P.angle = checkpoint.dir < 0 ? Math.PI : 0;
+    if (region.type === "hospital" && Math.abs(P.x) < 7) {
+      if (checkpoint.dir < 0 && P.z < HOSPITAL_FENCE_Z + 2.95 &&
+          P.z > HOSPITAL_FENCE_Z)
+        P.z += (HOSPITAL_FENCE_Z + 2.95 - P.z) * Math.min(1, 2.4 * dt);
+      if (checkpoint.dir > 0 && P.z > HOSPITAL_FENCE_Z - 2.4 &&
+          P.z < HOSPITAL_FENCE_Z)
+        P.z += (HOSPITAL_FENCE_Z - 2.4 - P.z) * Math.min(1, 2.4 * dt);
+    }
     player.group.position.set(P.x, FLOOR_Y, P.z);
     player.group.rotation.y = P.angle;
     if (checkpoint.idCheckT <= 0) {
-      /* verification passed: the arm now rises (updateGuards);
-         hold the hero until it is high enough to walk under */
+      /* verification passed: the arms now rise (updateGuards);
+         hold the hero until they are high enough to walk under */
       checkpoint.checked = true;
       checkpoint.armWait = 1.8;
       SFX.pickup();
@@ -16500,11 +17868,11 @@ function updatePlayer(dt) {
   }
   if (checkpoint.armWait > 0) {
     checkpoint.armWait -= dt;
-    var armHigh = !checkpoint.arm || checkpoint.arm.rotation.z < -1.05;
+    var armHigh = checkpointArmsHigh();
     if (!armHigh && checkpoint.armWait > 0 &&
         region.type === "hospital" &&
         (P.z > HOSPITAL_FENCE_Z ||
-         (P.z < HOSPITAL_FENCE_Z && Math.abs(P.x) < 3.6))) {
+         (P.z < HOSPITAL_FENCE_Z && Math.abs(P.x) < 5.9))) {
       P.vx = 0; P.vz = 0; P.kbx = 0; P.kbz = 0;
       P.angle = P.z > HOSPITAL_FENCE_Z ? Math.PI : 0;
       player.group.position.set(P.x, FLOOR_Y, P.z);
@@ -16573,17 +17941,25 @@ function updatePlayer(dt) {
     var moveDist = Math.hypot(P.vx, P.vz) * dt;
     var steps = Math.max(1, Math.ceil(moveDist / 0.35));
     for (var si = 0; si < steps; si++) {
+      /* prev = last known-clear spot: if this substep would squeeze
+         the hero into a cabinet (sprint / jump / dodge / knockback
+         alike) the resolver falls back to it instead of wedging in */
+      var prevPX = P.x, prevPZ = P.z;
       P.x += P.vx * dt / steps;
       P.z += P.vz * dt / steps;
-      pushOutOfObstacles(P, 0.55, true, false);
+      pushOutOfObstacles(P, 0.55, true, false, prevPX, prevPZ);
     }
   } else {
     P.x = playerInCar.x; P.z = playerInCar.z; P.vx = 0; P.vz = 0; P.kbx = 0; P.kbz = 0;
   }
   if (FLOOR_Y > 0 && facility) {
-    /* sealed upper floor: stay inside the building shell, always */
+    /* sealed upper floor: stay inside the building shell, always.
+       The clamp line runs through the perimeter cabinet strip, so
+       resolve once more afterwards - the clamp itself must never
+       park the hero inside a cabinet. */
     P.x = clamp(P.x, -48.4, 48.4);
     P.z = clamp(P.z, -48.4, 48.4);
+    pushOutOfObstacles(P, 0.55, true, false);
   }
   var spd = Math.hypot(P.vx, P.vz);
   if (!playerInCar && mv.mag > 0.15 && P.dodgeTime <= 0 && P.attackAnim <= 0.55) {
@@ -16702,8 +18078,8 @@ function zombieCanSee(z) {
         !playerIndoors.fullArea) return dist < 13;
     return dist < 1.8; /* only by bumping into you */
   }
-  if (zHide && playerIndoors && zHide.id === playerIndoors.id &&
-      !playerIndoors.fullArea) return true;
+  /* same building is not enough: a partition or cell bars between
+     zombie and hero block sight exactly like an outer wall */
   return losClear(z.x, z.z, P.x, P.z);
 }
 function nearestDoor(h, x, z) {
@@ -16787,6 +18163,17 @@ function updateZombies(dt) {
       continue;
     }
     if (z.super) continue; /* handled by updateEndgame */
+    if (z.rootT > 0) {
+      /* caught in a bought bear trap: rooted, cannot move or attack */
+      z.rootT -= dt;
+      z.vx *= Math.max(0, 1 - 8 * dt);
+      z.vz *= Math.max(0, 1 - 8 * dt);
+      z.phase += dt * 16;
+      z.group.position.set(z.x,
+        FLOOR_Y + Math.abs(Math.sin(z.phase)) * 0.09, z.z);
+      z.group.rotation.y = z.angle + Math.sin(z.phase * 0.7) * 0.22;
+      continue;
+    }
     z.group.position.y = FLOOR_Y + Math.abs(Math.sin(z.phase)) * 0.05;
     var active = state === "playing" && !P.dead;
     var distToPlayer = Math.hypot(P.x - z.x, P.z - z.z);
@@ -16950,7 +18337,7 @@ function updateZombies(dt) {
       continue;
     }
     var reach = 0.9 + (z.radius || 0.62);
-    if (distToPlayer < reach && (sees || distToPlayer < 1.8)) {
+    if (distToPlayer < reach && losClear(z.x, z.z, P.x, P.z)) {
       z.attackCd = z.attackRate || (z.brute ? 1.15 : 0.95);
       z.armL.rotation.x = -0.7; z.armR.rotation.x = -0.7;
       hurtPlayer(z.dmg ? Math.round(rand(z.dmg[0], z.dmg[1])) : 10, z.x, z.z);
@@ -16962,48 +18349,64 @@ function updateZombies(dt) {
    Patients are inside, so the sentinels hold the fence line: any
    zombie closing on the fence or the checkpoint gate gets shot,
    and one attacking the hero right by a sentinel too. The hero is
-   never targeted and passes the gate freely. */
+   never targeted, but she only crosses the fence through the
+   checkpoint, after an ID check, in either direction. */
+function checkpointArmsHigh() {
+  return checkpoint.arms.length > 0 && checkpoint.arms.every(
+    function (a) { return Math.abs(a.pivot.rotation.z) > 1.05; });
+}
 function updateGuards(dt) {
   if (!guards.length) return;
   guardToastCd = Math.max(0, guardToastCd - dt);
   hospitalGateCd = Math.max(0, hospitalGateCd - dt);
-  /* Sentinel ID check: entering the compound from the street
-     means stopping at the checkpoint while a sentinel checks
-     your ID; the barrier arm rises only after the check.
-     Leaving south past the street resets it for next time. */
+  /* Sentinel ID check, BOTH directions, every crossing: the gate
+     opening stays physically sealed until a sentinel has checked
+     the hero's ID and both barrier arms stand raised. One check
+     buys one crossing - once she is clear on the far side (or
+     retreats back the way she came) the arms lower and the next
+     crossing, in or out, needs a fresh check. There is no other
+     way through the fence: it runs into the surf at both ends,
+     the opening is sealed wall, and teleport corners on this
+     island are outside the fence. */
   if (state === "playing" && region.type === "hospital" &&
       region.floor <= 1) {
-    if (P.z > HOSPITAL_FENCE_Z + 9) checkpoint.checked = false;
+    var FZ = HOSPITAL_FENCE_Z;
+    if (checkpoint.checked && checkpoint.dir < 0 &&
+        P.z < FZ - 1.6) { checkpoint.checked = false; checkpoint.dir = 0; }
+    if (checkpoint.checked && checkpoint.dir > 0 &&
+        P.z > FZ + 3.1) { checkpoint.checked = false; checkpoint.dir = 0; }
+    if (checkpoint.checked && checkpoint.dir < 0 && P.z > FZ + 9) {
+      checkpoint.checked = false; checkpoint.dir = 0;
+    }
+    if (checkpoint.checked && checkpoint.dir > 0 && P.z < FZ - 9) {
+      checkpoint.checked = false; checkpoint.dir = 0;
+    }
     if (!checkpoint.checked && checkpoint.idCheckT <= 0 &&
-        Math.abs(P.x) < 3.6 &&
-        P.z > HOSPITAL_FENCE_Z + 0.95 && P.z < HOSPITAL_FENCE_Z + 6 &&
-        (P.vz < -0.6 || Math.cos(P.angle) < -0.7 ||
-         P.z < HOSPITAL_FENCE_Z + 2.2)) {
+        Math.abs(P.x) < 5.9 &&
+        P.z > FZ + 0.95 && P.z < FZ + 6.5 &&
+        (P.vz < -0.6 || Math.cos(P.angle) < -0.7)) {
+      checkpoint.dir = -1;
       checkpoint.idCheckT = 1.7;
       toast("出示證件", 1500);
       SFX.gate();
     }
-    /* leaving the compound (a corner landing can put the hero
-       inside the fence): the sentinels wave her out, the arm
-       rises before she reaches it, and she waits north of the
-       sweep plane until it is high - never through the arm */
     if (!checkpoint.checked && checkpoint.idCheckT <= 0 &&
-        Math.abs(P.x) < 3.6 &&
-        P.z < HOSPITAL_FENCE_Z - 0.95 && P.z > HOSPITAL_FENCE_Z - 7 &&
+        Math.abs(P.x) < 5.9 &&
+        P.z < FZ - 0.95 && P.z > FZ - 6.5 &&
         (P.vz > 0.6 || Math.cos(P.angle) > 0.7)) {
-      checkpoint.checked = true;
-      checkpoint.armWait = 1.8;
+      checkpoint.dir = 1;
+      checkpoint.idCheckT = 1.7;
+      toast("出示證件", 1500);
       SFX.gate();
     }
-    if (checkpoint.arm) {
-      /* After verification the arm swings UP to near-vertical
-         (negative rotation.z: the arm reaches toward -x);
-         unchecked it rests level. It only moves while its
-         sweep plane (z = fence + 0.55, across the lane) is
-         clear of the hero and every zombie, so it can never
-         strike anyone on the way up or back down. */
-      var armTarget = checkpoint.checked ? -1.32 : 0;
-      var armZ = HOSPITAL_FENCE_Z + 0.55;
+    if (checkpoint.arms.length) {
+      /* After verification both arms swing UP toward their own
+         posts; unchecked they rest level, meeting at the centre.
+         They only move while their sweep plane (z = fence + 1.6,
+         well south of the arch) is clear of the hero and every
+         zombie, so they can never strike anyone - or the arch -
+         on the way up or back down. */
+      var armZ = FZ + 1.6;
       var sweepClear =
         !(Math.abs(P.x) < 6.6 && Math.abs(P.z - armZ) < 0.62) &&
         !zombies.some(function (z) {
@@ -17011,10 +18414,17 @@ function updateGuards(dt) {
             Math.abs(z.z - armZ) < 0.62;
         });
       if (sweepClear) {
-        var armDiff = armTarget - checkpoint.arm.rotation.z;
-        checkpoint.arm.rotation.z += clamp(
-          armDiff * Math.min(1, 3.4 * dt), -1.6 * dt, 1.6 * dt);
+        checkpoint.arms.forEach(function (a) {
+          var target = checkpoint.checked ? a.sign * 1.32 : 0;
+          var diff = target - a.pivot.rotation.z;
+          a.pivot.rotation.z += clamp(
+            diff * Math.min(1, 3.4 * dt), -1.6 * dt, 1.6 * dt);
+        });
       }
+      /* the seal lifts only once the arms truly stand raised */
+      if (checkpoint.wall)
+        checkpoint.wall.blockPlayer =
+          !(checkpoint.checked && checkpointArmsHigh());
     }
   }
   guards.forEach(function (g) {
@@ -17028,7 +18438,7 @@ function updateGuards(dt) {
       var atFence = z.z > HOSPITAL_FENCE_Z &&
         z.z < HOSPITAL_FENCE_Z + 13;
       var breached = z.z <= HOSPITAL_FENCE_Z; /* should never happen */
-      var necessary = dGuard < 24 &&
+      var necessary = dGuard < 24 && losClear(g.x, g.z, z.x, z.z) &&
         (atFence || breached ||
          (z.alert > 0 && dPlayer < 6 && dGuard < 15));
       if (necessary && dGuard < bestD) { bestD = dGuard; target = z; }
@@ -17079,8 +18489,12 @@ function updatePickups(dt) {
     p.group.rotation.y += dt * 1.8;
     p.group.visible = p.life < 4 ? (Math.floor(p.life * 6) % 2 === 0) : true;
     if (p.life <= 0) { disposePickupGroup(p.group); pickups.splice(i, 1); continue; }
-    if (state === "playing" && !P.dead && !playerInCar && Math.hypot(p.x - P.x, p.z - P.z) < 1.4) {
-      if (p.kind === "serum") {
+    if (state === "playing" && !P.dead && !playerInCar &&
+        Math.hypot(p.x - P.x, p.z - P.z) < 1.4 &&
+        losClear(P.x, P.z, p.x, p.z)) { /* never grab through a wall */
+      if (p.kind === "coin") {
+        gainCoins(rollCoinGain(), p.x, p.z);
+      } else if (p.kind === "serum") {
         serums++;
         score += 150;
         P.stamina = Math.min(100, P.stamina + 35);
@@ -17134,6 +18548,16 @@ function updateSearchAndExtraction(dt, t) {
        standing beside the car does not count */
     if (sp.cat === "vehicle" && (!playerInCar || sp.vehicleId !== playerInCar.id)) return;
     if (playerInCar && sp.vehicleId !== playerInCar.id) return;
+    /* never search through a wall: indoor supplies need the hero
+       inside that same building, and every search needs a clear
+       line to the crate (a smashed counter's rubble does not block) */
+    if (sp.bid && hideouts.some(function (h) {
+          return h.id === sp.bid &&
+            (sp.cat === "container" ? h.kind === "container"
+              : h.kind !== "container");
+        }) &&
+        (!playerIndoors || playerIndoors.id !== sp.bid)) return;
+    if (sp.cat !== "vehicle" && !losClear(P.x, P.z, sp.x, sp.z)) return;
     var d = Math.hypot(sp.x - P.x, sp.z - P.z);
     if (d < nearD) { nearD = d; near = sp; }
   });
@@ -17250,6 +18674,12 @@ function objectivePos() {
   for (var pi = 0; pi < searchPoints.length; pi++)
     if (searchPoints[pi].partVenue) return searchPoints[pi];
   if (mission.type === "final") {
+    /* no shell yet: the objective arrow points at this level's
+       shop until the 300-coin cannon ammo is bought */
+    if (cannonAmmo < 1 && shopStall && region.floor <= 1 &&
+        endgame.superState !== "dead" && endgame.superState !== "blown" &&
+        (endgame.chain || endgame.partCount >= 9))
+      return shopStall;
     if (endgame.superState === "dead") {
       for (var ri = 0; ri < searchPoints.length; ri++)
         if (searchPoints[ri].recovery) return searchPoints[ri];
@@ -17582,7 +19012,7 @@ function drawMinimapBase(c, S, half, scale, mx, mz) {
 }
 var minimapBase = null, minimapBaseKey = "";
 function drawMinimap() {
-  var S = 208, half = S / 2;
+  var S = 270, half = S / 2; /* 208 x 1.3: map enlarged 30% */
   var scale = half / (BOUND + 19); /* include the beach past the edge */
   function mx(x) { return half + x * scale; }
   function mz(z) { return half + z * scale; }
@@ -17659,6 +19089,9 @@ function drawMinimap() {
     c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(glyph, ix, iz + 0.5);
   }
+  if (shopStall)
+    itemMarker(shopStall.x, shopStall.z, 8.4, "#ffd21e", "商", "#6a4a00",
+      "rgba(255,190,20,", 0);
   searchPoints.forEach(function (sp) {
     if (!sp.available) return;
     if (sp.partVenue)
@@ -17674,7 +19107,10 @@ function drawMinimap() {
   pickups.forEach(function (p) {
     if (p.life < 4 && Math.floor(p.life * 6) % 2 === 0)
       c.globalAlpha = 0.35;
-    if (p.kind === "serum")
+    if (p.kind === "coin")
+      itemMarker(p.x, p.z, 6.5, "#ffd21e", "金", "#6a4a00",
+        "rgba(255,190,20,", p.phase);
+    else if (p.kind === "serum")
       itemMarker(p.x, p.z, 7, "#22a34a", "清", "#ffffff",
         "rgba(35,175,80,", p.phase);
     else
@@ -17890,6 +19326,7 @@ function frame() {
       updateElevator(dt);
       updateMaze(dt);
       updateZombies(dt);
+      updateTraps(dt);
       updateGuards(dt);
       updatePickups(dt);
       updateProjectiles(dt);
@@ -17997,22 +19434,56 @@ function frame() {
     camLeadZ += (leadTz - camLeadZ) * leadK;
     /* The camera follows the player all the way to every entrance,
        exit and gate passage. The ground plane extends far past the
-       wall, so following the player out is safe. */
-    camDesired.set(
-      focusX + camLeadX,
-      offY,
-      focusZ + offZ + camLeadZ
-    );
-    var camRate = state === "title" ? 1.6 : 6.5;
+       wall, so following the player out is safe.
+       During the parabolic jump it swings to a side-tracking shot
+       perpendicular to the flight, so the whole arc reads as a
+       parabola of light leaving one island and landing on the
+       next; on touchdown it swings back to the follow view. */
+    var flying = state === "transition" && transition.active &&
+      transition.flight && transition.phase !== "land";
+    var camRate, lookRate;
+    if (flying) {
+      var fl = transition.flight;
+      var sideX = -fl.dirZ, sideZ = fl.dirX;
+      if (sideZ < 0) { sideX = -sideX; sideZ = -sideZ; }
+      var camDist = portrait ? 27 : 23;
+      /* the camera rises only part-way with the line, so the
+         arc sweeps across the frame instead of the whole view
+         bobbing up and down with it */
+      camDesired.set(fl.x + sideX * camDist,
+        FLOOR_Y + (fl.y - FLOOR_Y) * 0.62 + 8.5,
+        fl.z + sideZ * camDist);
+      camRate = 8; lookRate = 11;
+    } else {
+      camDesired.set(
+        focusX + camLeadX,
+        offY,
+        focusZ + offZ + camLeadZ
+      );
+      camRate = state === "title" ? 1.6
+        : state === "transition" ? 4.5 : 6.5;
+      lookRate = 14;
+    }
     camPos.lerp(camDesired, 1 - Math.exp(-camRate * dt));
     shake = Math.max(0, shake - dt * 1.9);
     var shX = shake > 0 ? rand(-shake, shake) * 0.5 : 0;
     var shY = shake > 0 ? rand(-shake, shake) * 0.35 : 0;
     camera.position.set(camPos.x + shX, camPos.y + shY, camPos.z);
-    /* Title framing aims a little lower so the showcased hero's
-       whole body (head to boots) sits inside the stage window. */
-    camera.lookAt(camPos.x, state === "title" ? (portrait ? -2.15 : -1.05) : FLOOR_Y + 0.8,
-      camPos.z - offZ - (state === "title" ? 0.4 : 1.6));
+    if (flying) {
+      var fl2 = transition.flight;
+      /* only a slight lead, so the look point does not jump
+         across the head when the direction flips at the apex */
+      camLookDesired.set(fl2.x + fl2.dirX * 1.2, fl2.y + 0.6,
+        fl2.z + fl2.dirZ * 1.2);
+    } else {
+      /* Title framing aims a little lower so the showcased hero's
+         whole body (head to boots) sits inside the stage window. */
+      camLookDesired.set(camPos.x,
+        state === "title" ? (portrait ? -2.15 : -1.05) : FLOOR_Y + 0.8,
+        camPos.z - offZ - (state === "title" ? 0.4 : 1.6));
+    }
+    camLook.lerp(camLookDesired, 1 - Math.exp(-lookRate * dt));
+    camera.lookAt(camLook);
     var lightX = Math.round(focusX / 0.75) * 0.75;
     var lightZ = Math.round(focusZ / 0.75) * 0.75;
     moonLight.position.set(lightX - 26, 42 + FLOOR_Y, lightZ - 18);
@@ -18020,12 +19491,15 @@ function frame() {
     /* Avatar studio key + soft blob shadow follow the hero. */
     var heroShown = state !== "title" && player && player.group.visible;
     heroKey.intensity = heroShown ? 5.5 : 0;
-    heroBlob.visible = heroShown && !playerInCar;
+    /* no blob shadow while she is a beam of light over the sea */
+    heroBlob.visible = heroShown && !playerInCar && !flying;
     if (heroShown) {
-      var hdx = camera.position.x - P.x, hdz = camera.position.z - P.z;
+      var hdx = camera.position.x - player.group.position.x,
+        hdz = camera.position.z - player.group.position.z;
       var hdl = Math.hypot(hdx, hdz) || 1;
-      heroKey.position.set(P.x + hdx / hdl * 2.4,
-        player.group.position.y + 2.9, P.z + hdz / hdl * 2.4);
+      heroKey.position.set(player.group.position.x + hdx / hdl * 2.4,
+        player.group.position.y + 2.9,
+        player.group.position.z + hdz / hdl * 2.4);
       var hAbove = Math.max(0, player.group.position.y - FLOOR_Y);
       heroBlob.position.set(P.x, FLOOR_Y + 0.04, P.z);
       var blobS = 0.92 *
@@ -18210,6 +19684,7 @@ $("btn-rules-close").addEventListener("click", function () {
   setInstructions(false);
 });
 $("btn-elevator-close").addEventListener("click", function () { ensureAudio(); closeElevatorPanel(); });
+$("btn-shop-close").addEventListener("click", function () { ensureAudio(); closeShopPanel(); });
 /* Start builds the first region synchronously; paint the pressed
    state first (double rAF) so the tap visibly registers instead
    of looking frozen, and ignore repeat taps while it builds. */
@@ -18305,6 +19780,7 @@ window.addEventListener("keydown", function (e) {
     if (!$("end-screen").classList.contains("hidden")) continueGame();
     return;
   }
+  if (k === "escape" && shopOpen) { closeShopPanel(); return; }
   if (k === "escape" && mapOpen) { closeWorldMap(); return; }
   if (k === "m") { if (mapOpen) closeWorldMap(); else openWorldMap(); return; }
   if (k === "p" || k === "escape") { togglePause(); return; }
@@ -18336,7 +19812,12 @@ window.__zombieEscapeTest = {
       guards: guards.length,
       checkpoint: { checked: checkpoint.checked,
         idCheckT: checkpoint.idCheckT, armWait: checkpoint.armWait,
-        arm: checkpoint.arm ? checkpoint.arm.rotation.z : null },
+        dir: checkpoint.dir,
+        arms: checkpoint.arms.map(function (a) {
+          return a.pivot.rotation.z;
+        }),
+        wallBlocksPlayer: checkpoint.wall
+          ? checkpoint.wall.blockPlayer : null },
       pickups: pickups.map(function (p) {
         return { kind: p.kind, x: p.x, z: p.z };
       }),
@@ -18361,7 +19842,19 @@ window.__zombieEscapeTest = {
         portalRadius: PORTAL_BEAM_R,
         heroScaleX: player.group.scale.x,
         heroRotY: player.group.rotation.y,
-        heroVisible: player.group.visible },
+        heroVisible: player.group.visible,
+        heroPos: { x: player.group.position.x,
+          y: player.group.position.y, z: player.group.position.z },
+        arcPhase: transition.active ? transition.phase : null,
+        arcTube: !!arcTube,
+        arcRadius: arcTube
+          ? arcTube.userData.tubes[0].geometry.parameters.radius
+          : null,
+        arcHead: arcTube && arcTube.userData.head.visible
+          ? { x: arcTube.userData.head.position.x,
+              y: arcTube.userData.head.position.y,
+              z: arcTube.userData.head.position.z }
+          : null },
       charPicked: charPicked, selectedChar: selectedChar,
       skill: curChar().jump ? "jump" : "sidestep",
       dodgeLabel: $("dodge-label").textContent,
@@ -18625,6 +20118,27 @@ window.__zombieEscapeTest = {
     if (PART_VENUES.indexOf(v) >= 0 && !endgame.parts[v]) collectPart(v);
   },
   fireCannon: fireCannon,
+  shopInfo: function () {
+    return { stall: shopStall ? { x: shopStall.x, z: shopStall.z,
+        frontX: shopStall.frontX, frontZ: shopStall.frontZ,
+        rot: shopStall.rot, building: shopStall.buildingName,
+        space: shopStall.space } : null,
+      open: shopOpen, coins: coins, cannonAmmo: cannonAmmo,
+      passCount: passCount, traps: traps.map(function (t) {
+        return { kind: t.kind, x: t.x, z: t.z }; }),
+      items: shopItems().map(function (it) {
+        return { key: it.key, name: it.name, price: it.price,
+          disabled: !!it.disabled }; }),
+      ammo: { bullets: W.ammo.bullets, shells: W.ammo.shells,
+        arrows: W.ammo.arrows },
+      owned: { knife: W.owned.knife, pistol: W.owned.pistol,
+        shotgun: W.owned.shotgun, bow: W.owned.bow } };
+  },
+  setCoins: function (n) { coins = n; updateHUD(); },
+  openShop: openShopPanel,
+  closeShop: closeShopPanel,
+  buyItem: buyShopItem,
+  rollCoinGain: rollCoinGain,
   hurt: function (n) { P.hp -= n; if (P.hp <= 0) { P.hp = 0; gameOver(); } },
   continueGame: continueGame,
   musicState: function () { return { playing: Music.playing }; },
