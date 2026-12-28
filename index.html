@@ -653,7 +653,7 @@
       <div><span class="ic" style="background:#ffd21e">商</span><span><b>第 3 關起每關一個商店</b>，在建築物內的一個空間裡（地圖「商」）：子彈 30 發 15 金幣，武器／陷阱 16～299 金幣，<b>通行證 200 金幣</b>（力竭時自動復活一次），<b>鎧機炮彈藥 300 金幣</b>——沒買彈藥，最後一關不能砲擊超級殭屍</span></div>
       <div><span class="ic" style="background:#ffd97a">躲</span><span>綠水晶門朝向畫面、紅水晶門在其他方向；草堆、房子、車可躲藏</span></div>
       <div><span class="ic" style="background:#f2f6f8">醫</span><span>醫院內為安全保護區（零感染者）；周邊有外圍變異體徘徊，查證後放行</span></div>
-      <div><span class="ic" style="background:#cdbce0">樓</span><span>多樓層建築四個角落都有東西向樓梯；只有百貨公司有電梯，緊鄰西北／東南角樓梯旁；每座樓梯只有一個方向，牌子寫往幾樓</span></div>
+      <div><span class="ic" style="background:#cdbce0">樓</span><span>多樓層建築左邊樓梯往上走、右邊樓梯往下走；百貨公司最靠邊位置設有電梯直達各樓層</span></div>
       <div><span class="ic" style="background:#d8a83a">炮</span><span>前 9 關各拿 1 個零件：<b>每關打倒 10 隻殭屍後，零件才會隨機出現</b>（上方目標欄顯示進度，出現後跟箭頭、地圖金色「零」）；任務＋零件都完成才開傳送點。第 10 關解鏈→引上屋頂→角落架炮→復原 3 點</span></div>
       <div><span class="ic" style="background:#8ac97a">屍</span><span><b>殭屍散佈整個地圖</b>：建築物內、戶外、四個角落都有（醫院院內安全區除外）。變異體依場域穿著不同服裝：學院教職員、圖書館館員與訪客、百貨影城訪客、渡假旅客、工廠技師與研究員、實驗室人員；中央公園則各類皆有（超級殭屍除外）</span></div>
       <div><span class="ic" style="background:#ff9a5c">打</span><span>自動瞄準；衝刺 3 倍速。愛麗絲跳躍，蕾貝卡閃身步</span></div>
@@ -6295,19 +6295,20 @@ function cornerCoreLayout(type, floor, corner) {
   var north = corner.charAt(0) === "N", west = corner.charAt(1) === "W";
   var hasElevator = (CORNER_ELEVATORS[type] || []).indexOf(corner) >= 0;
   var dir = north ? 1 : -1; /* entry faces the hall: south / north */
-  var climb = west ? 1 : -1; /* east-west flight: west climbs east */
-  var roomMinX = west ? b.minX : b.maxX - 6.26;
-  var roomMaxX = west ? b.minX + 6.26 : b.maxX;
+  var climb = west ? 1 : -1; /* left(west) enters left & climbs right; right(east) enters right & descends left */
+  /* Elevator sits flush at the OUTERMOST wall edge (最靠邊邊的位置);
+     stair room sits immediately beside it (or at the corner if no elevator). */
+  var elevCx = west ? b.minX + 2.16 : b.maxX - 2.16;
+  var stairShift = hasElevator ? (4.32 + 0.14) : 0;
+  var roomMinX = west ? (b.minX + stairShift) : (b.maxX - stairShift - 6.26);
+  var roomMaxX = roomMinX + 6.26;
   var roomMinZ = north ? b.minZ : b.maxZ - 4.96;
   var roomMaxZ = north ? b.minZ + 4.96 : b.maxZ;
   var stairCx = (roomMinX + roomMaxX) / 2;
   var stairCz = (roomMinZ + roomMaxZ) / 2;
-  /* entry door in the hall-facing wall at the low corner end */
-  var entryX = west ? b.minX + 1.75 : b.maxX - 1.75;
+  /* Left stairs open on the left (roomMinX + 1.85); Right stairs open on the right (roomMaxX - 1.85) */
+  var entryX = west ? (roomMinX + 1.85) : (roomMaxX - 1.85);
   var entryZ = north ? roomMaxZ : roomMinZ;
-  /* mall elevator beside the stair, toward the centre */
-  var elevCx = west ? b.minX + 6.26 + 0.12 + 2.16
-                    : b.maxX - 6.26 - 0.12 - 2.16;
   var faceZ = north ? b.minZ + 3.8 : b.maxZ - 3.8;
   return {
     corner: corner, north: north, west: west, dir: dir, climb: climb,
@@ -6316,15 +6317,15 @@ function cornerCoreLayout(type, floor, corner) {
     entryX: entryX, entryZ: entryZ,
     room: { minX: roomMinX, maxX: roomMaxX,
       minZ: roomMinZ, maxZ: roomMaxZ },
-    arrival: { x: entryX, z: entryZ + dir * 1.35,
+    arrival: { x: entryX, z: entryZ + dir * 1.45,
       angle: north ? 0 : Math.PI },
     elevX: elevCx, faceZ: faceZ,
     cabin: { x: elevCx, z: north ? b.minZ + 1.9 : b.maxZ - 1.9,
       angle: north ? 0 : Math.PI },
     hall: { x: elevCx, z: faceZ + dir * 2.2 },
     rect: {
-      minX: west ? b.minX : (hasElevator ? elevCx - 2.16 : roomMinX),
-      maxX: west ? (hasElevator ? elevCx + 2.16 : roomMaxX) : b.maxX,
+      minX: west ? b.minX : roomMinX,
+      maxX: west ? roomMaxX : b.maxX,
       minZ: roomMinZ, maxZ: roomMaxZ
     }
   };
@@ -6347,7 +6348,8 @@ function stairDestFloor(type, floor, corner) {
     : Math.max.apply(null, venueFloors(type));
   if (floor <= 1) return floor + 1;
   if (floor >= max) return floor - 1;
-  return (corner === "NW" || corner === "SE") ? floor - 1 : floor + 1;
+  /* Left-side stairs (NW / SW) go UP; Right-side stairs (NE / SE) go DOWN! */
+  return corner.charAt(1) === "W" ? floor + 1 : floor - 1;
 }
 function verticalLinkPos(targetFloor) {
   /* the arrow leads to the nearest way toward the target floor:
@@ -9274,8 +9276,8 @@ function mallCounterRoom(h, x1, x2, z1, z2, doorSide, shop, skip) {
     isign(h, x1 + 0.2, 2.3, szW, signW, shop.name, "#f2f0e8", "#3a2440", Math.PI / 2);
   }
   var horizDoor = doorSide === "S" || doorSide === "N";
-  var backX = doorSide === "E" ? x1 + 0.7 : doorSide === "W" ? x2 - 0.7 : cx;
-  var backZ = doorSide === "S" ? z1 + 0.7 : doorSide === "N" ? z2 - 0.7 : cz;
+  var backX = doorSide === "E" ? x1 + 0.88 : doorSide === "W" ? x2 - 0.88 : cx;
+  var backZ = doorSide === "S" ? z1 + 0.88 : doorSide === "N" ? z2 - 0.88 : cz;
   var shelfW = horizDoor ? rw - 1.7 : 0.8, shelfD = horizDoor ? 0.8 : rd - 1.3;
   /* back shelf with rows of this counter's merchandise. When the
      store's side emergency door opens into this room, the shelf
@@ -9311,10 +9313,10 @@ function mallCounterRoom(h, x1, x2, z1, z2, doorSide, shop, skip) {
      from the doorway to the back shelf stays straight and clear */
   var cntX, cntZ, dspX, dspZ;
   if (horizDoor) {
-    cntX = x2 - 0.75; dspX = x1 + 0.95;
+    cntX = x2 - 0.85; dspX = x1 + 1.05;
     cntZ = dspZ = cz + (doorSide === "S" ? 0.55 : -0.55);
   } else {
-    cntZ = z2 - 0.75; dspZ = z1 + 0.95;
+    cntZ = z2 - 0.85; dspZ = z1 + 1.05;
     cntX = dspX = cx + (doorSide === "E" ? 0.8 : -0.8);
   }
   var cntLen = Math.min(horizDoor ? rd - 3.4 : rw - 3.4, 7.5);
@@ -9413,8 +9415,8 @@ function mallCounterRoom(h, x1, x2, z1, z2, doorSide, shop, skip) {
         0.72, 0.62, 0.72, true);
     });
     isolid(h, islX, islZ, horizDoor ? 4.8 : 2.2, horizDoor ? 2.2 : 4.8);
-    var sideShelfX = horizDoor ? x1 + 0.7 : cx + (doorSide === "E" ? -rw / 4 : rw / 4);
-    var sideShelfZ = horizDoor ? cz - rd / 4 : z1 + 0.7;
+    var sideShelfX = horizDoor ? x1 + 0.92 : cx + (doorSide === "E" ? -rw / 4 : rw / 4);
+    var sideShelfZ = horizDoor ? cz - rd / 4 : z1 + 0.92;
     shelfUnit(h, sideShelfX, sideShelfZ,
       horizDoor ? 0.85 : Math.min(rw - 4, 7), horizDoor ? Math.min(rd - 4, 7) : 0.85,
       0x6e6252, prodCols);
@@ -9495,9 +9497,13 @@ function buildCornerElevator(layout, type, floor) {
   var lobbyMat = part(worldGroup, GEO.box, mat(0x5c5468, 0.96), cx, 0.21,
     faceZ + dir * 1.35, 4.0, 0.05, 2.3);
   lobbyMat.receiveShadow = true;
-  /* THE one plaque for this elevator, on its header */
+  /* THE one plaque for this elevator, on its header (+ south-rim sign when facing away from camera) */
   signBoard(worldGroup, cx, 3.02, faceZ + dir * 0.24, 3.0, 0.62,
     "電梯・" + floor + "F", "#3a2440", "#ffd9ec", rot);
+  if (dir < 0) {
+    signBoard(worldGroup, cx, 3.56, backZ + 0.24, 3.0, 0.62,
+      "電梯・" + floor + "F", "#3a2440", "#ffd9ec", 0);
+  }
   /* call button beside the doors */
   part(worldGroup, GEO.box, mat(0x39424e, 0.55, 0.5), cx + 1.48, 1.45,
     faceZ + dir * 0.24, 0.5, 0.95, 0.14, true);
@@ -9780,18 +9786,17 @@ function layoutMallFloor(floor) {
     slide.rotation.x = 0.5;
     isolid(h, -24.5, 4.5, 1.6, 5.4);
   }
-  /* atrium display islands + service desk, centre lane kept
-     clear and every island-shop doorway lane kept clear: the
-     displays sit midway between the island rooms' door rows */
-  [[-9.5, 24], [9.5, 24], [-9.5, 8], [9.5, 8], [-9.5, -12], [9.5, -12]]
+  /* atrium display islands + service desk, all cleanly inside open atrium aisles
+     (never touching the x=+-8 south shop walls!) */
+  [[-9.5, 9], [9.5, 9], [-9.5, -12], [9.5, -12]]
     .forEach(function (dp, i) {
       if (floor === 6 && Math.abs(dp[1]) < 10) return; /* rally plaza */
       icyl(h, mat(0xe8e2da, 0.8), dp[0], 0.5, dp[1], 3.0, 1.0, 3.0, true);
       icyl(h, mat([0xc22e5c, 0x2e6f8f, 0xd8a83a][i % 3], 0.85), dp[0], 1.3, dp[1], 2.0, 0.6, 2.0, true);
       iobst(h, dp[0], dp[1], 1.85);
     });
-  counterDesk(h, -10.5, 35, 6.5, 1.7, 0x3a2440, "服務台", 0);
-  counterDesk(h, 10.5, 35, 6.5, 1.7, 0x3a2440, "退換貨", 0);
+  counterDesk(h, -10.0, 25.4, 4.8, 1.5, 0x3a2440, "服務台", Math.PI);
+  counterDesk(h, 10.0, 25.4, 4.8, 1.5, 0x3a2440, "退換貨", Math.PI);
   if (floor === 6) {
     zoneFloor(h, -13, -13, 13, 13, 0x6b4a7a, 3);
   }
@@ -13029,59 +13034,54 @@ function buildOuterGrounds(type, floor) {
    west. Stairs never sit on an exterior wall edge and can never
    be reached - or triggered - from outside the building. */
 function buildStairwell(layout, label, go, opts) {
-  /* Open-top stair ROOM tucked into a building corner: the back
-     wall sits flush against the north / south building wall and
-     the corner end wall flush against the side wall - the flight
-     never pokes through a wall and there is no void behind or
-     beside it. Steps are solid to the ground and the landing is a
-     solid block at the climb end. There is NO ceiling slab and no
-     ridge beam over the flight (user rule, police station): a
-     capped box read as a leftover elevator shaft, so the flight
-     itself stays visible from the hall - stairs only, and the one
-     enclosed shaft left in the game is the department store's
-     elevator. One entry door faces the hall at the low end.
-     ONE staircase, ONE direction, ONE plaque (user rule): an up
-     stair's flight climbs east-west toward the landing, a down
-     stair's flight descends toward it, and the room carries a
-     single destination plaque on its entry header - never a
-     second plaque, and never an up flight and a down flight
-     sharing one room. The 1F and 3F stairs on a middle floor
-     are two separate stair rooms at opposite corners. */
+  /* Intuitive directional stairwell:
+     - Left stairs (west): doorway on LEFT, treads rise smoothly left->right for UP stairs!
+     - Right stairs (east): doorway on RIGHT, treads step DOWNWARD right->left into a dark stairwell shaft for DOWN stairs (zero 2.5m wall blocking the doorway!).
+     - Portal covers the full stair flight width and closed end is partitioned off so the hero can never walk behind a half-wall and get stuck. */
   opts = opts || {};
   var down = !!opts.down;
   var x = layout.stairX, z = layout.stairZ, rotY = layout.rotY;
-  var lc = layout.climb * layout.dir; /* climb sign in local x */
-  var entryLX = -lc * 1.38; /* door centre, low corner end */
+  var lc = layout.climb * layout.dir; /* +1 or -1: direction from doorway end toward inner flight end */
+  var entryLX = -lc * 1.28; /* doorway centre aligned with layout.entryX */
   var g = wgroup(x, z, rotY);
-  var stepM = mat(0x8a939c, 0.85), stepM2 = mat(0x6e7884, 0.85),
-    railM = mat(0x39424e, 0.5, 0.6);
-  for (var i = 0; i < 7; i++) {
-    /* up: low at the entry end, climbing east-west to the landing.
-       down: high at the entry end, descending to the landing.
-       Alternating tread shades so the open flight reads as stairs
-       at a glance from the hall, never as a plain block. */
-    var top = down ? 0.36 * (7 - i) : 0.36 * (i + 1);
-    part(g, GEO.box, i % 2 ? stepM2 : stepM,
-      lc * (-2.456 + i * 0.628), top / 2, 0, 0.66, top, 4.24, true);
+  var stepM = mat(0x9aa4ae, 0.82), stepM2 = mat(0x76828e, 0.85),
+    pitM = mat(0x0f141c, 0.96), railM = mat(0x39424e, 0.45, 0.65);
+
+  if (!down) {
+    /* UP STAIRCASE: starts flush & low at entry end (-lc), climbs smoothly up toward +lc */
+    for (var i = 0; i < 7; i++) {
+      var top = 0.28 + 0.34 * i;
+      part(g, GEO.box, i % 2 ? stepM2 : stepM,
+        lc * (-2.38 + i * 0.62), top / 2, 0, 0.65, top, 4.24, true);
+    }
+    part(g, GEO.box, stepM, lc * 2.22, 1.33, 0, 1.12, 2.66, 4.24, true);
+    var railUp = part(g, GEO.cyl, railM, lc * -0.45, 1.92, -1.9, 0.11, 4.9, 0.11, true);
+    railUp.rotation.z = -lc * 1.10;
+    part(g, GEO.cyl, railM, lc * -2.38, 0.72, -1.9, 0.11, 1.44, 0.11, true);
+    part(g, GEO.cyl, railM, lc * 2.22, 2.05, -1.9, 0.11, 1.95, 0.11, true);
+  } else {
+    /* DOWN STAIRCASE: flush landing at entry end (-lc) stepping DOWNWARD into dark stairwell shaft (+lc) — never a cliff blocking the door! */
+    part(g, GEO.box, pitM, lc * 0.62, 0.11, 0, 4.35, 0.04, 4.26);
+    part(g, GEO.box, stepM, lc * -2.32, 0.13, 0, 1.15, 0.26, 4.24, true);
+    for (var j = 0; j < 6; j++) {
+      var dTop = Math.max(0.04, 0.23 - j * 0.036);
+      var shade = j < 2 ? (j % 2 ? stepM2 : stepM) : mat(j % 2 ? 0x454f5a : 0x2d3540, 0.9);
+      part(g, GEO.box, shade,
+        lc * (-1.42 + j * 0.64), dTop / 2 + 0.08, 0, 0.64, dTop, 4.18, true);
+    }
+    /* Descending stairwell side stringers & downward-sloping handrail */
+    var railDn = part(g, GEO.cyl, railM, lc * 0.15, 0.82, -1.9, 0.11, 4.6, 0.11, true);
+    railDn.rotation.z = lc * 1.36;
+    part(g, GEO.cyl, railM, lc * -2.10, 0.68, -1.9, 0.11, 1.36, 0.11, true);
+    part(g, GEO.cyl, railM, lc * 2.20, 0.26, -1.9, 0.11, 0.52, 0.11, true);
   }
-  /* solid landing at the climb end, at the height the flight
-     arrives at */
-  var landTop = down ? 0.36 : 2.8;
-  part(g, GEO.box, stepM, lc * 2.2, landTop / 2, 0,
-    1.14, landTop, 4.24, true);
-  /* handrail along the back wall (the hall side stays open for
-     the entry door), sloped with the flight */
-  var rail = part(g, GEO.cyl, railM, lc * -0.57, 1.85, -1.9,
-    0.11, 5.0, 0.11, true);
-  rail.rotation.z = (down ? lc : -lc) * 1.08;
-  part(g, GEO.cyl, railM, lc * -2.456, down ? 2.15 : 0.75, -1.9,
-    0.11, down ? 2.1 : 1.5, 0.11, true);
-  part(g, GEO.cyl, railM, lc * 2.2, down ? 0.75 : 2.15, -1.9,
-    0.11, down ? 1.5 : 2.1, 0.11, true);
-  /* stair-room walls: back + both ends + hall wall with the one
-     entry door gap at the low end. No board on the outside of
-     the back wall - that face is flush against the building
-     wall behind it. */
+
+  /* Threshold welcome mat + high-contrast directional arrow right at the doorway */
+  var matCol = down ? 0x2b425c : 0x2b5442;
+  part(g, GEO.box, mat(matCol, 0.92), entryLX, 0.20, 2.45, 2.85, 0.04, 1.35);
+  part(g, GEO.box, mat(0xffe27a, 0.75), entryLX, 0.225, 2.15, 0.36, 0.03, 0.75);
+
+  /* Stair-room walls: back + both ends + hall wall with wide 3.1m clear doorway at entryLX */
   var stairWallM = mat(0xb8b0a0, 0.92);
   part(g, GEO.box, stairWallM, 0, 1.55, -2.3, 6.26, 3.1, 0.36, true);
   [-1, 1].forEach(function (sd) {
@@ -13089,40 +13089,38 @@ function buildStairwell(layout, label, go, opts) {
     part(g, GEO.box, mat(0x8a7a62, 0.9), sd * 2.95, 3.18, 0,
       0.44, 0.16, 5.06, true);
   });
-  [[-3.13, entryLX - 1.4], [entryLX + 1.4, 3.13]].forEach(function (sg) {
+  [[-3.13, entryLX - 1.52], [entryLX + 1.52, 3.13]].forEach(function (sg) {
     var w = sg[1] - sg[0];
     if (w < 0.25) return;
     part(g, GEO.box, stairWallM, (sg[0] + sg[1]) / 2, 1.55, 2.3,
       w, 3.1, 0.36, true);
   });
-  /* no ceiling slab, no ridge beam: the open flight is the whole
-     point - a capped stair room looked like a leftover elevator
-     shaft (police station, user report). Only the department
-     store's elevators keep an enclosed shaft. */
-  /* entry header so the door reads as a doorway from the hall */
-  part(g, GEO.box, mat(0x59626b, 0.9), entryLX, 3.0, 2.3,
-    3.2, 0.42, 0.4, true);
-  /* THE one plaque for this staircase, on its entry header,
-     facing the hall (south at a north corner, north at a south
-     one) - exactly one destination label per staircase. */
-  signBoard(g, entryLX, 3.0, 2.53, 3.6, 0.62, label,
-    "#20303c", "#ffe27a", 0);
-  /* collision: back wall, end walls, hall wall either side of
-     the door gap - the doorway itself stays completely clear */
+  /* Sleek doorway header + clear plaque (plus south-facing plaque on south corners so camera always reads it!) */
+  part(g, GEO.box, mat(0x59626b, 0.9), entryLX, 3.04, 2.3,
+    3.24, 0.34, 0.38, true);
+  var signBg = down ? "#1c2d42" : "#1e3d32";
+  signBoard(g, entryLX, 3.04, 2.52, 3.6, 0.62, label, signBg, "#ffe27a", 0);
+  if (!layout.north) {
+    signBoard(g, entryLX, 3.42, -2.10, 3.6, 0.64, label, signBg, "#ffe27a", Math.PI);
+  }
+
+  /* Collision: outer stair-room walls + anti-pocket guide on the closed end so hero never wedges behind the half-wall */
   var room = layout.room;
-  addWall(x, layout.north ? room.minZ + 0.18 : room.maxZ - 0.18,
-    6.26, 0.36);
+  addWall(x, layout.north ? room.minZ + 0.18 : room.maxZ - 0.18, 6.26, 0.36);
   addWall(room.minX + 0.18, z, 0.36, 4.96);
   addWall(room.maxX - 0.18, z, 0.36, 4.96);
-  [[room.minX, layout.entryX - 1.4],
-   [layout.entryX + 1.4, room.maxX]].forEach(function (sg) {
+  [[room.minX, layout.entryX - 1.52],
+   [layout.entryX + 1.52, room.maxX]].forEach(function (sg) {
     var w = sg[1] - sg[0];
     if (w < 0.25) return;
-    addWall((sg[0] + sg[1]) / 2, layout.entryZ - layout.dir * 0.18,
-      w, 0.36);
+    addWall((sg[0] + sg[1]) / 2, layout.entryZ - layout.dir * 0.18, w, 0.36);
   });
-  smokeBank(x + layout.climb * 1.9, z, 0.55, rotY);
-  portals.push({ x: layout.entryX, z: layout.entryZ, hw: 1.9, hd: 2.6,
+  /* Block the far landing corner pocket so walking into the flight triggers transition cleanly without getting trapped */
+  addWall(x + layout.climb * 2.35, z, 1.35, 4.6, { los: false });
+
+  smokeBank(x + layout.climb * 1.4, z, 0.55, rotY);
+  /* Trigger spans the full stair flight inside the stair room! */
+  portals.push({ x: layout.entryX, cx: x, z: layout.entryZ, hw: 2.85, hd: 2.6,
     kind: "stair", label: label, go: go, rotY: rotY,
     corner: opts.corner || null,
     destFloor: opts.destFloor == null ? null : opts.destFloor });
@@ -13847,11 +13845,11 @@ function shelfUnit(h, x, z, w, d, frameCol, prodCols) {
     for (var i = 0; i < n; i++) {
       var off = (i - (n - 1) / 2) * (len - 1.2) / n;
       ibox(h, mat(prodCols[(lv + i) % prodCols.length], 0.88),
-        horiz ? x + off : x, 0.55 + lv * 0.66, horiz ? z + d / 2 + 0.04 : z + off,
-        horiz ? (len - 1.4) / n : 0.09, 0.46, horiz ? 0.09 : (len - 1.4) / n);
+        horiz ? x + off : x + w / 2 - 0.03, 0.55 + lv * 0.66, horiz ? z + d / 2 - 0.03 : z + off,
+        horiz ? (len - 1.4) / n : 0.08, 0.46, horiz ? 0.08 : (len - 1.4) / n);
       ibox(h, mat(prodCols[(lv + i + 2) % prodCols.length], 0.88),
-        horiz ? x + off : x, 0.55 + lv * 0.66, horiz ? z - d / 2 - 0.04 : z + off,
-        horiz ? (len - 1.4) / n : 0.09, 0.46, horiz ? 0.09 : (len - 1.4) / n);
+        horiz ? x + off : x - w / 2 + 0.03, 0.55 + lv * 0.66, horiz ? z - d / 2 + 0.03 : z + off,
+        horiz ? (len - 1.4) / n : 0.08, 0.46, horiz ? 0.08 : (len - 1.4) / n);
     }
   }
   isolid(h, x, z, w + 0.12, d + 0.12);
@@ -16357,7 +16355,9 @@ function placeResidents(entry, count, bruteCount) {
     if (region.type === "hospital" && pos.z < HOSPITAL_FENCE_Z + 2) return;
     var h = r.inside || hideoutAt(pos.x, pos.z);
     if (Math.hypot(pos.x - entry.x, pos.z - entry.z) <
-        (h && region.type !== "lab" ? 15 : entryMin)) return;
+        (h && !h.fullArea && region.type !== "lab" ? 15 : entryMin)) return;
+    /* Never spawn initial open/corridor zombies inside the player's starting screen view! */
+    if ((!h || h.fullArea) && isPointOnPlayerScreen(pos.x, pos.z, 0.16, entry.x, entry.z)) return;
     if (pointInVerticalCore(pos.x, pos.z, 0.5)) return;
     if (pointInRouteLane(pos.x, pos.z, 0.4)) return;
     pool.push({ x: pos.x, z: pos.z, inside: h || null,
@@ -16368,17 +16368,21 @@ function placeResidents(entry, count, bruteCount) {
   var haveIn = pool.filter(function (c) { return c.zone === "in"; }).length;
   var haveOut = pool.length - haveIn;
   var guard = 0;
-  while (guard++ < wantIn * 3 && haveIn < wantIn) {
+  while (guard++ < wantIn * 4 && haveIn < wantIn) {
     /* indoor lurkers may sit a little closer to the landing
-       corner - they are behind walls and dormant */
+       corner - they are behind walls and dormant (full-area floors stay off-screen!) */
     var si = residentRandomSpot(entry, "in",
       region.type === "lab" ? entryMin : 15);
-    if (si) { pool.push(si); haveIn++; }
+    if (si && (!si.inside || !si.inside.fullArea || !isPointOnPlayerScreen(si.x, si.z, 0.16, entry.x, entry.z))) {
+      pool.push(si); haveIn++;
+    }
   }
   guard = 0;
-  while (guard++ < wantOut * 3 && haveOut < wantOut) {
+  while (guard++ < wantOut * 4 && haveOut < wantOut) {
     var so = residentRandomSpot(entry, "out", entryMin);
-    if (so) { pool.push(so); haveOut++; }
+    if (so && !isPointOnPlayerScreen(so.x, so.z, 0.16, entry.x, entry.z)) {
+      pool.push(so); haveOut++;
+    }
   }
   shuffle(pool);
   /* per-building capacity: a small stall holds a few lurkers, a
@@ -17236,35 +17240,39 @@ function buildBat() {
   return g;
 }
 function buildKnife() {
-  /* Liquid-Silver Swept-Hilt Cane-Saber:
-     Curved mirror-steel saber blade, dark fuller + glowing cyan aether vein,
-     Victorian S-scroll silver/gold basket crossguard & sapphire pommel */
+  /* Silver-Palace Knightly Longsword (白銀騎士長劍):
+     Long straight double-edged mirror-silver blade (~1.16m reach), deep blued fuller +
+     glowing aether rune core, winged silver/gold cruciform crossguard & wheel pommel */
   var g = new THREE.Group();
-  var mirrorBlade = flatMat(0xf4f9ff, 0.10, 0.96, 1.25);
-  var fullerDark = flatMat(0x1f2d44, 0.28, 0.85, 0.9);
-  var silver = flatMat(0xeef5fc, 0.16, 0.94, 1.15);
+  var mirrorBlade = flatMat(0xf4f9ff, 0.09, 0.96, 1.25);
+  var fullerDark = flatMat(0x1b2940, 0.28, 0.86, 0.95);
+  var silver = flatMat(0xeef5fc, 0.15, 0.95, 1.18);
   var gold = flatMat(0xf2cf74, 0.22, 0.88, 1.05);
-  var aether = new THREE.MeshStandardMaterial({ color: 0x52dcff, emissive: 0x1e98e8, emissiveIntensity: 1.4, roughness: 0.2 });
-  var blade = smesh(g, extrudeGeo("saberBladeSP2",
-    [[-0.038, 0.15], [0.044, 0.16], [0.056, 0.56], [0.044, 0.86], [-0.012, 1.06],
-     [-0.042, 0.76], [-0.038, 0.42]], 0.018, 0.006), mirrorBlade, 0, 0, 0, true);
+  var aether = new THREE.MeshStandardMaterial({ color: 0x52dcff, emissive: 0x1e98e8, emissiveIntensity: 1.45, roughness: 0.2 });
+  /* Straight symmetric double-edged longsword blade */
+  var blade = smesh(g, extrudeGeo("longswordBladeSP",
+    [[-0.048, 0.16], [-0.042, 0.62], [-0.028, 1.02], [0, 1.24],
+     [0.028, 1.02], [0.042, 0.62], [0.048, 0.16]], 0.020, 0.006), mirrorBlade, 0, 0, 0, true);
   blade.rotation.y = Math.PI / 2;
-  /* Fuller groove + glowing liquid-silver energy line */
-  part(g, GEO.box, fullerDark, 0, 0.54, -0.006, 0.024, 0.56, 0.016);
-  part(g, GEO.box, aether, 0, 0.50, -0.004, 0.027, 0.44, 0.006);
-  /* Ornate Victorian Swept Basket Hilt + Knuckle Bow */
-  var guard = smesh(g, extrudeGeo("saberGuardSP2",
-    [[-0.17, 0.12], [-0.06, 0.165], [0.07, 0.165], [0.18, 0.20],
-     [0.15, 0.135], [-0.14, 0.095]], 0.038, 0.01), gold, 0, 0, 0, true);
+  /* Central fuller groove + glowing liquid-silver rune vein + ricasso collar */
+  part(g, GEO.box, fullerDark, 0, 0.58, 0, 0.024, 0.68, 0.020);
+  part(g, GEO.box, aether, 0, 0.54, 0, 0.027, 0.52, 0.007);
+  part(g, GEO.box, silver, 0, 0.22, 0, 0.028, 0.11, 0.098, true);
+  /* Winged Cruciform Crossguard + Sapphire Core Gem */
+  var guard = smesh(g, extrudeGeo("longswordGuardSP",
+    [[-0.21, 0.19], [-0.14, 0.155], [-0.05, 0.168], [0.05, 0.168],
+     [0.14, 0.155], [0.21, 0.19], [0.17, 0.125], [-0.17, 0.125]], 0.040, 0.010), silver, 0, 0, 0, true);
   guard.rotation.y = Math.PI / 2;
-  /* Knuckle guard bow curving from crossguard down to pommel */
-  smesh(g, tubeGeo("knuckleBowSP",
-    [v3(0, 0.15, 0.12), v3(0, 0.02, 0.145), v3(0, -0.15, 0.08), v3(0, -0.19, 0)],
-    [0.012, 0.014, 0.012, 0.010], 10), silver, 0, 0, 0);
-  part(g, GEO.sph, aether, 0, 0.155, 0, 0.046, 0.052, 0.042);
-  smesh(g, profileGeo("saberGripSP2", [[-0.19, 0.02, 1, 0.82], [-0.15, 0.046, 1, 0.84],
-    [0, 0.050, 1, 0.84], [0.13, 0.044, 1, 0.82]], 20), flatMat(0x1b1412, 0.55), 0, 0, 0, true);
-  part(g, GEO.sph, gold, 0, -0.20, 0, 0.058, 0.058, 0.052);
+  part(g, GEO.box, gold, 0, 0.155, 0, 0.052, 0.048, 0.14);
+  part(g, GEO.sph, aether, 0, 0.155, 0, 0.056, 0.056, 0.046);
+  /* Two-handed leather-bound longsword grip + silver wire rings + wheel pommel */
+  smesh(g, profileGeo("longswordGripSP", [[-0.22, 0.022, 1, 0.82], [-0.18, 0.045, 1, 0.84],
+    [-0.02, 0.050, 1, 0.84], [0.13, 0.046, 1, 0.82]], 20), flatMat(0x1b1412, 0.52), 0, 0, 0, true);
+  [-0.04, -0.11].forEach(function (gy) {
+    part(g, GEO.cyl, silver, 0, gy, 0, 0.054, 0.012, 0.054);
+  });
+  part(g, GEO.cyl, gold, 0, -0.235, 0, 0.072, 0.036, 0.072);
+  part(g, GEO.sph, silver, 0, -0.235, 0, 0.048, 0.048, 0.048);
   return g;
 }
 function buildPistol() {
@@ -19498,9 +19506,10 @@ function updateProjectiles(dt) {
     var nz = pr.z + Math.cos(pr.angle) * step;
     var blocked = false;
     if (pr.kind === "bow") {
-      /* over every obstacle; building walls (line-of-sight walls) stop it */
+      /* over low obstacles; building/partition walls stop it cleanly without clipping through! */
       if (!losClear(pr.x, pr.z, nx, nz)) blocked = true;
     } else {
+      collQuery(nx, nz);
       if (pointInObstacle(nx, nz)) blocked = true;
       else {
         for (var wi = 0; wi < collWallOut.length && !blocked; wi++) {
@@ -19509,7 +19518,10 @@ function updateProjectiles(dt) {
         }
       }
     }
-    pr.x = nx; pr.z = nz; pr.travelled += step;
+    if (!blocked) {
+      pr.x = nx; pr.z = nz;
+    }
+    pr.travelled += step;
     var prog = Math.min(1, pr.travelled / pr.range);
     var y = pr.kind === "bow"
       ? 1.4 + Math.sin(prog * Math.PI) * 2.5
@@ -20162,7 +20174,7 @@ var interactTarget = null;
    obstacles; darts are stopped by them. */
 var WEAPONS_ALL = [
   { key: "bat", name: "棍子", label: "揮棍", dmg: 1, range: 3.15, cd: 0.38, kb: 8.5, kind: "melee" },
-  { key: "knife", name: "短刃", label: "揮刃", dmg: 2, range: 2.95, cd: 0.26, kb: 6, kind: "melee" },
+  { key: "knife", name: "長劍", label: "揮劍", dmg: 2, range: 3.18, cd: 0.26, kb: 6, kind: "melee" },
   { key: "shotgun", name: "散彈槍", label: "開槍", dmg: 3, range: 11, cd: 0.78, kb: 11, kind: "shotgun", ammo: "shells", ammoName: "霰彈" },
   { key: "dart", name: "飛鏢", label: "射鏢", dmg: 2, range: 15, cd: 0.42, kb: 5, kind: "dart", ammo: "darts", ammoName: "飛鏢" },
   { key: "pistol", name: "手槍", label: "開槍", dmg: 2, range: 13, cd: 0.34, kb: 6, kind: "pistol", ammo: "bullets", ammoName: "子彈" },
@@ -21518,9 +21530,9 @@ function startRegion(type, entrySide, opts) {
      A parabolic arrival keeps the flight camera instead - it is
      already side-tracking the arc and swings home on landing. */
   if (!opts.arcIn) {
-    camPos.set(P.x, FLOOR_Y + (portrait ? 16.4 : 14.6),
-      P.z + (portrait ? 11.8 : 11.6));
-    camLook.set(P.x, FLOOR_Y + 0.8, P.z - 1.6);
+    camPos.set(P.x, FLOOR_Y + (portrait ? 14.8 : 13.2),
+      P.z + (portrait ? 10.6 : 10.4));
+    camLook.set(P.x, FLOOR_Y + 0.85, P.z - 1.5);
   }
   camLeadX = 0; camLeadZ = 0;
   if (opts.arcIn) {
@@ -21756,7 +21768,7 @@ function checkPortals() {
   if (exitCooldown > 0) return false;
   for (var i = 0; i < portals.length; i++) {
     var pt = portals[i];
-    var dx = P.x - pt.x, dz = P.z - pt.z;
+    var dx = P.x - (pt.cx != null ? pt.cx : pt.x), dz = P.z - pt.z;
     /* inverse of the group's Y rotation, so a stair core rotated
        against a side wall triggers only from its real entry side */
     var cos = Math.cos(pt.rotY), sin = Math.sin(pt.rotY);
@@ -21766,7 +21778,7 @@ function checkPortals() {
        all - walking past the outside of the wall can never send
        you straight up to 2F */
     var inside = pt.kind === "stair"
-      ? (Math.abs(lx) < pt.hw && lz < -0.6 && lz > -4.4 && !!hideoutAt(P.x, P.z))
+      ? (Math.abs(lx) < pt.hw && lz < -0.38 && lz > -4.65 && !!hideoutAt(P.x, P.z))
       : (Math.abs(lx) < pt.hw && Math.abs(lz) < pt.hd);
     if (inside) { pt.go(); return true; }
   }
@@ -22376,6 +22388,28 @@ function createZombie(x, z, brute, opts) {
   zombies.push(zomb);
   return zomb;
 }
+/* Exact camera-frustum off-screen check: guarantees zombies ONLY spawn outside the visible viewport! */
+function isPointOnPlayerScreen(wx, wz, padNDC, refX, refZ) {
+  var fx = refX != null ? refX : (P ? P.x : 0);
+  var fz = refZ != null ? refZ : (P ? P.z : 0);
+  var portrait = camera.aspect < 0.85;
+  var ey = FLOOR_Y + (portrait ? 14.8 : 13.2);
+  var ez = fz + (portrait ? 10.6 : 10.4);
+  var ly = FLOOR_Y + 0.85, lz = fz - 1.5;
+  var fdy = ly - ey, fdz = lz - ez;
+  var flen = Math.hypot(fdy, fdz) || 1;
+  fdy /= flen; fdz /= flen;
+  /* Right = (1, 0, 0), Up = R x F = (0, -fdz, fdy) */
+  var vx = wx - fx, vy = (FLOOR_Y + 0.9) - ey, vz = wz - ez;
+  var depth = vy * fdy + vz * fdz;
+  if (depth <= 0.4) return false;
+  var tanY = Math.tan((camera.fov || 58) * Math.PI / 360);
+  var tanX = tanY * (camera.aspect || 0.55);
+  var ndcX = Math.abs(vx) / (depth * tanX);
+  var ndcY = Math.abs(-vy * fdz + vz * fdy) / (depth * tanY);
+  var lim = 1 + (padNDC == null ? 0.22 : padNDC);
+  return ndcX < lim && ndcY < lim;
+}
 function nextSpawnEdge() {
   /* Shuffled-bag rotation over 16 edge slots (four sides, four bands
      each): every slot is used once before any repeats, never twice
@@ -22418,8 +22452,9 @@ function nextSpawnEdge() {
     var slot = spawnBag.shift();
     var p = sidePoint(slot.side, slot.along, 8);
     var dHero = P ? Math.hypot(p.x - P.x, p.z - P.z) : 999;
-    if (dHero > farthestD) { farthestD = dHero; farthest = slot; }
-    if (dHero < 18 && spawnBag.length) {
+    var onScr = P ? isPointOnPlayerScreen(p.x, p.z, 0.25) : false;
+    if (!onScr && dHero > farthestD) { farthestD = dHero; farthest = slot; }
+    if ((onScr || dHero < 20) && spawnBag.length) {
       spawnBag.push(slot);
       continue;
     }
@@ -22458,14 +22493,15 @@ function spawnReinforcement() {
     spots.forEach(function (sp) {
       cand.push({ x: sp[0] + rand(-2, 2), z: sp[1] + rand(-2, 2) });
     });
-    for (var ci = 0; ci < 8; ci++) {
-      var rs = residentRandomSpot(P, "in", 14);
+    for (var ci = 0; ci < 22; ci++) {
+      var rs = residentRandomSpot(P, "in", 18);
       if (rs) cand.push(rs);
     }
     var best = null, bestScore = -1;
     cand.forEach(function (c) {
       var heroD = Math.hypot(c.x - P.x, c.z - P.z);
-      if (heroD < 14) return;
+      /* Strictly outside the visible camera viewport! */
+      if (heroD < 18 || isPointOnPlayerScreen(c.x, c.z, 0.24)) return;
       var nearD = 60;
       zombies.forEach(function (z) {
         if (z.dying > 0) return;
@@ -22487,7 +22523,11 @@ function spawnReinforcement() {
   }
   var slot = nextSpawnEdge();
   var outside = sidePoint(slot.side,
-    clamp(slot.along + rand(-5, 5), -BOUND + 8, BOUND - 8), rand(6, 10.5));
+    clamp(slot.along + rand(-5, 5), -BOUND + 8, BOUND - 8), rand(7.5, 12.5));
+  if (P && isPointOnPlayerScreen(outside.x, outside.z, 0.22)) {
+    /* Push further into off-screen fog if hero is standing right by this border */
+    outside = sidePoint(slot.side, clamp(slot.along, -BOUND + 8, BOUND - 8), 22);
+  }
   var home = null;
   if (region.type === "maze") {
     home = sidePoint(slot.side, rand(-3, 3), -rand(7, 13));
@@ -22630,17 +22670,24 @@ function spawnPickup(kind, x, z) {
     }
     if (!spot) return;
     x = spot.x; z = spot.z;
-  } else if (kind !== "coin" && (bushAt(x, z) || !isClearSpot(x, z, 1.2, true))) {
-    /* e.g. a brute died in the grass: drop beside the patch, not on it.
-       A drop inside a building stays inside that building. A coin
-       always drops exactly where the zombie fell, so the 15% roll
-       is never quietly eaten by placement. */
+  } else if (kind === "coin") {
+    /* Keep dropped coins out of walls/cabinets and on the same side of any wall as the fallen zombie! */
+    var coinObj = { x: x, z: z };
+    pushOutOfObstacles(coinObj, 0.72, true, false, x, z);
+    if (losClear(x, z, coinObj.x, coinObj.z)) {
+      x = coinObj.x; z = coinObj.z;
+    }
+  } else if (bushAt(x, z) || !isClearSpot(x, z, 1.2, true)) {
+    /* e.g. a brute died in the grass or against a wall: drop beside it on the SAME side of walls (never through a wall!) */
+    var ox = x, oz = z;
     var found = null;
-    for (var r = 2; r <= 7 && !found; r += 1.2) {
+    for (var r = 1.6; r <= 7 && !found; r += 1.1) {
       for (var a = 0; a < 8 && !found; a++) {
-        var nx = x + Math.cos(a * Math.PI / 4) * r;
-        var nz = z + Math.sin(a * Math.PI / 4) * r;
-        if (!bushAt(nx, nz) && isClearSpot(nx, nz, 1.2, true)) found = { x: nx, z: nz };
+        var nx = ox + Math.cos(a * Math.PI / 4) * r;
+        var nz = oz + Math.sin(a * Math.PI / 4) * r;
+        if (!bushAt(nx, nz) && isClearSpot(nx, nz, 1.2, true) && losClear(ox, oz, nx, nz)) {
+          found = { x: nx, z: nz };
+        }
       }
     }
     if (!found) return;
@@ -22677,40 +22724,37 @@ function spawnPickup(kind, x, z) {
 var CHAR_INTRO = {
   alice: {
     name: "愛麗絲 ALICE",
-    weapons: "武器：棍子・短刃・手槍・弓箭",
+    weapons: "武器：棍子・長劍・手槍・弓箭",
     stats: [["力量", 58], ["速度", 95], ["耐力", 70], ["射程", 90]]
   },
   rebecca: {
     name: "蕾貝卡 REBECCA",
-    weapons: "武器：棍子・短刃・手槍・散彈槍",
+    weapons: "武器：棍子・長劍・手槍・散彈槍",
     stats: [["力量", 80], ["速度", 86], ["耐力", 86], ["射程", 76]]
   }
 };
-/* Showcase geometry: waiting spots flank the stage; the showcase
-   spot is centre-front, closer to the camera, so the selected hero
-   visibly pops out toward the player and floats above the ring. */
+/* Showcase geometry: slightly zoomed in so both heroines read larger & clearer on the title stage! */
 var WAIT_SPOT = {
-  alice: { x: -1.18, z: 0.75, face: 0.20 },
-  rebecca: { x: 1.18, z: 0.75, face: -0.20 }
+  alice: { x: -1.06, z: 0.86, face: 0.20 },
+  rebecca: { x: 1.06, z: 0.86, face: -0.20 }
 };
-var SHOWCASE = { x: 0, z: 1.15, floatY: 0.04, scaleMul: 0.95 };
+var SHOWCASE = { x: 0, z: 1.22, floatY: 0.04, scaleMul: 1.02 };
 function titleScaleK() {
-  return document.body.classList.contains("has-save") ? 0.93 : 1;
+  return document.body.classList.contains("has-save") ? 0.94 : 1;
 }
 function waitScaleMul() {
-  return (camera.aspect < 0.85 ? 1.18 : 1.04) * titleScaleK();
+  return (camera.aspect < 0.85 ? 1.26 : 1.12) * titleScaleK();
 }
 function showcaseParams() {
   return camera.aspect < 0.85
-    ? { z: 1.25, floatY: 0.03, scaleMul: 1.38 * titleScaleK() }
-    : { z: 0.45, floatY: 0.03, scaleMul: 1.18 * titleScaleK() };
+    ? { z: 1.32, floatY: 0.03, scaleMul: 1.46 * titleScaleK() }
+    : { z: 0.56, floatY: 0.03, scaleMul: 1.26 * titleScaleK() };
 }
-/* Coastal camera framing: slightly lower eye-level looking out over
-   the heroes, golden sand, turquoise surf, and ocean horizon! */
+/* Coastal camera framing: zoomed in slightly closer so characters & details are crystal-clear! */
 function titleCamParams() {
   return camera.aspect < 0.85
-    ? { y: 1.98, z: 8.6, lookY: 1.12 }
-    : { y: 1.92, z: 7.8, lookY: 1.15 };
+    ? { y: 1.96, z: 7.5, lookY: 1.14 }
+    : { y: 1.90, z: 6.8, lookY: 1.16 };
 }
 /* The enlarged hero faces front and does NOT rotate - the face,
    vest/jacket and bandolier stay readable the whole browse. */
@@ -23499,7 +23543,7 @@ function shopItems() {
       disabled: P.hp >= 100, disabledText: "HP 已滿" },
     { key: "bullets90", name: "子彈 ×90", desc: "手槍子彈・大包裝", price: 40 },
     heavyAmmo,
-    { key: "weapon-knife", name: "短刃", desc: "武器・近戰", price: 60,
+    { key: "weapon-knife", name: "長劍", desc: "武器・近戰長劍", price: 60,
       disabled: W.owned.knife, disabledText: "已擁有" },
     { key: "drink", name: "體力飲料", desc: "體力全滿", price: 60,
       disabled: P.stamina >= 100 && !P.exhausted, disabledText: "體力已滿" },
@@ -23527,8 +23571,12 @@ function shopItems() {
    only supplies glow) and trigger once on the first zombie that
    steps on them - never on the hero, never on the super zombie. */
 function placeTrap(kind) {
+  var tp = { x: P.x, z: P.z };
+  pushOutOfObstacles(tp, 0.78, true, false, P.x, P.z);
+  var tx = losClear(P.x, P.z, tp.x, tp.z) ? tp.x : P.x;
+  var tz = losClear(P.x, P.z, tp.x, tp.z) ? tp.z : P.z;
   var g = new THREE.Group();
-  g.position.set(P.x, FLOOR_Y + 0.06, P.z);
+  g.position.set(tx, FLOOR_Y + 0.06, tz);
   var steel = flatMat(0xdce6f2, 0.24, 0.90, 1.0);
   var darkIron = flatMat(0x28303c, 0.42, 0.80, 0.85);
   var brass = flatMat(0xe8c060, 0.28, 0.86, 1.0);
@@ -23558,7 +23606,7 @@ function placeTrap(kind) {
     }
   }
   worldGroup.add(g);
-  traps.push({ kind: kind, x: P.x, z: P.z, group: g, phase: rand(0, 6.28) });
+  traps.push({ kind: kind, x: tx, z: tz, group: g, phase: rand(0, 6.28) });
 }
 function updateTraps(dt) {
   for (var i = traps.length - 1; i >= 0; i--) {
@@ -24195,7 +24243,13 @@ function doAttack() {
     var tfx = Math.sin(P.angle), tfz = Math.cos(P.angle);
     if (wpn.kind === "bow") { SFX.bow(); makeNoise(P.x, P.z, 6, 2); }
     else { SFX.dart(); makeNoise(P.x, P.z, 5, 2); }
-    spawnProjectile(wpn.kind, P.x + tfx * 0.8, P.z + tfz * 0.8, P.angle, wpn);
+    var spX = P.x + tfx * 0.75, spZ = P.z + tfz * 0.75;
+    /* Prevent spawning projectile on the far side of a wall when hero stands flush against a wall! */
+    if (!losClear(P.x, P.z, spX, spZ)) {
+      burst(P.x + tfx * 0.38, 1.35, P.z + tfz * 0.38, 0x8a7a5c, 6, 1.2, 1.6);
+    } else {
+      spawnProjectile(wpn.kind, spX, spZ, P.angle, wpn);
+    }
     spendAmmo(wpn);
   } else {
     aimAssist(wpn.range + 1.4, 2.35);
@@ -25283,7 +25337,8 @@ function updateZombies(dt) {
     for (var zs = 0; zs < zSteps; zs++) {
       z.x += z.vx * dt / zSteps;
       z.z += z.vz * dt / zSteps;
-      pushOutOfObstacles(z, z.radius, false, true);
+      /* 0.82m wall clearance prevents outstretched zombie arms from poking through 0.30m partition walls! */
+      pushOutOfObstacles(z, Math.max(z.radius, 0.82), false, true);
     }
     var targetAngle = Math.atan2(dirx, dirz);
     z.angle += angleDiff(targetAngle, z.angle) * Math.min(1, 5 * dt);
@@ -26000,7 +26055,7 @@ function drawMinimapBase(c, S, half, scale, mx, mz) {
     if (pt.kind !== "stair") return;
     /* one staircase, one icon, labelled with the one floor it
        leads to - the 1F and 3F stairs read differently */
-    facilityIcon(pt.x, pt.z, pt.destFloor ? pt.destFloor + "F" : "階");
+    facilityIcon(pt.cx != null ? pt.cx : pt.x, pt.z, pt.destFloor ? pt.destFloor + "F" : "階");
   });
   if (guards.length) {
     /* hospital fence line with the checkpoint gate gap */
@@ -26671,8 +26726,8 @@ function frame() {
     if (gateFlash > 0) gateFlash -= dt;
     var focusX = P ? P.x : 0, focusZ = P ? P.z : 0;
     var portrait = camera.aspect < 0.85;
-    var offY = (portrait ? 16.4 : 14.6) + (state === "title" ? 0 : FLOOR_Y);
-    var offZ = portrait ? 11.8 : 11.6;
+    var offY = (portrait ? 14.8 : 13.2) + (state === "title" ? 0 : FLOOR_Y);
+    var offZ = portrait ? 10.6 : 10.4;
     if (state === "title") {
       var tcp = titleCamParams();
       offY = tcp.y; offZ = tcp.z;
@@ -26730,8 +26785,8 @@ function frame() {
       /* Title framing aims a little lower so the showcased hero's
          whole body (head to boots) sits inside the stage window. */
       camLookDesired.set(camPos.x,
-        state === "title" ? titleCamParams().lookY : FLOOR_Y + 0.8,
-        camPos.z - offZ - (state === "title" ? 0.4 : 1.6));
+        state === "title" ? titleCamParams().lookY : FLOOR_Y + 0.85,
+        camPos.z - offZ - (state === "title" ? 0.4 : 1.5));
     }
     camLook.lerp(camLookDesired, 1 - Math.exp(-lookRate * dt));
     camera.lookAt(camLook);
