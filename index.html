@@ -8094,145 +8094,99 @@ function containerHome(x, z, vertical, color) {
 function facadeTexture(kind, base) {
   var c = document.createElement("canvas"); c.width = 512; c.height = 160;
   var g = c.getContext("2d");
-  g.fillStyle = base; g.fillRect(0, 0, 512, 160);
-  g.fillStyle = "rgba(0,0,0,.16)";
+  /* Modern architectural porcelain / anodized aluminum cladding base */
+  var bgGrad = g.createLinearGradient(0, 0, 0, 160);
+  bgGrad.addColorStop(0, "#eef2f6");
+  bgGrad.addColorStop(0.5, base || "#dce3ec");
+  bgGrad.addColorStop(1, "#cfd8e2");
+  g.fillStyle = bgGrad; g.fillRect(0, 0, 512, 160);
+  /* Crisp architectural panel reveal seams & spandrel band */
+  g.fillStyle = "rgba(26,36,48,0.14)";
   for (var px = 0; px <= 512; px += 64) g.fillRect(px, 0, 2, 160);
-  g.fillRect(0, 79, 512, 3);
+  g.fillStyle = "#222c38"; g.fillRect(0, 0, 512, 8);
+  g.fillRect(0, 80, 512, 5);
+  g.fillRect(0, 152, 512, 8);
+
   var i, x, y;
-  if (kind === "factory") {
-    for (i = 0; i < 6; i++) {
-      x = 22 + i * 84;
-      g.fillStyle = "#22282c"; g.fillRect(x, 26, 52, 44);
-      g.fillStyle = "rgba(255,255,255,.14)";
-      for (var v = 0; v < 4; v++) g.fillRect(x + 4, 32 + v * 10, 44, 3);
-      g.fillStyle = "#39424a"; g.fillRect(x + 8, 96, 36, 34);
-      g.fillStyle = "rgba(120,135,150,.5)"; g.fillRect(x + 12, 100, 28, 10);
-    }
-    for (i = -1; i < 18; i++) {
-      g.fillStyle = i % 2 ? "#1c1c1c" : "#d8c95a";
-      g.beginPath();
-      g.moveTo(i * 32, 160); g.lineTo(i * 32 + 16, 142);
-      g.lineTo(i * 32 + 32, 142); g.lineTo(i * 32 + 16, 160);
-      g.fill();
-    }
-  } else if (kind === "gym") {
-    for (i = 0; i < 10; i++) {
-      x = 16 + i * 50;
-      g.fillStyle = "#1a2634"; g.fillRect(x, 30, 38, 62);
-      g.fillStyle = "rgba(160,205,240,.35)"; g.fillRect(x + 3, 33, 32, 20);
-      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x + 17, 30, 3, 62);
-    }
-    g.fillStyle = "#c22e1e"; g.fillRect(0, 118, 512, 10);
-    g.fillStyle = "#f2f0e8"; g.fillRect(0, 132, 512, 6);
-  } else if (kind === "police") {
-    /* navy station: barred windows, blue band, gold badge (matte) */
-    for (i = 0; i < 8; i++) {
-      x = 24 + i * 60;
-      g.fillStyle = "#1a2634"; g.fillRect(x, 22, 40, 52);
-      g.fillStyle = "rgba(160,205,240,.28)"; g.fillRect(x + 3, 25, 34, 18);
-      g.fillStyle = "rgba(0,0,0,.45)";
-      for (var b = 0; b < 4; b++) g.fillRect(x + 6 + b * 9, 22, 3, 52);
-    }
-    g.fillStyle = "#1e3a5c"; g.fillRect(0, 92, 512, 26);
-    g.fillStyle = "#f2f6f8"; g.fillRect(0, 92, 512, 4); g.fillRect(0, 114, 512, 4);
-    g.fillStyle = "#d8a83a";
-    g.beginPath(); g.arc(256, 52, 30, 0, 6.29); g.fill();
-    g.fillStyle = "#1e3a5c";
-    g.beginPath(); g.arc(256, 52, 23, 0, 6.29); g.fill();
-    g.fillStyle = "#f2d98a";
+  function drawGlassBay(gx, gy, gw, gh, tint) {
+    g.fillStyle = "#1a2430"; g.fillRect(gx - 2, gy - 2, gw + 4, gh + 4);
+    var gl = g.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    gl.addColorStop(0, tint || "#233b52");
+    gl.addColorStop(0.55, "#365c7d");
+    gl.addColorStop(1, "#1b2e42");
+    g.fillStyle = gl; g.fillRect(gx, gy, gw, gh);
+    /* Sky reflection diagonal streak */
+    g.fillStyle = "rgba(215,240,255,0.28)";
     g.beginPath();
-    for (var sp = 0; sp < 10; sp++) {
-      var sa = -Math.PI / 2 + sp * Math.PI / 5, sr = sp % 2 ? 8 : 18;
-      var sx2 = 256 + Math.cos(sa) * sr, sy2 = 52 + Math.sin(sa) * sr;
-      if (sp === 0) g.moveTo(sx2, sy2); else g.lineTo(sx2, sy2);
-    }
+    g.moveTo(gx + 4, gy + gh - 4); g.lineTo(gx + gw * 0.45, gy + 4);
+    g.lineTo(gx + gw * 0.66, gy + 4); g.lineTo(gx + gw * 0.24, gy + gh - 4);
     g.closePath(); g.fill();
+    /* Slim aluminum mullion */
+    g.fillStyle = "rgba(220,230,240,0.45)";
+    g.fillRect(gx + gw * 0.5 - 1, gy, 2, gh);
+  }
+
+  if (kind === "factory") {
+    g.fillStyle = "#cfd6de"; g.fillRect(0, 8, 512, 144);
+    for (i = 0; i < 6; i++) {
+      x = 18 + i * 84;
+      drawGlassBay(x, 20, 56, 48, "#243646");
+      g.fillStyle = "#2c3642"; g.fillRect(x + 4, 94, 48, 36);
+      g.fillStyle = "rgba(220,232,244,0.35)";
+      for (var v = 0; v < 4; v++) g.fillRect(x + 8, 100 + v * 7, 40, 3);
+    }
+    g.fillStyle = "#eab308"; g.fillRect(0, 144, 512, 8);
+  } else if (kind === "police") {
+    g.fillStyle = "#e4eaf2"; g.fillRect(0, 8, 512, 144);
     for (i = 0; i < 8; i++) {
-      x = 24 + i * 60;
-      g.fillStyle = "#22344a"; g.fillRect(x, 128, 40, 24);
+      x = 14 + i * 62;
+      drawGlassBay(x, 18, 46, 54, "#1c3554");
+      drawGlassBay(x, 94, 46, 46, "#182d48");
     }
-  } else if (kind === "library") {
-    /* stone columns + pediment + open-book emblem (matte) */
-    g.fillStyle = "#e8dcc4";
-    g.beginPath(); g.moveTo(156, 34); g.lineTo(256, 6); g.lineTo(356, 34); g.closePath(); g.fill();
-    g.fillRect(146, 34, 220, 8);
-    for (i = 0; i < 9; i++) {
-      x = 30 + i * 56;
-      g.fillStyle = "#e8dcc4"; g.fillRect(x, 48, 18, 92);
-      g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(x + 13, 48, 5, 92);
-      g.fillStyle = "#22344a"; g.fillRect(x + 24, 58, 26, 66);
-      g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(x + 27, 61, 9, 22);
-    }
-    g.fillStyle = "#f2e8d8";
-    g.beginPath();
-    g.moveTo(256, 62); g.quadraticCurveTo(232, 50, 214, 56);
-    g.lineTo(214, 88); g.quadraticCurveTo(232, 82, 256, 94);
-    g.quadraticCurveTo(280, 82, 298, 88);
-    g.lineTo(298, 56); g.quadraticCurveTo(280, 50, 256, 62);
-    g.fill();
-    g.strokeStyle = "#8a6a42"; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(256, 62); g.lineTo(256, 94); g.stroke();
+    /* Modern Metro Police Cobalt Stripe */
+    g.fillStyle = "#1d4ed8"; g.fillRect(0, 76, 512, 12);
+    g.fillStyle = "#ffffff"; g.fillRect(0, 74, 512, 2); g.fillRect(0, 88, 512, 2);
   } else if (kind === "mall") {
-    /* department store: glass panels + matte sale banners */
-    var bannerCols = ["#c22e5c", "#2e7a8f", "#d8a83a", "#5c4a8a", "#2e7a34", "#c2641e"];
-    for (i = 0; i < 6; i++) {
-      x = 14 + i * 84;
-      g.fillStyle = bannerCols[i % 6]; g.fillRect(x, 10, 62, 34);
-      g.fillStyle = "rgba(255,255,255,.75)"; g.fillRect(x + 8, 20, 46, 6);
-      g.fillRect(x + 16, 31, 30, 5);
-    }
+    /* Contemporary flagship glass-curtain department store */
+    g.fillStyle = "#f2f5f9"; g.fillRect(0, 8, 512, 144);
     for (i = 0; i < 8; i++) {
-      x = 16 + i * 62;
-      g.fillStyle = "#1c2c38"; g.fillRect(x, 58, 50, 84);
-      g.fillStyle = "rgba(150,210,235,.30)";
-      g.beginPath();
-      g.moveTo(x + 6, 142); g.lineTo(x + 26, 58); g.lineTo(x + 38, 58); g.lineTo(x + 18, 142);
-      g.fill();
-      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x, 96, 50, 4);
+      x = 10 + i * 63;
+      drawGlassBay(x, 16, 52, 58, "#1e3f5a");
+      drawGlassBay(x, 90, 52, 54, "#244b6b");
     }
+    /* Champagne-silver architectural fin accent */
+    g.fillStyle = "#cbd5e1";
+    for (i = 0; i <= 8; i++) g.fillRect(6 + i * 63, 12, 3, 136);
   } else if (kind === "cinema") {
-    /* cinema: marquee band + matte poster panels + star */
-    g.fillStyle = "#f2e2b8"; g.fillRect(56, 8, 400, 40);
-    g.strokeStyle = "#c22e1e"; g.lineWidth = 6; g.strokeRect(56, 8, 400, 40);
-    g.fillStyle = "#8a2a3a";
-    for (i = 0; i < 12; i++) { g.beginPath(); g.arc(80 + i * 32, 28, 6, 0, 6.29); g.fill(); }
-    var posterCols = ["#2e5c7a", "#c2641e", "#4a7a3a", "#7a2e5c", "#d8a83a", "#3a6b8a"];
+    g.fillStyle = "#1e2430"; g.fillRect(0, 8, 512, 144);
+    var ledCols = ["#38bdf8", "#f43f5e", "#f59e0b", "#a855f7", "#10b981", "#3b82f6"];
     for (i = 0; i < 6; i++) {
-      x = 22 + i * 82;
-      g.fillStyle = "#e8e2d4"; g.fillRect(x - 3, 60, 60, 88);
-      g.fillStyle = posterCols[i % 6]; g.fillRect(x, 63, 54, 62);
-      g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(x + 7, 132, 40, 6);
-      g.fillRect(x + 13, 141, 28, 4);
-      g.fillStyle = "rgba(255,255,255,.35)";
-      g.beginPath(); g.arc(x + 27, 94, 15, 0, 6.29); g.fill();
+      x = 18 + i * 82;
+      g.fillStyle = "#0f172a"; g.fillRect(x - 3, 22, 62, 114);
+      g.fillStyle = ledCols[i % 6]; g.fillRect(x, 25, 56, 4); g.fillRect(x, 129, 56, 4);
+      drawGlassBay(x + 2, 32, 52, 94, "#1e293b");
     }
   } else {
+    /* Modern Hospital / Academy / Library / Gym curtain wall + louvers */
+    g.fillStyle = kind === "hospital" ? "#f6f9fc" : "#edf1f5";
+    g.fillRect(0, 8, 512, 144);
     for (var row = 0; row < 2; row++) {
       y = row === 0 ? 18 : 92;
-      for (i = 0; i < 13; i++) {
-        x = 14 + i * 38;
-        var lit = RNG() < 0.22;
-        g.fillStyle = "#2c2c30"; g.fillRect(x - 2, y - 2, 28, 46);
-        g.fillStyle = lit ? "#46586a" : (kind === "hospital" ? "#274b63" : "#22344a");
-        g.fillRect(x, y, 24, 42);
-        g.fillStyle = "rgba(255,255,255,.20)"; g.fillRect(x + 2, y + 2, 9, 16);
-        g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(x + 11, y, 2, 42);
+      for (i = 0; i < 8; i++) {
+        x = 12 + i * 62;
+        drawGlassBay(x, y, 48, 52, kind === "hospital" ? "#214e63" : "#25405c");
       }
     }
     if (kind === "hospital") {
-      g.fillStyle = "#f2f6f8";
-      g.beginPath(); g.arc(256, 80, 34, 0, 6.29); g.fill();
-      g.fillStyle = "#c22e1e";
-      g.fillRect(246, 56, 20, 48); g.fillRect(232, 70, 48, 20);
-    }
-    if (kind === "school") {
-      g.fillStyle = "#f2e8d8";
+      /* Modern Geneva-compliant Emerald Medical Cross Emblem */
+      g.fillStyle = "#10b981"; g.fillRect(0, 77, 512, 8);
+      g.fillStyle = "#ffffff";
       g.beginPath(); g.arc(256, 80, 30, 0, 6.29); g.fill();
-      g.strokeStyle = "#4a3a28"; g.lineWidth = 4;
-      g.beginPath(); g.arc(256, 80, 28, 0, 6.29); g.stroke();
-      g.lineWidth = 5; g.beginPath();
-      g.moveTo(256, 80); g.lineTo(256, 60);
-      g.moveTo(256, 80); g.lineTo(270, 88); g.stroke();
+      g.fillStyle = "#168a50";
+      g.fillRect(248, 60, 16, 40); g.fillRect(236, 72, 40, 16);
+    } else if (kind === "library" || kind === "school") {
+      /* Warm architectural cedar-wood louver accent band */
+      g.fillStyle = "#b47b48"; g.fillRect(0, 76, 512, 10);
     }
   }
   var tex = own(new THREE.CanvasTexture(c));
@@ -8435,7 +8389,11 @@ function icyl(h, material, lx, y, lz, sx, sy, sz, shadow) {
   return part(h.group, GEO.cyl, material, lx, y, lz, sx, sy, sz, shadow);
 }
 function iwall(h, lx, lz, w, d, height, color) {
-  ibox(h, mat(color || 0xcfc4ae, 0.92), lx, (height || 2.7) / 2, lz, w, height || 2.7, d, true);
+  var wh = height || 2.7;
+  /* Crisp modern architectural gallery-white/stone partition + dark-slate baseboard & top reveal */
+  var cHex = (color === 0xcfc4ae || color === 0xd8cdd8 || color === 0xcbb894) ? 0xf1f4f8 : (color || 0xf1f4f8);
+  ibox(h, mat(cHex, 0.78), lx, wh / 2, lz, w, wh, d, true);
+  ibox(h, mat(0x232c38, 0.55, 0.35), lx, wh + 0.03, lz, w + 0.02, 0.06, d + 0.02);
   addWall(h.x + lx, h.z + lz, w, d);
 }
 function iobst(h, lx, lz, r) { addObstacle(h.x + lx, h.z + lz, r); }
@@ -9464,62 +9422,72 @@ function buildCornerElevator(layout, type, floor) {
   var cx = layout.elevX, faceZ = layout.faceZ, dir = layout.dir;
   var backZ = layout.north ? layout.bounds.minZ : layout.bounds.maxZ;
   var cabinZ = layout.cabin.z;
-  var wallCol = 0xb8bcc2;
   var rot = dir > 0 ? 0 : Math.PI;
-  function shaftWall(x, z, w, d) {
-    part(worldGroup, GEO.box, mat(wallCol, 0.92), x, 1.55, z, w, 3.1, d, true);
-    addWall(x, z, w, d, { noJump: true });
-    minimapWalls.push({ x1: x - w / 2, z1: z, x2: x + w / 2, z2: z });
-  }
-  /* side walls + back wall flush on the building wall */
-  shaftWall(cx - 1.98, cabinZ, 0.36, 3.8);
-  shaftWall(cx + 1.98, cabinZ, 0.36, 3.8);
-  shaftWall(cx, backZ + dir * 0.18, 4.32, 0.36);
-  /* front wall segments flanking the doorway */
-  shaftWall(cx - 1.48, faceZ, 1.0, 0.36);
-  shaftWall(cx + 1.48, faceZ, 1.0, 0.36);
-  /* header + ceiling slab cap the shaft */
-  part(worldGroup, GEO.box, mat(0x59626b, 0.9), cx, 3.02, faceZ,
-    4.32, 0.46, 0.4, true);
-  part(worldGroup, GEO.box, mat(0x9a9284, 0.92), cx, 3.32, cabinZ,
-    4.32, 0.24, 4.0, true);
-  /* cabin interior: floor inlay, back panel, side trims */
-  var cabFloor = part(worldGroup, GEO.box, mat(0x6a7076, 0.9), cx, 0.2,
-    cabinZ, 3.6, 0.06, 3.5);
-  cabFloor.receiveShadow = true;
-  part(worldGroup, GEO.box, mat(0x2c343c, 0.85), cx, 1.55,
-    backZ + dir * 0.42, 3.5, 3.1, 0.1);
-  [-1, 1].forEach(function (sd) {
-    part(worldGroup, GEO.box, mat(0xd8a83a, 0.55, 0.5), cx + sd * 1.72,
-      1.55, cabinZ, 0.09, 2.6, 3.2);
+  var frameM = mat(0x1b2430, 0.42, 0.72);
+  var steelM = mat(0xdce4ee, 0.24, 0.88);
+  var glassShaftM = own(new THREE.MeshStandardMaterial({
+    color: 0x88c8ec, roughness: 0.15, metalness: 0.25,
+    transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false
+  }));
+  var ledM = own(new THREE.MeshStandardMaterial({
+    color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.95, roughness: 0.2
+  }));
+
+  /* Sleek structural steel corner columns + panoramic tinted glass side walls */
+  [[-1.98, -1.82], [1.98, -1.82], [-1.98, 1.82], [1.98, 1.82]].forEach(function (p) {
+    part(worldGroup, GEO.box, frameM, cx + p[0], 1.72, cabinZ + p[1], 0.28, 3.44, 0.28, true);
   });
-  /* lobby mat in front of the doors, clear of the stair entry */
-  var lobbyMat = part(worldGroup, GEO.box, mat(0x5c5468, 0.96), cx, 0.21,
-    faceZ + dir * 1.35, 4.0, 0.05, 2.3);
+  [-1, 1].forEach(function (sd) {
+    /* Low brushed-steel kickplate + panoramic glass shaft side panel */
+    part(worldGroup, GEO.box, frameM, cx + sd * 1.98, 0.32, cabinZ, 0.22, 0.64, 3.64, true);
+    part(worldGroup, GEO.box, glassShaftM, cx + sd * 1.98, 1.95, cabinZ, 0.08, 2.62, 3.50, false);
+    addWall(cx + sd * 1.98, cabinZ, 0.36, 3.8, { noJump: true });
+    minimapWalls.push({ x1: cx + sd * 1.98, z1: cabinZ - 1.9, x2: cx + sd * 1.98, z2: cabinZ + 1.9 });
+  });
+  /* Back structural wall flush against building edge */
+  part(worldGroup, GEO.box, frameM, cx, 1.72, backZ + dir * 0.18, 4.32, 3.44, 0.32, true);
+  addWall(cx, backZ + dir * 0.18, 4.32, 0.36, { noJump: true });
+
+  /* Front glass sidelights flanking the brushed stainless-steel doorway */
+  [-1.48, 1.48].forEach(function (dx) {
+    part(worldGroup, GEO.box, frameM, cx + dx, 1.72, faceZ, 0.98, 3.44, 0.26, false);
+    part(worldGroup, GEO.box, steelM, cx + dx * 0.72, 1.45, faceZ + dir * 0.04, 0.16, 2.9, 0.30);
+    addWall(cx + dx, faceZ, 1.0, 0.36, { noJump: true });
+  });
+  /* Modern dark-anodized header beam + thin cantilevered roof cap + glowing cyan accent strip */
+  part(worldGroup, GEO.box, frameM, cx, 3.12, faceZ, 4.32, 0.56, 0.38, true);
+  part(worldGroup, GEO.box, ledM, cx, 2.84, faceZ + dir * 0.20, 2.35, 0.05, 0.04);
+  part(worldGroup, GEO.box, frameM, cx, 3.44, cabinZ, 4.36, 0.14, 4.04, true);
+
+  /* Modern cabin interior: quartz floor inlay, backlit mirror panel, stainless handrails */
+  var cabFloor = part(worldGroup, GEO.box, mat(0x28323e, 0.65, 0.25), cx, 0.20, cabinZ, 3.64, 0.06, 3.5);
+  cabFloor.receiveShadow = true;
+  part(worldGroup, GEO.box, steelM, cx, 1.65, backZ + dir * 0.40, 3.4, 2.9, 0.08);
+  [-1, 1].forEach(function (sd) {
+    part(worldGroup, GEO.box, steelM, cx + sd * 1.74, 1.05, cabinZ, 0.07, 0.07, 2.9);
+  });
+
+  /* Sleek dark-slate threshold mat in front of elevator */
+  var lobbyMat = part(worldGroup, GEO.box, mat(0x1e293b, 0.85), cx, 0.205, faceZ + dir * 1.35, 3.8, 0.04, 2.2);
   lobbyMat.receiveShadow = true;
-  /* THE one plaque for this elevator, on its header (+ south-rim sign when facing away from camera) */
-  signBoard(worldGroup, cx, 3.02, faceZ + dir * 0.24, 3.0, 0.62,
-    "電梯・" + floor + "F", "#3a2440", "#ffd9ec", rot);
+
+  /* Crisp Digital-Style Elevator Header Display (readable from both hall & south camera!) */
+  signBoard(worldGroup, cx, 3.14, faceZ + dir * 0.22, 2.9, 0.56,
+    "電梯  " + floor + "F", "#0f172a", "#38bdf8", rot);
   if (dir < 0) {
-    signBoard(worldGroup, cx, 3.56, backZ + 0.24, 3.0, 0.62,
-      "電梯・" + floor + "F", "#3a2440", "#ffd9ec", 0);
+    signBoard(worldGroup, cx, 3.68, backZ + 0.22, 2.9, 0.56,
+      "電梯  " + floor + "F", "#0f172a", "#38bdf8", 0);
   }
-  /* call button beside the doors */
-  part(worldGroup, GEO.box, mat(0x39424e, 0.55, 0.5), cx + 1.48, 1.45,
-    faceZ + dir * 0.24, 0.5, 0.95, 0.14, true);
-  part(worldGroup, GEO.box, mat(0xd8a83a, 0.5), cx + 1.48, 1.32,
-    faceZ + dir * 0.33, 0.18, 0.18, 0.05);
-  part(worldGroup, GEO.box, mat(0x2e7a34, 0.6), cx + 1.48, 1.08,
-    faceZ + dir * 0.33, 0.18, 0.18, 0.05);
-  var doorM = mat(0xb8c4cc, 0.32, 0.7);
+  /* Brushed stainless call pedestal beside doors */
+  part(worldGroup, GEO.box, steelM, cx + 1.48, 1.25, faceZ + dir * 0.20, 0.28, 0.68, 0.08);
+  part(worldGroup, GEO.box, ledM, cx + 1.48, 1.34, faceZ + dir * 0.25, 0.11, 0.11, 0.03);
+
+  /* Center-parting Brushed Stainless-Steel Doors */
   function doorLeaf(x) {
     var g = new THREE.Group();
-    g.position.set(x, 0, faceZ + dir * 0.08);
-    part(g, GEO.box, doorM, 0, 1.42, 0, 0.98, 2.84, 0.12, true);
-    part(g, GEO.box, mat(0x8a939c, 0.4, 0.65), 0, 1.42, dir * 0.08,
-      0.09, 2.5, 0.05);
-    part(g, GEO.box, mat(0xd8a83a, 0.45, 0.6), 0, 2.62, dir * 0.08,
-      0.72, 0.09, 0.05);
+    g.position.set(x, 0, faceZ + dir * 0.06);
+    part(g, GEO.box, steelM, 0, 1.42, 0, 0.98, 2.84, 0.10, true);
+    part(g, GEO.box, frameM, 0, 1.42, dir * 0.06, 0.05, 2.84, 0.03);
     worldGroup.add(g);
     return g;
   }
@@ -9684,10 +9652,10 @@ function layoutMallFloor(floor) {
   var info = MALL_FLOORS[floor - 1];
   var mallSideDoor = pick(["E", "W"]);
   var h = fullFacility("mall", {
-    name: "百貨公司 " + floor + "F", color: 0x7a6a8a, css: "#7a6a8a",
-    roof: 0x3a3048, facade: "mall", floor: 0xbfb4cc,
-    sign: "百貨公司", signBg: "#3a2440", signFg: "#ffd9ec",
-    partition: 0xd8cdd8, inlay: 0x5c2e44,
+    name: "百貨公司 " + floor + "F", color: 0xe8edf3, css: "#e2e8f0",
+    roof: 0x1e293b, facade: "mall", floor: 0xe6ebf0,
+    sign: "百貨公司", signBg: "#0f172a", signFg: "#f8fafc",
+    partition: 0xf3f6fa, inlay: 0x283548,
     /* exterior doors exist on 1F only - upper floors have no
        main / side entrance, just the four corner stairs and
        the NW/SE corner elevators beside them */
@@ -9698,9 +9666,9 @@ function layoutMallFloor(floor) {
   });
   if (floor > 1) sealPerimeter(h, 0); else sealGroundPerimeter(h, 0);
   /* atrium carpet: entrance -> north shops, always a clear lane */
-  zoneFloor(h, -6, -34, 6, 42, 0x5c2e44);
-  zoneFloor(h, -34, -6, 34, 0, 0xa89ab8, 2);
-  isign(h, -8.5, 2.5, 41.75, 4.6, floor + "F・" + info.theme, "#3a2440", "#ffd9ec", Math.PI);
+  zoneFloor(h, -6, -34, 6, 42, 0x2c3848);
+  zoneFloor(h, -34, -6, 34, 0, 0xd5dde6, 2);
+  isign(h, -8.5, 2.5, 41.75, 4.6, floor + "F・" + info.theme, "#0f172a", "#38bdf8", Math.PI);
   var shopNames = shuffle(info.shops.slice());
   var si = 0;
   var rooms = mallRoomsForFloor(floor);
@@ -9763,8 +9731,8 @@ function layoutMallFloor(floor) {
    [-49.5, 23, -27, 42, "樓梯", -35, 41.75, Math.PI],
    [27, 23, 49.5, 42, "樓梯・電梯", 35, 41.75, Math.PI]
   ].forEach(function (lb, li) {
-    zoneFloor(h, lb[0], lb[1], lb[2], lb[3], 0x8a7a9a, 2);
-    isign(h, lb[5], 2.5, lb[6], 4.6, lb[4], "#3a2440", "#ffd9ec", lb[7]);
+    zoneFloor(h, lb[0], lb[1], lb[2], lb[3], 0xd8e1ea, 2);
+    isign(h, lb[5], 2.5, lb[6], 4.6, lb[4], "#0f172a", "#e2e8f0", lb[7]);
     var dx = li % 2 ? 37 : -37, dz = li < 2 ? -36 : 32;
     icyl(h, mat(0xe8e2da, 0.8), dx, 0.5, dz, 3.0, 1.0, 3.0, true);
     icyl(h, mat([0xc22e5c, 0x2e6f8f, 0xd8a83a, 0x7a2e5c][li], 0.85),
@@ -13034,92 +13002,132 @@ function buildOuterGrounds(type, floor) {
    west. Stairs never sit on an exterior wall edge and can never
    be reached - or triggered - from outside the building. */
 function buildStairwell(layout, label, go, opts) {
-  /* Intuitive directional stairwell:
-     - Left stairs (west): doorway on LEFT, treads rise smoothly left->right for UP stairs!
-     - Right stairs (east): doorway on RIGHT, treads step DOWNWARD right->left into a dark stairwell shaft for DOWN stairs (zero 2.5m wall blocking the doorway!).
-     - Portal covers the full stair flight width and closed end is partitioned off so the hero can never walk behind a half-wall and get stuck. */
+  /* Contemporary Open Architectural Staircase (Apple Store / Modern Atrium Style):
+     - ZERO ugly 3.1m blind beige concrete box walls!
+     - Frameless waist-high (1.04m) tempered sky-glass balustrades + brushed stainless-steel handrails
+       give 100% open sightline from across the floor so you immediately see the steps & direction!
+     - Left stairs (west): wide open left entrance, floating light-oak & steel treads climbing left -> right!
+     - Right stairs (east): wide open right entrance, recessed glass-railed atrium stairwell descending right -> left! */
   opts = opts || {};
   var down = !!opts.down;
   var x = layout.stairX, z = layout.stairZ, rotY = layout.rotY;
-  var lc = layout.climb * layout.dir; /* +1 or -1: direction from doorway end toward inner flight end */
-  var entryLX = -lc * 1.28; /* doorway centre aligned with layout.entryX */
+  var lc = layout.climb * layout.dir; /* direction from open entry end (-lc) toward inner flight end (+lc) */
+  var entryLX = -lc * 1.32;
   var g = wgroup(x, z, rotY);
-  var stepM = mat(0x9aa4ae, 0.82), stepM2 = mat(0x76828e, 0.85),
-    pitM = mat(0x0f141c, 0.96), railM = mat(0x39424e, 0.45, 0.65);
+
+  var oakTread = mat(0xd6b48a, 0.58, 0.05);
+  var oakTread2 = mat(0xc49f74, 0.62, 0.05);
+  var steelM = mat(0xdce4ee, 0.24, 0.88);
+  var stringerM = mat(0x1e2734, 0.45, 0.70);
+  var pitM = mat(0x0d131c, 0.94);
+  var glassRailM = own(new THREE.MeshStandardMaterial({
+    color: 0x90d5f5, roughness: 0.14, metalness: 0.20,
+    transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false
+  }));
+  var accentCol = down ? 0x38bdf8 : 0x34d399;
+  var ledStripM = own(new THREE.MeshStandardMaterial({
+    color: accentCol, emissive: accentCol, emissiveIntensity: 0.85, roughness: 0.25
+  }));
+
+  /* Sleek modern architectural feature back-panel ONLY along the outer building edge (z = -2.32) */
+  part(g, GEO.box, mat(0x232d3b, 0.68, 0.25), 0, 1.35, -2.32, 6.24, 2.70, 0.24, true);
+  part(g, GEO.box, steelM, 0, 2.72, -2.32, 6.26, 0.06, 0.28);
+
+  /* Modern slate floor pad under staircase */
+  part(g, GEO.box, mat(0xd0d8e2, 0.80), 0, 0.17, 0, 6.20, 0.04, 4.76);
 
   if (!down) {
-    /* UP STAIRCASE: starts flush & low at entry end (-lc), climbs smoothly up toward +lc */
-    for (var i = 0; i < 7; i++) {
-      var top = 0.28 + 0.34 * i;
-      part(g, GEO.box, i % 2 ? stepM2 : stepM,
-        lc * (-2.38 + i * 0.62), top / 2, 0, 0.65, top, 4.24, true);
+    /* === MODERN FLOATING UP-STAIRCASE (Left -> Right Rising Flight!) === */
+    /* Dual slanted dark-steel structural spine stringers */
+    [-1.15, 1.15].forEach(function (sz) {
+      var st = part(g, GEO.box, stringerM, lc * -0.15, 1.28, sz, 4.85, 0.18, 0.14, true);
+      st.rotation.z = lc * 0.48;
+    });
+    /* 8 Crisp Floating Warm-Oak Treads with Stainless Nosing & Subtle LED Step Strip */
+    for (var i = 0; i < 8; i++) {
+      var tx = lc * (-2.38 + i * 0.56);
+      var ty = 0.28 + i * 0.30;
+      part(g, GEO.box, i % 2 ? oakTread2 : oakTread, tx, ty, 0, 0.62, 0.09, 3.68, true);
+      part(g, GEO.box, stringerM, tx - lc * 0.28, ty + 0.02, 0, 0.06, 0.095, 3.70);
+      if (i % 2 === 0) part(g, GEO.box, ledStripM, tx - lc * 0.29, ty - 0.03, 0, 0.03, 0.025, 3.40);
     }
-    part(g, GEO.box, stepM, lc * 2.22, 1.33, 0, 1.12, 2.66, 4.24, true);
-    var railUp = part(g, GEO.cyl, railM, lc * -0.45, 1.92, -1.9, 0.11, 4.9, 0.11, true);
-    railUp.rotation.z = -lc * 1.10;
-    part(g, GEO.cyl, railM, lc * -2.38, 0.72, -1.9, 0.11, 1.44, 0.11, true);
-    part(g, GEO.cyl, railM, lc * 2.22, 2.05, -1.9, 0.11, 1.95, 0.11, true);
+    /* Upper Mezzanine Glass-Railed Landing Platform (+lc end) */
+    part(g, GEO.box, oakTread, lc * 2.32, 2.58, 0, 1.42, 0.14, 3.84, true);
+    part(g, GEO.box, stringerM, lc * 2.82, 1.30, -1.65, 0.20, 2.56, 0.20, true);
+    part(g, GEO.box, stringerM, lc * 2.82, 1.30, 1.65, 0.20, 2.56, 0.20, true);
+    /* Sloped Frameless Tempered Glass Balustrades + Brushed Steel Handrails on BOTH sides of flight */
+    [-1.88, 1.88].forEach(function (rz) {
+      var rail = part(g, GEO.cyl, steelM, lc * -0.18, 2.18, rz, 0.075, 4.95, 0.075, true);
+      rail.rotation.z = -lc * 1.09;
+      var gPane = part(g, GEO.box, glassRailM, lc * -0.18, 1.72, rz, 4.55, 0.78, 0.04, false);
+      gPane.rotation.z = lc * 0.48;
+      part(g, GEO.cyl, steelM, lc * -2.38, 0.74, rz, 0.07, 1.05, 0.07);
+      part(g, GEO.cyl, steelM, lc * 2.25, 3.08, rz, 0.07, 1.05, 0.07);
+    });
+    /* Mezzanine end glass guard */
+    part(g, GEO.box, glassRailM, lc * 2.95, 3.06, 0, 0.04, 0.96, 3.76, false);
+    part(g, GEO.box, steelM, lc * 2.95, 3.55, 0, 0.07, 0.07, 3.82);
   } else {
-    /* DOWN STAIRCASE: flush landing at entry end (-lc) stepping DOWNWARD into dark stairwell shaft (+lc) — never a cliff blocking the door! */
-    part(g, GEO.box, pitM, lc * 0.62, 0.11, 0, 4.35, 0.04, 4.26);
-    part(g, GEO.box, stepM, lc * -2.32, 0.13, 0, 1.15, 0.26, 4.24, true);
-    for (var j = 0; j < 6; j++) {
-      var dTop = Math.max(0.04, 0.23 - j * 0.036);
-      var shade = j < 2 ? (j % 2 ? stepM2 : stepM) : mat(j % 2 ? 0x454f5a : 0x2d3540, 0.9);
-      part(g, GEO.box, shade,
-        lc * (-1.42 + j * 0.64), dTop / 2 + 0.08, 0, 0.64, dTop, 4.18, true);
+    /* === MODERN RECESSED ATRIUM DOWN-STAIRCASE (Right -> Left Descending Flight!) === */
+    /* Clean dark-slate stairwell void + brushed-steel floor curb frame */
+    part(g, GEO.box, pitM, lc * 0.48, 0.19, 0, 4.46, 0.04, 3.76);
+    part(g, GEO.box, steelM, lc * -2.32, 0.21, 0, 1.18, 0.06, 3.84, true);
+    /* Descending Floating Oak Treads stepping visibly downward from entry (-lc) toward (+lc) */
+    for (var j = 0; j < 7; j++) {
+      var dtx = lc * (-1.52 + j * 0.58);
+      var dty = Math.max(0.05, 0.21 - j * 0.026);
+      var tShade = j < 3 ? (j % 2 ? oakTread2 : oakTread) : mat(0x6e5c49, 0.75);
+      part(g, GEO.box, tShade, dtx, dty, 0, 0.54, 0.05, 3.56, true);
+      if (j < 4) part(g, GEO.box, ledStripM, dtx - lc * 0.24, dty + 0.028, 0, 0.03, 0.015, 3.30);
     }
-    /* Descending stairwell side stringers & downward-sloping handrail */
-    var railDn = part(g, GEO.cyl, railM, lc * 0.15, 0.82, -1.9, 0.11, 4.6, 0.11, true);
+    /* Waist-High (1.04m) Frameless Glass Safety Balustrade around the 3 non-entry sides of the stairwell opening! */
+    /* Hall-side glass safety rail along the shaft (leaving the wide 3.1m entryLX open!) */
+    part(g, GEO.box, glassRailM, lc * 0.62, 0.68, 1.90, 4.42, 0.96, 0.05, false);
+    part(g, GEO.box, steelM, lc * 0.62, 1.18, 1.90, 4.48, 0.065, 0.08);
+    [-1.55, 0.62, 2.80].forEach(function (px) {
+      part(g, GEO.cyl, steelM, lc * px, 0.68, 1.90, 0.065, 1.02, 0.065);
+    });
+    /* Far-end (+lc) glass safety rail */
+    part(g, GEO.box, glassRailM, lc * 2.82, 0.68, 0, 0.05, 0.96, 3.82, false);
+    part(g, GEO.box, steelM, lc * 2.82, 1.18, 0, 0.08, 0.065, 3.86);
+    /* Inner descending stainless handrail along back wall */
+    var railDn = part(g, GEO.cyl, steelM, lc * 0.15, 0.76, -1.86, 0.07, 4.5, 0.07, true);
     railDn.rotation.z = lc * 1.36;
-    part(g, GEO.cyl, railM, lc * -2.10, 0.68, -1.9, 0.11, 1.36, 0.11, true);
-    part(g, GEO.cyl, railM, lc * 2.20, 0.26, -1.9, 0.11, 0.52, 0.11, true);
   }
 
-  /* Threshold welcome mat + high-contrast directional arrow right at the doorway */
-  var matCol = down ? 0x2b425c : 0x2b5442;
-  part(g, GEO.box, mat(matCol, 0.92), entryLX, 0.20, 2.45, 2.85, 0.04, 1.35);
-  part(g, GEO.box, mat(0xffe27a, 0.75), entryLX, 0.225, 2.15, 0.36, 0.03, 0.75);
+  /* Modern Illuminated Entry Threshold Mat & Sleek Architectural Wayfinding Totem! */
+  part(g, GEO.box, mat(0x1a2432, 0.75), entryLX, 0.195, 2.25, 2.95, 0.035, 1.25);
+  part(g, GEO.box, ledStripM, entryLX, 0.218, 2.25, 1.85, 0.02, 0.10);
 
-  /* Stair-room walls: back + both ends + hall wall with wide 3.1m clear doorway at entryLX */
-  var stairWallM = mat(0xb8b0a0, 0.92);
-  part(g, GEO.box, stairWallM, 0, 1.55, -2.3, 6.26, 3.1, 0.36, true);
-  [-1, 1].forEach(function (sd) {
-    part(g, GEO.box, stairWallM, sd * 2.95, 1.55, 0, 0.36, 3.1, 4.96, true);
-    part(g, GEO.box, mat(0x8a7a62, 0.9), sd * 2.95, 3.18, 0,
-      0.44, 0.16, 5.06, true);
-  });
-  [[-3.13, entryLX - 1.52], [entryLX + 1.52, 3.13]].forEach(function (sg) {
-    var w = sg[1] - sg[0];
-    if (w < 0.25) return;
-    part(g, GEO.box, stairWallM, (sg[0] + sg[1]) / 2, 1.55, 2.3,
-      w, 3.1, 0.36, true);
-  });
-  /* Sleek doorway header + clear plaque (plus south-facing plaque on south corners so camera always reads it!) */
-  part(g, GEO.box, mat(0x59626b, 0.9), entryLX, 3.04, 2.3,
-    3.24, 0.34, 0.38, true);
-  var signBg = down ? "#1c2d42" : "#1e3d32";
-  signBoard(g, entryLX, 3.04, 2.52, 3.6, 0.62, label, signBg, "#ffe27a", 0);
+  /* Slim Modern Architectural Sign Totem beside the open entry (never blocking the stairs or view!) */
+  var postX = lc * 0.35;
+  part(g, GEO.cyl, stringerM, postX, 1.42, 2.02, 0.09, 2.84, 0.09, true);
+  var cleanLabel = (down ? "▼ " : "▲ ") + label.replace("上樓梯・", "").replace("下樓梯・", "");
+  var signBg = "#0f172a";
+  var signFg = down ? "#38bdf8" : "#34d399";
+  signBoard(g, entryLX * 0.45, 2.72, 2.08, 3.2, 0.58, cleanLabel, signBg, signFg, 0);
   if (!layout.north) {
-    signBoard(g, entryLX, 3.42, -2.10, 3.6, 0.64, label, signBg, "#ffe27a", Math.PI);
+    signBoard(g, entryLX * 0.45, 2.72, 1.96, 3.2, 0.58, cleanLabel, signBg, signFg, Math.PI);
   }
 
-  /* Collision: outer stair-room walls + anti-pocket guide on the closed end so hero never wedges behind the half-wall */
+  /* Low, clean waist-rail collision (los: false so sightlines stay 100% open like real glass railings!):
+     Entry doorway at layout.entryX is wide open (3.2m); non-entry edges have smooth glass-rail collision! */
   var room = layout.room;
   addWall(x, layout.north ? room.minZ + 0.18 : room.maxZ - 0.18, 6.26, 0.36);
-  addWall(room.minX + 0.18, z, 0.36, 4.96);
-  addWall(room.maxX - 0.18, z, 0.36, 4.96);
-  [[room.minX, layout.entryX - 1.52],
-   [layout.entryX + 1.52, room.maxX]].forEach(function (sg) {
+  /* Outer & inner end rails */
+  addWall(room.minX + 0.18, z, 0.32, 4.8, { los: false, noJump: true });
+  addWall(room.maxX - 0.18, z, 0.32, 4.8, { los: false, noJump: true });
+  /* Hall-side low glass railing (leaving wide 3.2m entry opening at layout.entryX completely clear!) */
+  [[room.minX, layout.entryX - 1.60],
+   [layout.entryX + 1.60, room.maxX]].forEach(function (sg) {
     var w = sg[1] - sg[0];
     if (w < 0.25) return;
-    addWall((sg[0] + sg[1]) / 2, layout.entryZ - layout.dir * 0.18, w, 0.36);
+    addWall((sg[0] + sg[1]) / 2, layout.entryZ - layout.dir * 0.18, w, 0.30, { los: false, noJump: true });
   });
-  /* Block the far landing corner pocket so walking into the flight triggers transition cleanly without getting trapped */
-  addWall(x + layout.climb * 2.35, z, 1.35, 4.6, { los: false });
+  /* Guide block at the far end of the flight so stepping onto the stairs cleanly triggers the floor change */
+  addWall(x + layout.climb * 2.45, z, 1.15, 4.4, { los: false, noJump: true });
 
-  smokeBank(x + layout.climb * 1.4, z, 0.55, rotY);
-  /* Trigger spans the full stair flight inside the stair room! */
+  /* Full-flight portal trigger zone */
   portals.push({ x: layout.entryX, cx: x, z: layout.entryZ, hw: 2.85, hd: 2.6,
     kind: "stair", label: label, go: go, rotY: rotY,
     corner: opts.corner || null,
@@ -17197,156 +17205,127 @@ function v3(x, y, z) { return new THREE.Vector3(x, y, z); }
 
 /* ================= Weapons (sculpted, held in the fist) ================= */
 function buildBat() {
-  /* Silvernia 6-Flanged Heavy Truncheon-Mace:
-     Fluted ebony-walnut shaft, 6 radial mirror-silver striking flanges,
-     luminous cyan aether core ring, crossguard disc & sculpted lion-pommel */
+  /* Modern Brushed-Titanium & Matte-Carbon Tactical Baseball Bat:
+     Grip at (0,0,0), sleek alloy barrel along +Y with high-tech metallic stripe & perforated grip tape */
   var g = new THREE.Group();
-  var tex = ctex("batSP2", 256, 512, function (c, W, H) {
+  var tex = ctex("batModern", 256, 512, function (c, W, H) {
     var grd = c.createLinearGradient(0, 0, W, 0);
-    grd.addColorStop(0, "#2b1b12"); grd.addColorStop(0.5, "#5c3b24"); grd.addColorStop(1, "#2b1b12");
+    grd.addColorStop(0, "#1c2430"); grd.addColorStop(0.5, "#364354"); grd.addColorStop(1, "#1c2430");
     c.fillStyle = grd; c.fillRect(0, 0, W, H);
-    /* Fluted vertical grooves + cross-wrapped leather grip */
-    for (var i = 0; i < 8; i++) {
-      c.fillStyle = i % 2 ? "rgba(255,235,210,0.08)" : "rgba(0,0,0,0.22)";
-      c.fillRect(i * W / 8, 0, W / 16, H * 0.70);
-    }
-    c.fillStyle = "#18110e"; c.fillRect(0, H * 0.70, W, H * 0.30);
-    c.strokeStyle = "rgba(232,240,250,0.65)"; c.lineWidth = 3;
-    for (var j = 0; j < 8; j++) {
-      c.beginPath(); c.moveTo(0, H * (0.72 + j * 0.032)); c.lineTo(W, H * (0.75 + j * 0.032)); c.stroke();
-      c.beginPath(); c.moveTo(W, H * (0.72 + j * 0.032)); c.lineTo(0, H * (0.75 + j * 0.032)); c.stroke();
+    /* Brushed aluminum sweet-spot barrel band */
+    var sg = c.createLinearGradient(0, 0, W, 0);
+    sg.addColorStop(0, "#94a3b8"); sg.addColorStop(0.5, "#f1f5f9"); sg.addColorStop(1, "#94a3b8");
+    c.fillStyle = sg; c.fillRect(0, H * 0.10, W, H * 0.34);
+    c.fillStyle = "#ef4444"; c.fillRect(0, H * 0.44, W, 10);
+    c.fillStyle = "#0f141c"; c.fillRect(0, H * 0.66, W, H * 0.34);
+    c.strokeStyle = "rgba(148,163,184,0.35)"; c.lineWidth = 3;
+    for (var j = 0; j < 10; j++) {
+      c.beginPath(); c.moveTo(0, H * (0.68 + j * 0.03)); c.lineTo(W, H * (0.70 + j * 0.03)); c.stroke();
     }
   });
-  var silver = flatMat(0xf0f6fc, 0.15, 0.95, 1.15);
-  var gold = flatMat(0xf2cf74, 0.22, 0.88, 1.05);
-  var aether = new THREE.MeshStandardMaterial({ color: 0x42f5d4, emissive: 0x18b89a, emissiveIntensity: 1.5, roughness: 0.2 });
-  smesh(g, profileGeo("batShaftSP2", [[-0.16, 0.02, 1, 1], [-0.14, 0.042, 1, 1],
-    [0.14, 0.038, 1, 1], [0.58, 0.048, 1, 1], [0.98, 0.062, 1, 1], [1.14, 0.03, 1, 1]], 24),
-    smat(tex, 0.46), 0, 0, 0, true);
-  /* Hand guard disc + pommel */
-  smesh(g, profileGeo("maceGuardSP", [[0.13, 0.088, 1, 1], [0.16, 0.095, 1, 1], [0.175, 0.048, 1, 1]], 24), gold, 0, 0, 0);
-  part(g, GEO.sph, silver, 0, -0.16, 0, 0.068, 0.068, 0.068);
-  /* Glowing Aether Conduit Core + 6 Radial Liquid-Silver Mace Flanges! */
-  part(g, GEO.cyl, aether, 0, 0.86, 0, 0.095, 0.24, 0.095);
-  smesh(g, profileGeo("maceCollarB", [[0.68, 0.078, 1, 1], [0.73, 0.082, 1, 1]], 24), silver, 0, 0, 0);
-  smesh(g, profileGeo("maceCollarT", [[0.99, 0.082, 1, 1], [1.04, 0.075, 1, 1]], 24), silver, 0, 0, 0);
-  var flangeGeo = extrudeGeo("maceFlangeSP",
-    [[0.035, 0.69], [0.125, 0.74], [0.138, 0.96], [0.085, 1.06], [0.035, 1.03]], 0.016, 0.005);
-  for (var f = 0; f < 6; f++) {
-    var fin = smesh(g, flangeGeo, silver, 0, 0, 0, true);
-    fin.rotation.y = f / 6 * Math.PI * 2;
-  }
-  part(g, GEO.cone, silver, 0, 1.13, 0, 0.075, 0.14, 0.075);
+  var steel = flatMat(0xe2e8f0, 0.22, 0.90, 1.1);
+  smesh(g, profileGeo("batModernGeo",
+    [[-0.16, 0.038, 1, 1], [-0.13, 0.026, 1, 1], [0.22, 0.030, 1, 1],
+     [0.58, 0.052, 1, 1], [0.98, 0.058, 1, 1], [1.06, 0.048, 1, 1], [1.09, 0.015, 1, 1]], 24),
+    smat(tex, 0.34, { env: 0.85 }), 0, 0, 0, true);
+  part(g, GEO.cyl, steel, 0, -0.155, 0, 0.072, 0.026, 0.072);
   return g;
 }
 function buildKnife() {
-  /* Silver-Palace Knightly Longsword (白銀騎士長劍):
-     Long straight double-edged mirror-silver blade (~1.16m reach), deep blued fuller +
-     glowing aether rune core, winged silver/gold cruciform crossguard & wheel pommel */
+  /* Modern Tactical Kukri / Bolo Machete (現代戰術開山刀 — HALF LENGTH of the previous 1.24m longsword!):
+     Total length ~0.66m (blade y = 0.09..0.60 = 0.51m), broad forward-weighted dark-oxide spine,
+     bright razor satin bevel edge, sawback teeth, and textured matte-black G10 grip! */
   var g = new THREE.Group();
-  var mirrorBlade = flatMat(0xf4f9ff, 0.09, 0.96, 1.25);
-  var fullerDark = flatMat(0x1b2940, 0.28, 0.86, 0.95);
-  var silver = flatMat(0xeef5fc, 0.15, 0.95, 1.18);
-  var gold = flatMat(0xf2cf74, 0.22, 0.88, 1.05);
-  var aether = new THREE.MeshStandardMaterial({ color: 0x52dcff, emissive: 0x1e98e8, emissiveIntensity: 1.45, roughness: 0.2 });
-  /* Straight symmetric double-edged longsword blade */
-  var blade = smesh(g, extrudeGeo("longswordBladeSP",
-    [[-0.048, 0.16], [-0.042, 0.62], [-0.028, 1.02], [0, 1.24],
-     [0.028, 1.02], [0.042, 0.62], [0.048, 0.16]], 0.020, 0.006), mirrorBlade, 0, 0, 0, true);
-  blade.rotation.y = Math.PI / 2;
-  /* Central fuller groove + glowing liquid-silver rune vein + ricasso collar */
-  part(g, GEO.box, fullerDark, 0, 0.58, 0, 0.024, 0.68, 0.020);
-  part(g, GEO.box, aether, 0, 0.54, 0, 0.027, 0.52, 0.007);
-  part(g, GEO.box, silver, 0, 0.22, 0, 0.028, 0.11, 0.098, true);
-  /* Winged Cruciform Crossguard + Sapphire Core Gem */
-  var guard = smesh(g, extrudeGeo("longswordGuardSP",
-    [[-0.21, 0.19], [-0.14, 0.155], [-0.05, 0.168], [0.05, 0.168],
-     [0.14, 0.155], [0.21, 0.19], [0.17, 0.125], [-0.17, 0.125]], 0.040, 0.010), silver, 0, 0, 0, true);
-  guard.rotation.y = Math.PI / 2;
-  part(g, GEO.box, gold, 0, 0.155, 0, 0.052, 0.048, 0.14);
-  part(g, GEO.sph, aether, 0, 0.155, 0, 0.056, 0.056, 0.046);
-  /* Two-handed leather-bound longsword grip + silver wire rings + wheel pommel */
-  smesh(g, profileGeo("longswordGripSP", [[-0.22, 0.022, 1, 0.82], [-0.18, 0.045, 1, 0.84],
-    [-0.02, 0.050, 1, 0.84], [0.13, 0.046, 1, 0.82]], 20), flatMat(0x1b1412, 0.52), 0, 0, 0, true);
-  [-0.04, -0.11].forEach(function (gy) {
-    part(g, GEO.cyl, silver, 0, gy, 0, 0.054, 0.012, 0.054);
+  var satinEdge = flatMat(0xf1f6fc, 0.14, 0.94, 1.2);
+  var darkOxide = flatMat(0x1c232d, 0.36, 0.82, 0.9);
+  var g10Grip = flatMat(0x14181f, 0.68, 0.12);
+  var rivetSteel = flatMat(0xcbd5e1, 0.25, 0.88);
+  var accent = flatMat(0xf97316, 0.45, 0.2);
+
+  /* Broad forward-weighted razor bevel machete blade (y = 0.09 -> 0.61, half the old 1.24m sword!) */
+  var bladeEdge = smesh(g, extrudeGeo("macheteEdgeGeo",
+    [[-0.032, 0.09], [0.038, 0.10], [0.052, 0.32], [0.068, 0.49],
+     [0.032, 0.61], [-0.022, 0.56], [-0.030, 0.34]], 0.012, 0.003), satinEdge, 0, 0, 0, true);
+  bladeEdge.rotation.y = Math.PI / 2;
+
+  /* Matte black-oxide reinforced spine flat + 4 tactical sawback teeth */
+  var spine = smesh(g, extrudeGeo("macheteSpineGeo",
+    [[-0.034, 0.09], [0.014, 0.10], [0.022, 0.46], [0.008, 0.58],
+     [-0.024, 0.55], [-0.032, 0.34]], 0.016, 0.002), darkOxide, 0, 0, 0, true);
+  spine.rotation.y = Math.PI / 2;
+  for (var st = 0; st < 4; st++) {
+    part(g, GEO.box, darkOxide, 0, 0.24 + st * 0.065, -0.032, 0.015, 0.028, 0.018);
+  }
+
+  /* Compact Tactical Finger Guard + Ergonomic G10 Handle + Steel Rivets */
+  part(g, GEO.box, darkOxide, 0, 0.092, 0.012, 0.034, 0.026, 0.105, true);
+  part(g, GEO.box, accent, 0, 0.076, 0.005, 0.032, 0.010, 0.082);
+  smesh(g, profileGeo("macheteGripGeo",
+    [[-0.145, 0.024, 0.78, 1.08], [-0.12, 0.044, 0.76, 1.12],
+     [-0.02, 0.040, 0.76, 1.04], [0.08, 0.042, 0.76, 1.06]], 18), g10Grip, 0, 0, 0, true);
+  [-0.09, -0.03, 0.03].forEach(function (ry) {
+    part(g, GEO.cyl, rivetSteel, 0, ry, 0, 0.016, 0.068, 0.016).rotation.z = Math.PI / 2;
   });
-  part(g, GEO.cyl, gold, 0, -0.235, 0, 0.072, 0.036, 0.072);
-  part(g, GEO.sph, silver, 0, -0.235, 0, 0.048, 0.048, 0.048);
   return g;
 }
 function buildPistol() {
-  /* Silver-Filigree Duelist Autopistol with ARTICULATED RECOILING SLIDE & HAMMER!
-     Grip at (0,0,0), Muzzle +Z, Top +Y */
+  /* Modern Two-Tone Tactical 9mm Semi-Auto Pistol with ARTICULATED RECOILING SLIDE! */
   var g = new THREE.Group();
-  var silver = flatMat(0xf0f6fc, 0.14, 0.95, 1.2);
-  var darkFrame = flatMat(0x1c222e, 0.32, 0.84, 0.9);
-  var gold = flatMat(0xf2cf74, 0.22, 0.88, 1.05);
-  var walnut = flatMat(0x4a2818, 0.58, 0.08);
-  var sightGlow = new THREE.MeshStandardMaterial({ color: 0x52ffcb, emissive: 0x1ee0a2, emissiveIntensity: 1.6 });
+  var stainless = flatMat(0xdce4ee, 0.20, 0.92, 1.15);
+  var polyFrame = flatMat(0x161b22, 0.55, 0.25, 0.6);
+  var barrelSteel = flatMat(0x283240, 0.28, 0.88, 1.0);
+  var sightGlow = new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x22c55e, emissiveIntensity: 1.6 });
 
-  /* Fixed lower frame + gold trigger guard + walnut grip + silver mag plate */
-  part(g, GEO.box, darkFrame, 0, 0.048, 0.16, 0.064, 0.044, 0.38, true);
-  var brl = part(g, GEO.cyl, gold, 0, 0.108, 0.28, 0.032, 0.38, 0.032);
-  brl.rotation.x = Math.PI / 2; /* exposed gold barrel when slide kicks back! */
-  part(g, GEO.box, gold, 0, 0.002, 0.12, 0.022, 0.058, 0.11);
-  var grip = part(g, GEO.box, walnut, 0, -0.095, -0.01, 0.066, 0.24, 0.102, true);
+  part(g, GEO.box, polyFrame, 0, 0.048, 0.16, 0.064, 0.046, 0.38, true);
+  var brl = part(g, GEO.cyl, barrelSteel, 0, 0.108, 0.28, 0.032, 0.38, 0.032);
+  brl.rotation.x = Math.PI / 2;
+  part(g, GEO.box, polyFrame, 0, 0.002, 0.12, 0.022, 0.058, 0.11);
+  var grip = part(g, GEO.box, polyFrame, 0, -0.095, -0.01, 0.066, 0.24, 0.102, true);
   grip.rotation.x = 0.24;
-  part(g, GEO.box, silver, 0, -0.095, -0.01, 0.070, 0.12, 0.038).rotation.x = 0.24; /* silver grip medallion */
-  part(g, GEO.box, silver, 0, -0.205, -0.038, 0.074, 0.028, 0.115);
+  part(g, GEO.box, barrelSteel, 0, -0.205, -0.038, 0.072, 0.026, 0.115);
 
-  /* Articulated Upper Silver Slide (recoils -Z on fire!) */
   var slideG = new THREE.Group();
   g.add(slideG);
-  part(slideG, GEO.box, silver, 0, 0.112, 0.18, 0.072, 0.086, 0.46, true);
-  part(slideG, GEO.box, gold, 0, 0.115, 0.20, 0.076, 0.018, 0.34);
-  part(slideG, GEO.box, darkFrame, 0, 0.135, 0.04, 0.075, 0.036, 0.08); /* ejection port */
-  part(slideG, GEO.box, sightGlow, 0, 0.164, 0.38, 0.018, 0.024, 0.028);
-  part(slideG, GEO.box, darkFrame, 0, 0.164, -0.02, 0.048, 0.024, 0.028);
+  part(slideG, GEO.box, stainless, 0, 0.112, 0.18, 0.070, 0.084, 0.45, true);
+  part(slideG, GEO.box, barrelSteel, 0, 0.135, 0.04, 0.073, 0.036, 0.08);
+  part(slideG, GEO.box, sightGlow, 0, 0.162, 0.38, 0.016, 0.022, 0.026);
+  part(slideG, GEO.box, polyFrame, 0, 0.162, -0.02, 0.046, 0.022, 0.026);
   g.userData.slide = slideG;
   return g;
 }
 function buildShotgun() {
-  /* Silvernia Heavy Breacher Shotgun with ARTICULATED SLIDING PUMP FOREND!
-     Grip at (0,0,0), Twin Barrel + Perforated Heatshield pointing +Z */
+  /* Modern Police Tactical Breacher Pump-Shotgun (Benelli/Mossberg Tactical Style) with SLIDING FOREND! */
   var g = new THREE.Group();
-  var gunSteel = flatMat(0x202734, 0.26, 0.88, 0.95);
-  var silver = flatMat(0xeef5fc, 0.15, 0.95, 1.2);
-  var gold = flatMat(0xf2cf74, 0.24, 0.88, 1.05);
-  var walnut = flatMat(0x56321d, 0.56, 0.08);
-  var aether = new THREE.MeshStandardMaterial({ color: 0x52dcff, emissive: 0x1e98e8, emissiveIntensity: 1.5 });
+  var gunSteel = flatMat(0x222a36, 0.28, 0.86, 0.95);
+  var chrome = flatMat(0xdce4ee, 0.20, 0.92, 1.15);
+  var tacPoly = flatMat(0x14181f, 0.62, 0.18);
+  var sightRed = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.5 });
 
-  /* Ornate Silver Receiver + Brass Filigree Sideplate + Aether Pressure Gauge */
-  part(g, GEO.box, silver, 0, 0.092, 0.08, 0.088, 0.12, 0.32, true);
-  part(g, GEO.box, gold, 0, 0.095, 0.08, 0.092, 0.036, 0.22);
-  part(g, GEO.sph, aether, 0.046, 0.10, 0.12, 0.015, 0.032, 0.032);
-  /* Heavy Barrel + Ventilated Silver Heatshield + Under-barrel Magazine Tube */
-  var brl = part(g, GEO.cyl, gunSteel, 0, 0.13, 0.58, 0.044, 0.72, 0.044, true);
+  part(g, GEO.box, gunSteel, 0, 0.092, 0.08, 0.086, 0.12, 0.32, true);
+  part(g, GEO.box, chrome, 0.044, 0.10, 0.09, 0.008, 0.038, 0.11); /* chrome bolt carrier */
+  part(g, GEO.box, gunSteel, 0, 0.162, 0.06, 0.034, 0.022, 0.22); /* top Picatinny rail */
+  part(g, GEO.box, sightRed, 0, 0.182, 0.08, 0.036, 0.032, 0.055); /* red-dot optic */
+  var brl = part(g, GEO.cyl, gunSteel, 0, 0.13, 0.56, 0.044, 0.70, 0.044, true);
   brl.rotation.x = Math.PI / 2;
-  var shield = part(g, GEO.cyl, silver, 0, 0.136, 0.46, 0.052, 0.42, 0.052);
-  shield.rotation.x = Math.PI / 2;
-  var mag = part(g, GEO.cyl, gunSteel, 0, 0.072, 0.52, 0.038, 0.60, 0.038);
+  var mag = part(g, GEO.cyl, gunSteel, 0, 0.074, 0.52, 0.038, 0.60, 0.038);
   mag.rotation.x = Math.PI / 2;
-  part(g, GEO.box, silver, 0, 0.10, 0.78, 0.054, 0.11, 0.04); /* barrel clamp */
-  part(g, GEO.box, gold, 0, 0.17, 0.90, 0.020, 0.034, 0.025); /* front blade sight */
+  part(g, GEO.box, chrome, 0, 0.10, 0.76, 0.052, 0.105, 0.038);
 
-  /* Articulated Ribbed Walnut & Silver Pump Forend (slides along Z during pump-action!) */
   var pumpG = new THREE.Group();
   g.add(pumpG);
-  var pumpBody = part(pumpG, GEO.cyl, walnut, 0, 0.068, 0.48, 0.082, 0.28, 0.082, true);
+  var pumpBody = part(pumpG, GEO.cyl, tacPoly, 0, 0.068, 0.48, 0.082, 0.28, 0.082, true);
   pumpBody.rotation.x = Math.PI / 2;
-  [-0.09, 0, 0.09].forEach(function (dz) {
-    var ring = part(pumpG, GEO.cyl, gold, 0, 0.068, 0.48 + dz, 0.086, 0.018, 0.086);
-    ring.rotation.x = Math.PI / 2;
+  [-0.08, 0, 0.08].forEach(function (dz) {
+    var rib = part(pumpG, GEO.cyl, gunSteel, 0, 0.068, 0.48 + dz, 0.086, 0.016, 0.086);
+    rib.rotation.x = Math.PI / 2;
   });
   g.userData.pump = pumpG;
 
-  /* Victorian Curved Walnut Grip & Buttstock + Silver Buttplate */
-  var pgrip = part(g, GEO.box, walnut, 0, -0.07, -0.05, 0.072, 0.20, 0.095, true);
-  pgrip.rotation.x = 0.32;
-  var stock = part(g, GEO.box, walnut, 0, 0.02, -0.24, 0.074, 0.135, 0.34, true);
-  stock.rotation.x = -0.14;
-  part(g, GEO.box, silver, 0, 0.0, -0.41, 0.078, 0.155, 0.032);
+  var pgrip = part(g, GEO.box, tacPoly, 0, -0.07, -0.05, 0.068, 0.20, 0.092, true);
+  pgrip.rotation.x = 0.30;
+  var stock = part(g, GEO.box, tacPoly, 0, 0.02, -0.24, 0.072, 0.135, 0.34, true);
+  stock.rotation.x = -0.12;
+  part(g, GEO.box, gunSteel, 0, 0.0, -0.41, 0.076, 0.155, 0.028);
   return g;
 }
 function buildBow() {
@@ -17714,7 +17693,7 @@ function paintMolle(c, x, y, w, rows, gap, color) {
    (metalness 0.95, roughness 0.16), supple leather (roughness 0.42), and velvet/cloth (roughness 0.84) */
 function heroTorsoMaps(isKarl, kind) {
   var isRebecca = kind === "rebecca";
-  var keyBase = isKarl ? "Karl" : isRebecca ? "RebeccaSP" : "AliceSP";
+  var keyBase = isKarl ? "Karl" : isRebecca ? "RebeccaMod" : "AliceMod";
   if (texCache["torsoCol" + keyBase]) {
     return {
       map: texCache["torsoCol" + keyBase],
@@ -17728,93 +17707,47 @@ function heroTorsoMaps(isKarl, kind) {
   var cvM = document.createElement("canvas"); cvM.width = W; cvM.height = H;
   var c = cvC.getContext("2d"), cr = cvR.getContext("2d"), cm = cvM.getContext("2d");
   function Y(v) { return (1 - v) * H; }
-  function markSilver(drawFn) {
-    drawFn(c, "#eef5fc");
-    drawFn(cr, "#282828"); /* roughness ~0.16 (mirror gleam!) */
-    drawFn(cm, "#f2f2f2"); /* metalness ~0.95 */
-  }
-  function markGold(drawFn) {
-    drawFn(c, "#efd07a");
-    drawFn(cr, "#363636");
-    drawFn(cm, "#ebebeb");
-  }
-  /* Default cloth roughness 0.82, metalness 0.02 */
-  cr.fillStyle = "#d0d0d0"; cr.fillRect(0, 0, W, H);
-  cm.fillStyle = "#050505"; cm.fillRect(0, 0, W, H);
+  cr.fillStyle = "#d8d8d8"; cr.fillRect(0, 0, W, H);
+  cm.fillStyle = "#040404"; cm.fillRect(0, 0, W, H);
 
   if (isRebecca) {
-    /* Inner Royal Inspector Waistcoat & Ivory Silk Jabot Shirt */
+    /* Modern Tactical Navy Police Uniform Shirt under Ballistic Vest */
     var bg = c.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, "#152644"); bg.addColorStop(0.6, "#0f1c34"); bg.addColorStop(1, "#0b1528");
+    bg.addColorStop(0, "#243b63"); bg.addColorStop(0.6, "#1b2e4e"); bg.addColorStop(1, "#15243d");
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    pWeave(c, 0, 0, W, H, "#081020", "#325288");
-    /* Crisp pleated ivory silk blouse front panel */
-    c.beginPath();
-    c.moveTo(W * 0.42, 0); c.lineTo(W * 0.58, 0);
-    c.lineTo(W * 0.54, Y(0.68)); c.lineTo(W * 0.50, Y(0.62)); c.lineTo(W * 0.46, Y(0.68));
-    c.closePath(); c.fillStyle = "#f7f4ec"; c.fill();
-    cr.fillStyle = "#989898"; cr.fillRect(W * 0.43, 0, W * 0.14, Y(0.64)); /* silk sheen */
-    c.strokeStyle = "rgba(175,188,210,0.65)"; c.lineWidth = 2.2;
-    [-22, -11, 0, 11, 22].forEach(function (dx) {
-      c.beginPath(); c.moveTo(W / 2 + dx, 4); c.lineTo(W / 2 + dx * 0.55, Y(0.66)); c.stroke();
+    pWeave(c, 0, 0, W, H, "#101c30", "#355386");
+    /* Crisp dark tactical under-collar & button placket */
+    c.fillStyle = "#0f172a"; c.fillRect(W * 0.47, 0, W * 0.06, Y(0.55));
+    [0.82, 0.72, 0.62].forEach(function (v) {
+      pEll(c, W / 2, Y(v), 5, 5, "#94a3b8");
     });
-    /* Silver filigree waistcoat princess seams + double-breasted liquid-silver buttons */
-    [-1, 1].forEach(function (sd) {
-      pSoft(c, W / 2 + sd * 56, Y(0.74), 62, 74, "rgba(195,222,255,A)", 0.30);
-      markSilver(function (ctx, col) {
-        ctx.strokeStyle = col; ctx.lineWidth = 4.2;
-        ctx.beginPath(); ctx.moveTo(W / 2 + sd * 96, Y(0.88));
-        ctx.quadraticCurveTo(W / 2 + sd * 72, Y(0.56), W / 2 + sd * 84, Y(0.20));
-        ctx.stroke();
-        for (var r = 0; r < 4; r++) {
-          pEll(ctx, W / 2 + sd * (46 - r * 3.5), Y(0.66 - r * 0.105), 8.5, 8.5, col);
-        }
-      });
-    });
-    /* Luminous Aether-Sapphire brooch at throat */
-    markSilver(function (ctx, col) { pEll(ctx, W / 2, Y(0.84), 17, 21, col); });
-    pEll(c, W / 2, Y(0.84), 10, 13, "#1b7ef2");
-    pEll(c, W / 2 - 3, Y(0.85), 3.8, 4.5, "#d4f2ff");
   } else {
-    /* Alice Inner Bodice: Antique Emerald-Forest Velvet Corset over Ivory Chemise Neckline */
-    var vg = c.createLinearGradient(0, 0, 0, H);
-    vg.addColorStop(0, "#1d3b32"); vg.addColorStop(0.55, "#152c25"); vg.addColorStop(1, "#10211c");
-    c.fillStyle = vg; c.fillRect(0, 0, W, H);
-    pWeave(c, 0, 0, W, H, "#0b1814", "#467e6a");
-    /* Ivory Victorian lace-trimmed chemise upper chest */
-    c.beginPath();
-    c.moveTo(W * 0.39, 0); c.lineTo(W * 0.61, 0);
-    c.lineTo(W * 0.57, Y(0.76)); c.quadraticCurveTo(W / 2, Y(0.71), W * 0.43, Y(0.76));
-    c.closePath(); c.fillStyle = "#f6f0e4"; c.fill();
-    [-1, 1].forEach(function (sd) {
-      pSoft(c, W / 2 + sd * 50, Y(0.73), 54, 66, "rgba(255,250,238,A)", 0.26);
-    });
-    /* Liquid-silver corset boning seams & front silver cross-lacing */
-    markSilver(function (ctx, col) {
-      ctx.strokeStyle = col; ctx.lineWidth = 4.0;
-      ctx.beginPath(); ctx.moveTo(W * 0.42, Y(0.76));
-      ctx.quadraticCurveTo(W / 2, Y(0.705), W * 0.58, Y(0.76)); ctx.stroke();
-      [-1, 1].forEach(function (sd) {
-        ctx.lineWidth = 3.2;
-        ctx.beginPath(); ctx.moveTo(W / 2 + sd * 78, Y(0.76));
-        ctx.quadraticCurveTo(W / 2 + sd * 62, Y(0.48), W / 2 + sd * 68, Y(0.20)); ctx.stroke();
-      });
-      ctx.lineWidth = 3.2;
-      for (var li = 0; li < 6; li++) {
-        var ly1 = Y(0.67 - li * 0.068), ly2 = Y(0.632 - li * 0.068);
-        ctx.beginPath(); ctx.moveTo(W / 2 - 22, ly1); ctx.lineTo(W / 2 + 22, ly2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(W / 2 + 22, ly1); ctx.lineTo(W / 2 - 22, ly2); ctx.stroke();
-        pEll(ctx, W / 2 - 25, ly1, 4.5, 4.5, col);
-        pEll(ctx, W / 2 + 25, ly1, 4.5, 4.5, col);
-      }
-    });
+    /* Alice Modern Crisp White Ribbed Athletic Tech Tank Top + Charcoal Side Contour Panels */
+    c.fillStyle = "#f1f5f9"; c.fillRect(0, 0, W, H);
+    /* Dark charcoal-slate athletic side contour panels */
+    c.fillStyle = "#1e2530";
+    c.fillRect(0, 0, W * 0.34, H);
+    c.fillRect(W * 0.66, 0, W * 0.34, H);
+    /* Subtle athletic ribbing & modern front gunmetal sport-zipper line */
+    c.strokeStyle = "rgba(148,163,184,0.32)"; c.lineWidth = 2;
+    for (var rx = W * 0.36; rx <= W * 0.64; rx += 14) {
+      c.beginPath(); c.moveTo(rx, 0); c.lineTo(rx, Y(0.22)); c.stroke();
+    }
+    c.fillStyle = "#334155"; c.fillRect(W / 2 - 3, Y(0.86), 6, Y(0.24) - Y(0.86));
+    cm.fillStyle = "#d0d0d0"; cm.fillRect(W / 2 - 3, Y(0.86), 6, Y(0.24) - Y(0.86));
+    cr.fillStyle = "#383838"; cr.fillRect(W / 2 - 3, Y(0.86), 6, Y(0.24) - Y(0.86));
+    /* Sleek dark sporty neckline trim */
+    c.strokeStyle = "#1e2530"; c.lineWidth = 10;
+    c.beginPath(); c.moveTo(W * 0.38, Y(0.88));
+    c.quadraticCurveTo(W / 2, Y(0.80), W * 0.62, Y(0.88)); c.stroke();
   }
-  /* Seamless matte riding-breeches pelvis band below the belt (v < 0.19) with zero upward specular glare! */
-  c.fillStyle = isRebecca ? "#14223a" : "#2c2620";
-  c.fillRect(0, Y(0.19), W, H - Y(0.19));
-  cr.fillStyle = "#f2f2f2"; cr.fillRect(0, Y(0.19), W, H - Y(0.19));
-  cm.fillStyle = "#000000"; cm.fillRect(0, Y(0.19), W, H - Y(0.19));
+  /* Seamless deep-matte tactical pants pelvis tucked cleanly under belt */
+  c.fillStyle = isRebecca ? "#0c1424" : "#11151c";
+  c.fillRect(0, Y(0.22), W, H - Y(0.22));
+  cr.fillStyle = "#ffffff"; cr.fillRect(0, Y(0.22), W, H - Y(0.22));
+  cm.fillStyle = "#000000"; cm.fillRect(0, Y(0.22), W, H - Y(0.22));
   pShadeSides(c, W, H, 0.14);
+
   function toTex(cv, srgb) {
     var t = new THREE.CanvasTexture(cv);
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -17832,42 +17765,51 @@ function heroTorsoMaps(isKarl, kind) {
 }
 function heroTorsoTex(isKarl, kind) { return heroTorsoMaps(isKarl, kind).map; }
 
-/* Outer 3D Coat / Capelet Texture with Liquid-Silver Baroque Trim */
+/* Outer 3D Modern Jacket / Tactical Plate Carrier Texture */
 function heroCoatMaps(kind) {
   var isRebecca = kind === "rebecca";
-  var k = isRebecca ? "coatRebSP" : "coatAliSP";
+  var k = isRebecca ? "vestRebMod" : "jktAliMod";
   if (texCache[k]) return { map: texCache[k], metalMap: texCache[k + "M"], roughMap: texCache[k + "R"] };
   var W = 512, H = 512;
   var cvC = document.createElement("canvas"); cvC.width = W; cvC.height = H;
   var cvM = document.createElement("canvas"); cvM.width = W; cvM.height = H;
   var cvR = document.createElement("canvas"); cvR.width = W; cvR.height = H;
   var c = cvC.getContext("2d"), cm = cvM.getContext("2d"), cr = cvR.getContext("2d");
-  c.fillStyle = isRebecca ? "#132340" : "#2b1d17"; c.fillRect(0, 0, W, H);
-  cr.fillStyle = isRebecca ? "#b8b8b8" : "#6e6e6e"; cr.fillRect(0, 0, W, H); /* wool vs supple leather */
-  cm.fillStyle = "#080808"; cm.fillRect(0, 0, W, H);
-  if (isRebecca) pWeave(c, 0, 0, W, H, "#0a1426", "#2f4e82");
-  else pSpeckle(c, 0, 0, W, H, 700, "#180f0b", 0.25, 41, 1.8);
-  /* Liquid-silver border embroidery along bottom hem, top collar & front opening edges */
-  function silverBand(y, h) {
-    c.fillStyle = "#eef5fc"; c.fillRect(0, y, W, h);
-    cm.fillStyle = "#f2f2f2"; cm.fillRect(0, y, W, h);
-    cr.fillStyle = "#262626"; cr.fillRect(0, y, W, h);
-  }
-  silverBand(H - 22, 16);
-  silverBand(8, 12);
+
   if (isRebecca) {
-    c.fillStyle = "#efd07a"; c.fillRect(0, H - 32, W, 6);
-    cm.fillStyle = "#e8e8e8"; cm.fillRect(0, H - 32, W, 6);
-  }
-  /* Back liquid-silver filigree emblem */
-  [0, W].forEach(function (bx) {
-    c.strokeStyle = "#eef5fc"; c.lineWidth = 5;
-    cm.strokeStyle = "#f2f2f2"; cm.lineWidth = 5;
-    cr.strokeStyle = "#262626"; cr.lineWidth = 5;
-    [c, cm, cr].forEach(function (ctx) {
-      ctx.beginPath(); ctx.arc(bx, H * 0.48, 46, 0, Math.PI * 2); ctx.stroke();
+    /* Modern Matte-Black Cordura Tactical Police Plate Carrier + MOLLE Webbing + POLICE Patch */
+    c.fillStyle = "#141923"; c.fillRect(0, 0, W, H);
+    cr.fillStyle = "#d4d4d4"; cr.fillRect(0, 0, W, H);
+    cm.fillStyle = "#080808"; cm.fillRect(0, 0, W, H);
+    pWeave(c, 0, 0, W, H, "#0c1017", "#232c3b");
+    /* Horizontal MOLLE PALS webbing straps */
+    for (var r = 0; r < 4; r++) {
+      var wy = H * (0.42 + r * 0.11);
+      c.fillStyle = "#1d2432"; c.fillRect(0, wy, W, 16);
+      c.fillStyle = "rgba(0,0,0,0.45)";
+      for (var st = 0; st < 16; st++) c.fillRect(st * 32, wy - 1, 3, 18);
+    }
+    /* High-visibility POLICE patches on front & back */
+    [W * 0.5, 0, W].forEach(function (px) {
+      c.fillStyle = "#0b0f17"; pRR(c, px - 56, H * 0.20, 112, 36, 4); c.fill();
+      c.strokeStyle = "#475569"; c.lineWidth = 2; c.stroke();
+      c.fillStyle = "#f8fafc"; c.font = "900 22px sans-serif"; c.textAlign = "center";
+      c.fillText("POLICE", px, H * 0.20 + 26);
     });
-  });
+  } else {
+    /* Alice Modern Cropped Crimson-Burgundy & Carbon-Black Moto / Techwear Bomber Jacket */
+    c.fillStyle = "#6b1d28"; c.fillRect(0, 0, W, H);
+    cr.fillStyle = "#686868"; cr.fillRect(0, 0, W, H); /* sleek modern leather sheen */
+    cm.fillStyle = "#0c0c0c"; cm.fillRect(0, 0, W, H);
+    pSpeckle(c, 0, 0, W, H, 500, "#451018", 0.22, 41, 1.6);
+    /* Modern carbon-black colorblock shoulder yoke & ribbed elastic bottom waistband */
+    c.fillStyle = "#181e27";
+    c.fillRect(0, 0, W, H * 0.24);
+    c.fillRect(0, H - 36, W, 36);
+    /* Crisp white/silver modern streetwear chest/sleeve stripe + brushed gunmetal zipper edge */
+    c.fillStyle = "#e2e8f0"; c.fillRect(0, H * 0.24, W, 8);
+    cm.fillStyle = "#dcdcdc"; cm.fillRect(0, H - 6, W, 6);
+  }
   function mk(cv, srgb) {
     var t = new THREE.CanvasTexture(cv);
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -17880,71 +17822,77 @@ function heroCoatMaps(kind) {
 function limbTex(key, draw) { return ctex(key, 512, 512, draw); }
 function heroArmTex(isKarl, fore, kind) {
   var isRebecca = kind === "rebecca";
-  return limbTex((isKarl ? "armK" : isRebecca ? "armRSP" : "armASP") + (fore ? "F" : "U"),
+  return limbTex((isKarl ? "armK" : isRebecca ? "armRMod" : "armAMod") + (fore ? "F" : "U"),
     function (c, W, H) {
       function Y(v) { return (1 - v) * H; }
       if (!fore && isRebecca) {
-        c.fillStyle = "#142544"; c.fillRect(0, 0, W, H);
-        pWeave(c, 0, 0, W, H, "#0a1426", "#345488");
-        c.fillStyle = "#eef5fc"; c.fillRect(0, Y(0.14), W, 10);
-        c.fillStyle = "#efd07a"; c.fillRect(0, Y(0.18), W, 6);
+        /* Rolled-sleeve navy police tactical shirt + bare toned lower biceps */
+        c.fillStyle = "#1e3458"; c.fillRect(0, 0, W, Y(0.24));
+        pWeave(c, 0, 0, W, Y(0.24), "#13223b", "#325080");
+        c.fillStyle = "#152540"; c.fillRect(0, Y(0.32), W, Y(0.22) - Y(0.32)); /* rolled sleeve cuff */
+        /* Police shoulder patch */
+        c.fillStyle = "#0f172a"; pRR(c, W * 0.20, H * 0.18, 72, 82, 12); c.fill();
+        c.fillStyle = "#eab308"; pEll(c, W * 0.20 + 36, H * 0.18 + 41, 20, 24, "#eab308");
+        c.fillStyle = "#f7d0b8"; c.fillRect(0, Y(0.22), W, H - Y(0.22));
       } else if (!fore) {
-        c.fillStyle = "#2d1f18"; c.fillRect(0, 0, W, H);
-        pSpeckle(c, 0, 0, W, H, 500, "#1a110d", 0.28, 83, 1.8);
-        c.strokeStyle = "#e6eef8"; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(W * 0.25, 0); c.lineTo(W * 0.25, H); c.stroke();
-        c.beginPath(); c.moveTo(W * 0.75, 0); c.lineTo(W * 0.75, H); c.stroke();
+        /* Alice modern crimson-burgundy & carbon colorblock moto jacket sleeve */
+        c.fillStyle = "#181e27"; c.fillRect(0, 0, W, Y(0.68));
+        c.fillStyle = "#6b1d28"; c.fillRect(0, Y(0.68), W, H - Y(0.68));
+        c.fillStyle = "#e2e8f0"; c.fillRect(0, Y(0.68), W, 10);
       } else if (isRebecca) {
-        c.fillStyle = "#142544"; c.fillRect(0, 0, W, Y(0.24));
-        c.fillStyle = "#f5f1e8"; c.fillRect(0, Y(0.24), W, H - Y(0.24)); /* crisp white inner cuff */
-        c.fillStyle = "#eef5fc"; c.fillRect(0, Y(0.26), W, 12);
+        /* Rebecca bare toned forearm + modern black tactical wrist watch / strap */
+        c.fillStyle = "#f7d0b8"; c.fillRect(0, 0, W, H);
+        c.fillStyle = "#141820"; c.fillRect(0, Y(0.20), W, 38);
       } else {
-        c.fillStyle = "#2d1f18"; c.fillRect(0, 0, W, Y(0.58));
-        /* Molded dark leather hunter bracer with silver straps */
-        c.fillStyle = "#1c1310"; c.fillRect(0, Y(0.58), W, H - Y(0.58));
-        [0.52, 0.34, 0.16].forEach(function (v) {
-          c.fillStyle = "#dce6f2"; c.fillRect(0, Y(v), W, 10);
-        });
+        /* Alice moto jacket lower sleeve + dark ribbed elastic bomber cuff */
+        c.fillStyle = "#6b1d28"; c.fillRect(0, 0, W, Y(0.24));
+        c.fillStyle = "#161b22"; c.fillRect(0, Y(0.24), W, H - Y(0.24));
+        c.fillStyle = "#e2e8f0"; c.fillRect(0, Y(0.26), W, 8);
       }
-      pShadeSides(c, W, H, 0.18);
+      pShadeSides(c, W, H, 0.16);
     });
 }
 function heroLegTex(isKarl, kind) {
   var isRebecca = kind === "rebecca";
-  return limbTex(isKarl ? "legK" : isRebecca ? "legRSP" : "legASP", function (c, W, H) {
-    c.fillStyle = isRebecca ? "#14223a" : "#2c2620";
+  return limbTex(isKarl ? "legK" : isRebecca ? "legRMod" : "legAMod", function (c, W, H) {
+    /* Modern matte tactical duty trousers / techwear cargo joggers */
+    c.fillStyle = isRebecca ? "#152136" : "#1f252e";
     c.fillRect(0, 0, W, H);
-    pWeave(c, 0, 0, W, H, isRebecca ? "#0d1628" : "#221e1a", isRebecca ? "#365282" : "#5c5448");
-    /* Tailored outer silver/brass seam piping */
-    c.fillStyle = isRebecca ? "#e6eef8" : "#c8b89a";
-    [0.25, 0.75].forEach(function (u) { c.fillRect(u * W - 5, 0, 10, H); });
-    pShadeSides(c, W, H, 0.20);
+    pWeave(c, 0, 0, W, H, isRebecca ? "#0d1626" : "#14181f", isRebecca ? "#283c5e" : "#323b48");
+    /* Subtle modern articulated seam lines */
+    c.fillStyle = "rgba(0,0,0,0.28)";
+    [0.25, 0.75].forEach(function (u) { c.fillRect(u * W - 3, 0, 6, H); });
+    pShadeSides(c, W, H, 0.18);
   });
 }
 function bootTex(kind) {
   var isRebecca = kind === "rebecca";
-  return limbTex(isRebecca ? "bootRSP" : "bootASP", function (c, W, H) {
-    c.fillStyle = isRebecca ? "#11151d" : "#2a1b14"; c.fillRect(0, 0, W, H);
-    pSpeckle(c, 0, 0, W, H, 450, "#08080a", 0.3, 37, 1.8);
-    /* Silver-laced front corset boot tongue */
-    c.strokeStyle = "#e8f0fa"; c.lineWidth = 6; c.lineCap = "round";
+  return limbTex(isRebecca ? "bootRMod" : "bootAMod", function (c, W, H) {
+    /* Upper calf is continuation of tactical pants; lower half is modern combat/sneaker-boot! */
+    c.fillStyle = isRebecca ? "#152136" : "#1f252e"; c.fillRect(0, 0, W, H * 0.42);
+    c.fillStyle = "#12161d"; c.fillRect(0, H * 0.42, W, H * 0.58);
+    pSpeckle(c, 0, H * 0.42, W, H * 0.58, 300, "#080a0e", 0.25, 37, 1.6);
+    /* Modern matte speed-laces & grey athletic midsole trim on Alice */
+    c.strokeStyle = "#475569"; c.lineWidth = 5;
     [0, W].forEach(function (x) {
-      for (var i = 0; i < 5; i++) {
-        var y = H * (0.22 + i * 0.13);
-        c.beginPath(); c.moveTo(x - 28, y); c.lineTo(x + 28, y + 22); c.stroke();
-        c.beginPath(); c.moveTo(x + 28, y); c.lineTo(x - 28, y + 22); c.stroke();
+      for (var i = 0; i < 4; i++) {
+        var y = H * (0.48 + i * 0.09);
+        c.beginPath(); c.moveTo(x - 22, y); c.lineTo(x + 22, y); c.stroke();
       }
     });
-    pShadeSides(c, W, H, 0.22);
+    if (!isRebecca) {
+      c.fillStyle = "#cbd5e1"; c.fillRect(0, H - 26, W, 14);
+    }
+    pShadeSides(c, W, H, 0.20);
   });
 }
 function gloveTex(isKarl, kind) {
   var isRebecca = kind === "rebecca";
-  return limbTex(isRebecca ? "gloveRSP" : "gloveASP", function (c, W, H) {
-    c.fillStyle = isRebecca ? "#f4f2ec" : "#221712"; c.fillRect(0, 0, W, H); /* Rebecca white dress-officer gloves, Alice dark leather */
-    c.strokeStyle = isRebecca ? "#b8c4d4" : "#dce6f2"; c.lineWidth = 5;
-    c.strokeRect(0, 8, W, 14);
-    pShadeSides(c, W, H, 0.18);
+  return limbTex(isRebecca ? "gloveRMod" : "gloveAMod", function (c, W, H) {
+    /* Fingerless modern black tactical shooting gloves */
+    c.fillStyle = "#151921"; c.fillRect(0, 0, W, H * 0.68);
+    c.fillStyle = isRebecca ? "#f7d0b8" : "#f5cab0"; c.fillRect(0, H * 0.68, W, H * 0.32);
+    pShadeSides(c, W, H, 0.16);
   });
 }
 
@@ -18032,10 +17980,6 @@ function headGeo(isKarl, kind) {
 function makePlayer(charKey) {
   var isKarl = charKey === "karl";
   var isRebecca = charKey === "rebecca";
-  /* True sleek 6.2-head stylized RPG proportions (total height ~1.92m, boots at y=0.00):
-     - Hips at y = 1.00 (long articulated thigh + knee + shin/boot)
-     - Waist pivot upperG at y = 1.04
-     - Shoulders at y = 1.44, Neck to 1.50, Refined 0.36m sculpted head + 3D hair crown! */
   var HIP_Y = 1.00;
   var WAIST_Y = 1.04;
   var g = new THREE.Group();
@@ -18043,149 +17987,98 @@ function makePlayer(charKey) {
   upperG.position.set(0, WAIST_Y, 0);
   g.add(upperG);
 
-  var silverMetal = flatMat(0xf0f6fc, 0.16, 0.94, 1.15);
-  var darkSilver = flatMat(0x9fb0c4, 0.26, 0.88, 1.0);
-  var goldMetal = flatMat(0xf2cf74, 0.22, 0.88, 1.05);
-  var aetherGlow = new THREE.MeshStandardMaterial({
-    color: isRebecca ? 0x38a8ff : 0x42f5c8,
-    emissive: isRebecca ? 0x1678d8 : 0x18b88e,
-    emissiveIntensity: 1.35, roughness: 0.2, metalness: 0.3
-  });
+  var gunMetal = flatMat(0x94a3b8, 0.26, 0.86, 0.95);
+  var matteBlack = flatMat(0x141820, 0.62, 0.18, 0.5);
+  var tacNylon = flatMat(0x19202b, 0.78, 0.08, 0.4);
+  var badgeGold = flatMat(0xeab308, 0.24, 0.88, 1.0);
 
-  var skinTex = ctex(isRebecca ? "skinRSP" : "skinASP", 256, 256, function (c, W, H) {
-    c.fillStyle = isRebecca ? "#f6cbb0" : "#f3c5a6";
+  var skinTex = ctex(isRebecca ? "skinRMod" : "skinAMod", 256, 256, function (c, W, H) {
+    c.fillStyle = isRebecca ? "#f7d0b8" : "#f5cab0";
     c.fillRect(0, 0, W, H);
-    /* Crisp sub-chin cast shadow at top of neck so jawline pops in 3D! */
     var gv = c.createLinearGradient(0, 0, 0, H);
-    gv.addColorStop(0, "rgba(118,56,38,0.58)");
-    gv.addColorStop(0.32, "rgba(148,78,56,0.18)");
+    gv.addColorStop(0, "rgba(118,56,38,0.52)");
+    gv.addColorStop(0.32, "rgba(148,78,56,0.16)");
     gv.addColorStop(0.65, "rgba(255,242,232,0.08)");
     c.fillStyle = gv; c.fillRect(0, 0, W, H);
-    if (!isRebecca) {
-      c.fillStyle = "#1c1418"; c.fillRect(0, H * 0.48, W, 20);
-      c.fillStyle = "#eef5fc"; c.fillRect(0, H * 0.48, W, 3.5); c.fillRect(0, H * 0.48 + 16.5, W, 3.5);
-    }
     pShadeSides(c, W, H, 0.14);
   });
 
-  /* 1. Sculpted Inner Hourglass Torso with PBR Metalness/Roughness Separation */
-  var torsoGeo = profileGeo(isRebecca ? "torsoRSP" : "torsoASP",
-    [[0.88, 0.175, 1.06, 0.74], [0.95, 0.205, 1.08, 0.76],
-     [1.05, 0.142, 0.98, 0.70], /* slender cinched waist */
-     [1.16, 0.175, 1.02, 0.74],
-     [1.28, isRebecca ? 0.222 : 0.208, 1.05, 0.78], /* sculpted bust */
-     [1.37, 0.205, 1.04, 0.74],
-     [1.43, 0.165, 0.98, 0.68],
+  /* 1. Sculpted Athletic Modern Torso (cleanly tapered lower hip tucked into tactical trousers) */
+  var torsoGeo = profileGeo(isRebecca ? "torsoRMod2" : "torsoAMod2",
+    [[0.92, 0.126, 1.08, 0.68], [0.98, 0.148, 1.02, 0.70],
+     [1.05, 0.144, 0.98, 0.72],
+     [1.16, 0.174, 1.02, 0.75],
+     [1.28, isRebecca ? 0.216 : 0.204, 1.04, 0.78],
+     [1.37, 0.202, 1.03, 0.74],
+     [1.43, 0.164, 0.98, 0.68],
      [1.47, 0.095, 0.90, 0.62],
      [1.495, 0.058, 0.88, 0.82]], 54,
     function (x, y, z, ang) {
-      z += (isRebecca ? 0.048 : 0.038) * gauss(y, 1.265, 0.075) *
+      z += (isRebecca ? 0.042 : 0.034) * gauss(y, 1.265, 0.075) *
         (gauss(ang, 0.38, 0.28) + gauss(ang, -0.38, 0.28));
-      y -= 0.038 * gauss(Math.abs(ang), Math.PI / 2, 0.5) * gauss(y, 1.43, 0.065);
+      y -= 0.036 * gauss(Math.abs(ang), Math.PI / 2, 0.5) * gauss(y, 1.43, 0.065);
       return [x, y, z];
     });
   var tMaps = heroTorsoMaps(false, charKey);
   var torsoMesh = smesh(upperG, torsoGeo, smat(tMaps.map, 0.85, {
-    roughMap: tMaps.roughMap, metalMap: tMaps.metalMap, env: 0.95
+    roughMap: tMaps.roughMap, metalMap: tMaps.metalMap, env: 0.75
   }), 0, -WAIST_Y, 0, true);
 
-  /* 2. REAL 3D Thickened Outer Garment Layer (Victorian Capelet / Open Bolero Jacket + Collar + Cinch Belt!) */
+  /* 2. Modern 3D Outer Layer: Tactical Police MOLLE Plate Carrier (Rebecca) vs Cropped Moto Bomber Jacket (Alice) */
   var cMaps = heroCoatMaps(charKey);
-  var coatMat = smat(cMaps.map, 0.72, {
-    roughMap: cMaps.roughMap, metalMap: cMaps.metalMap, env: 0.95
+  var coatMat = smat(cMaps.map, isRebecca ? 0.82 : 0.48, {
+    roughMap: cMaps.roughMap, metalMap: cMaps.metalMap, env: 0.80
   });
   if (isRebecca) {
-    /* Rebecca's Iconic Victorian Inspector Over-Shoulder Capelet (real 1.5cm thickened open-front mantle!) */
-    var capeGeo = openShellGeo("rebCapelet3D",
-      [[1.21, 0.272, 1.18, 0.86], [1.30, 0.262, 1.16, 0.82],
-       [1.39, 0.248, 1.14, 0.78], [1.455, 0.172, 1.04, 0.72],
-       [1.485, 0.088, 0.94, 0.86]], 0.34, 0.015, 36, 18,
-      function (x, y, z, ang, u, v) {
-        /* Gentle scalloped flare over the shoulders & upper back */
-        var wave = 1 + 0.045 * (1 - v) * Math.cos(ang * 5);
-        return [x * wave, y - 0.02 * (1 - v) * gauss(Math.abs(ang), Math.PI / 2, 0.6), z * wave];
-      });
-    smesh(upperG, capeGeo, coatMat, 0, -WAIST_Y, 0, true);
-    /* High standing silver-edged Victorian collar + front clasp chain & sapphire brooch */
-    var colGeoR = openShellGeo("rebCollar3D",
-      [[1.47, 0.072, 0.92, 0.88], [1.525, 0.078, 0.94, 0.90]], 0.42, 0.012, 28, 8);
-    smesh(upperG, colGeoR, coatMat, 0, -WAIST_Y, 0, false);
-    smesh(upperG, tubeGeo("rebClaspChain",
-      [v3(-0.085, 0.40, 0.115), v3(0, 0.365, 0.138), v3(0.085, 0.40, 0.115)],
-      [0.006, 0.006, 0.006], 8), silverMetal, 0, 0, 0);
-    part(upperG, GEO.sph, silverMetal, -0.088, 0.405, 0.115, 0.028, 0.028, 0.020);
-    part(upperG, GEO.sph, silverMetal, 0.088, 0.405, 0.115, 0.028, 0.028, 0.020);
-    part(upperG, GEO.sph, aetherGlow, 0, 0.365, 0.142, 0.024, 0.030, 0.018);
-  } else {
-    /* Alice's Real 3D Open-Front Cropped Leather Hunter Jacket + Folded Lapels + High Collar */
-    var boleroGeo = openShellGeo("aliBolero3D",
-      [[1.09, 0.168, 1.03, 0.75], [1.18, 0.190, 1.04, 0.77],
-       [1.28, 0.222, 1.06, 0.80], [1.38, 0.215, 1.05, 0.76],
-       [1.45, 0.168, 0.99, 0.70], [1.48, 0.088, 0.92, 0.84]], 0.48, 0.015, 36, 18);
-    smesh(upperG, boleroGeo, coatMat, 0, -WAIST_Y, 0, true);
-    var colGeoA = openShellGeo("aliCollar3D",
-      [[1.465, 0.074, 0.92, 0.88], [1.535, 0.088, 0.96, 0.92]], 0.52, 0.012, 28, 8);
-    smesh(upperG, colGeoA, coatMat, 0, -WAIST_Y, 0, false);
-    /* 3D Sculpted Silver-Studded Lapel Wings & Emerald Brooch */
+    /* 3D Ballistic Police Tactical Vest / Plate Carrier + Pouches + Gold Shield Badge + Shoulder Radio */
+    var vestGeo = openShellGeo("rebTacVest3D",
+      [[1.08, 0.178, 1.06, 0.82], [1.18, 0.198, 1.07, 0.84],
+       [1.29, 0.228, 1.08, 0.86], [1.39, 0.212, 1.04, 0.78]], 0.02, 0.016, 36, 12);
+    smesh(upperG, vestGeo, coatMat, 0, -WAIST_Y, 0, true);
+    /* Tactical vest shoulder straps */
     [-1, 1].forEach(function (sd) {
-      var lap = smesh(upperG, extrudeGeo("aliLapel3D",
-        [[-0.02, 0], [0.045, 0.02], [0.055, 0.18], [-0.015, 0.21]], 0.012, 0.004),
-        silverMetal, sd * 0.098, 0.19, 0.145, false);
-      lap.rotation.y = sd * 0.38; lap.rotation.z = sd * -0.18;
+      part(upperG, GEO.box, tacNylon, sd * 0.115, 0.39, 0.0, 0.058, 0.032, 0.22, true);
     });
-    part(upperG, GEO.sph, aetherGlow, 0, 0.455, 0.068, 0.020, 0.026, 0.018);
+    /* 3 Front Magazine Pouches + Left-Chest Gold Police Badge + Shoulder Radio Mic */
+    [-0.075, 0, 0.075].forEach(function (px) {
+      part(upperG, GEO.box, matteBlack, px, 0.11, 0.165, 0.056, 0.095, 0.038, true);
+    });
+    part(upperG, GEO.box, badgeGold, 0.078, 0.27, 0.175, 0.038, 0.046, 0.014);
+    part(upperG, GEO.box, matteBlack, -0.115, 0.34, 0.125, 0.038, 0.062, 0.028);
+  } else {
+    /* Alice's Real 3D Open-Front Cropped Crimson/Carbon Moto Bomber Jacket + Snap Mandarin Collar */
+    var motoGeo = openShellGeo("aliMotoJkt3D",
+      [[1.09, 0.166, 1.03, 0.76], [1.18, 0.188, 1.04, 0.78],
+       [1.28, 0.218, 1.06, 0.81], [1.38, 0.212, 1.05, 0.76],
+       [1.45, 0.166, 0.99, 0.70]], 0.44, 0.015, 36, 16);
+    smesh(upperG, motoGeo, coatMat, 0, -WAIST_Y, 0, true);
+    var colGeoA = openShellGeo("aliSnapCollar3D",
+      [[1.455, 0.074, 0.92, 0.88], [1.505, 0.078, 0.94, 0.90]], 0.46, 0.011, 26, 6);
+    smesh(upperG, colGeoA, matteBlack, 0, -WAIST_Y, 0, false);
+    /* Gunmetal moto zipper tracks on open jacket fronts */
+    [-1, 1].forEach(function (sd) {
+      part(upperG, GEO.box, gunMetal, sd * 0.082, 0.21, 0.152, 0.012, 0.28, 0.012);
+    });
   }
 
-  /* 3D Sculpted Waist Cinch Belt + Liquid-Silver Filigree Buckle + Hip Gear */
-  var beltGeo = openShellGeo("heroBelt3D",
-    [[0.985, 0.168, 1.03, 0.74], [1.055, 0.150, 0.99, 0.71]], 0.001, 0.016, 36, 6);
-  smesh(upperG, beltGeo, flatMat(isRebecca ? 0x0e1422 : 0x1e130e, 0.38, 0.15, 0.8), 0, -WAIST_Y, 0, true);
-  /* Ornate 3D Silver Crest Buckle + Aether Gem */
-  part(upperG, GEO.box, silverMetal, 0, -0.02, 0.122, 0.078, 0.072, 0.022);
-  part(upperG, GEO.sph, aetherGlow, 0, -0.02, 0.134, 0.032, 0.040, 0.016);
-
-  /* 3. Dynamic Multi-Panel 3D Coat-Skirt / Split Hunter Peplum + Swallowtails (coatTail) */
+  /* 3. Modern Tactical Duty Belt / Techwear Cobra Belt + Hip Pouches (NO skirts or Victorian chains!) */
+  var beltGeo = openShellGeo("modBelt3D",
+    [[0.975, 0.172, 1.04, 0.76], [1.045, 0.152, 1.00, 0.73]], 0.001, 0.016, 36, 6);
+  smesh(upperG, beltGeo, matteBlack, 0, -WAIST_Y, 0, true);
+  part(upperG, GEO.box, gunMetal, 0, -0.025, 0.124, 0.068, 0.056, 0.020);
   var coatTail = new THREE.Group();
   coatTail.position.set(0, -0.04, 0);
   upperG.add(coatTail);
+  /* Belt-mounted modern tactical hip pouches & sidearm holster */
+  [-1, 1].forEach(function (sd) {
+    part(coatTail, GEO.box, matteBlack, sd * 0.185, -0.02, 0.01, 0.048, 0.095, 0.088, true);
+  });
   if (isRebecca) {
-    /* 3D Flared Pleated Inspector Coat-Skirt (seamless flare right from under the silver waist belt!) */
-    var skirtGeo = openShellGeo("rebCoatSkirt3D2",
-      [[-0.35, 0.285, 1.08, 0.86], [-0.22, 0.256, 1.07, 0.83],
-       [-0.10, 0.232, 1.06, 0.80], [0.02, 0.208, 1.05, 0.78]], 0.36, 0.014, 38, 14,
-      function (x, y, z, ang, u, v) {
-        var pleat = 1 + 0.045 * (1 - v) * Math.cos(ang * 8);
-        return [x * pleat, y, z * pleat - (1 - v) * 0.04];
-      });
-    smesh(coatTail, skirtGeo, coatMat, 0, 0, 0, true);
-    [-1, 1].forEach(function (sd) {
-      smesh(coatTail, tubeGeo("rebHipChain2" + sd,
-        [v3(sd * 0.04, 0.01, 0.125), v3(sd * 0.13, -0.09, 0.115), v3(sd * 0.19, -0.01, 0.03)],
-        [0.006, 0.006, 0.006], 10), silverMetal, 0, 0, 0);
-    });
-  } else {
-    /* Alice's Tailored Split-Front Leather Hunter Peplum + Flowing Twin Swallowtails */
-    var peplumGeo = openShellGeo("aliPeplum3D",
-      [[-0.18, 0.236, 1.07, 0.83], [-0.08, 0.218, 1.06, 0.80], [0.02, 0.204, 1.05, 0.77]],
-      0.34, 0.013, 34, 8);
-    smesh(coatTail, peplumGeo, coatMat, 0, 0, 0, true);
-    var tailGeo = openShellGeo("aliSwallowTail3D2",
-      [[-0.44, 0.268, 1.05, 0.88], [-0.28, 0.238, 1.04, 0.84],
-       [-0.12, 0.206, 1.03, 0.79], [0.02, 0.166, 1.01, 0.73]], 0.82, 0.014, 34, 14,
-      function (x, y, z, ang, u, v) {
-        var notch = 0.14 * (1 - v) * gauss(ang, Math.PI, 0.28);
-        return [x, y + notch, z - (1 - v) * 0.06];
-      });
-    smesh(coatTail, tailGeo, coatMat, 0, 0, 0, true);
-    [-1, 1].forEach(function (sd) {
-      smesh(coatTail, tubeGeo("aliHipChain2" + sd,
-        [v3(sd * 0.04, 0.01, 0.122), v3(sd * 0.14, -0.07, 0.105), v3(sd * 0.18, 0.0, 0.02)],
-        [0.006, 0.006, 0.006], 10), goldMetal, 0, 0, 0);
-    });
+    part(coatTail, GEO.box, matteBlack, 0.14, -0.01, -0.11, 0.075, 0.082, 0.046, true);
   }
 
-  /* 4. Slender Neck + Refined 6.2-Head Sculpted Beauty Face + Plush Multi-Layer 3D Hair Volume! */
-  smesh(upperG, profileGeo(isRebecca ? "neckRSP" : "neckASP",
+  /* 4. Slender Neck + Sculpted Beauty Face + Modern Hairstyle & Tactical Baseball Cap! */
+  smesh(upperG, profileGeo(isRebecca ? "neckRMod" : "neckAMod",
     [[1.44, 0.064, 1, 0.92], [1.49, 0.056, 1, 0.92],
      [1.54, 0.054, 1, 0.90], [1.57, 0.042, 1, 0.88]], 26),
     smat(skinTex, 0.48), 0, -WAIST_Y, 0, true);
@@ -18194,7 +18087,7 @@ function makePlayer(charKey) {
   headG.position.set(0, 1.505 - WAIST_Y, 0.01);
   upperG.add(headG);
   var HEAD_S = 0.62;
-  headG.scale.set(HEAD_S * 1.00, HEAD_S * 1.00, HEAD_S * 1.00);
+  headG.scale.set(HEAD_S, HEAD_S, HEAD_S);
 
   var headMat = smat(heroFaceTex(false, charKey), 0.46);
   headMat.emissive = new THREE.Color(0x2b1610);
@@ -18202,7 +18095,6 @@ function makePlayer(charKey) {
   var head = smesh(headG, headGeo(false, charKey), headMat, 0, 0, 0, true);
   head.receiveShadow = false;
 
-  /* Inner hair cap with lowered feathered bangs + Full-Volume 3D Outer Crown & Curtain Fringe Shell! */
   var hairCap = smesh(headG, headGeo(false, charKey),
     smat(heroHairTex(false, charKey), 0.36, { alphaTest: 0.40 }),
     0, 0.006, -0.002, false);
@@ -18210,7 +18102,7 @@ function makePlayer(charKey) {
 
   var ponytail = new THREE.Group();
   if (isRebecca) {
-    var ptTexR = ctex("ponytailRebSP2", 256, 512, function (c, W, H) {
+    var ptTexR = ctex("ponytailRebMod", 256, 512, function (c, W, H) {
       var gr = c.createLinearGradient(0, 0, 0, H);
       gr.addColorStop(0, "#633120"); gr.addColorStop(0.45, "#7f432c"); gr.addColorStop(1, "#3e1b10");
       c.fillStyle = gr; c.fillRect(0, 0, W, H);
@@ -18226,54 +18118,52 @@ function makePlayer(charKey) {
       pSoft(c, W / 2, H * 0.26, 120, 32, "rgba(255,234,208,A)", 0.46);
     });
     var hairMatR = smat(ptTexR, 0.34, { env: 0.55 });
-    /* Plush 3D Hair Crown framing temples & back smoothly (0.86 rad front opening so forehead bangs blend seamlessly!) */
-    var crownR = openShellGeo("crownReb3D2",
+    var crownR = openShellGeo("crownRebMod",
       [[0.16, 0.228, 0.98, 0.98], [0.32, 0.258, 1.04, 1.01],
        [0.45, 0.252, 1.04, 1.00], [0.55, 0.205, 1.00, 0.98], [0.625, 0.08, 0.92, 0.92]],
       0.86, 0.026, 34, 16,
       function (x, y, z, ang, u, v) {
-        /* Sweep higher over the brow so eyes & eyebrows stay 100% open, while framing temples plushly */
         var frontLift = 0.16 * (1 - v) * gauss(ang, 0, 0.92);
         return [x * (1 + 0.04 * Math.sin(v * Math.PI)), y + frontLift, z];
       });
     smesh(headG, crownR, hairMatR, 0, 0.005, -0.006, true);
-    /* Top crown dome cap so top of head is 100% plush 3D hair */
-    smesh(headG, profileGeo("topDomeReb",
+    smesh(headG, profileGeo("topDomeRebMod",
       [[0.44, 0.238, 1.02, 0.99], [0.54, 0.202, 0.99, 0.97], [0.61, 0.125, 0.94, 0.94], [0.642, 0.02, 0.88, 0.88]], 30),
       hairMatR, 0, 0, -0.004, true);
-    /* Soft cheek-framing side locks positioned cleanly OUTSIDE the cheekbones (x = +/-0.245) */
     [-1, 1].forEach(function (sd) {
-      smesh(headG, tubeGeo("rebSideLockSP2" + sd,
+      smesh(headG, tubeGeo("rebSideLockMod" + sd,
         [v3(sd * 0.215, 0.44, 0.06), v3(sd * 0.252, 0.28, 0.095),
-         v3(sd * 0.236, 0.12, 0.115), v3(sd * 0.195, -0.04, 0.105), v3(sd * 0.155, -0.17, 0.085)],
-        [0.036, 0.040, 0.030, 0.018, 0.005], 12, 0.45), hairMatR, 0, 0, 0, false);
+         v3(sd * 0.236, 0.12, 0.115), v3(sd * 0.195, -0.04, 0.105), v3(sd * 0.155, -0.15, 0.085)],
+        [0.034, 0.038, 0.028, 0.016, 0.005], 12, 0.45), hairMatR, 0, 0, 0, false);
     });
-    /* Flowing S-curve high ponytail + Silver-Winged Hair Cuff */
-    ponytail.position.set(0, 0.48, -0.22);
+    /* Sporty High Ponytail through the back of her Tactical Baseball Cap */
+    ponytail.position.set(0, 0.44, -0.24);
     headG.add(ponytail);
-    smesh(ponytail, tubeGeo("ponytailRebSP2",
-      [v3(0, 0.04, 0.01), v3(0.02, -0.18, -0.16), v3(-0.015, -0.48, -0.24),
-       v3(0.025, -0.84, -0.21), v3(-0.01, -1.16, -0.14), v3(0.01, -1.42, -0.06)],
-      [0.095, 0.125, 0.112, 0.088, 0.058, 0.016], 18), hairMatR, 0, 0, 0, true);
-    var cuff = smesh(ponytail, profileGeo("rebHairCuffSP",
-      [[-0.06, 0.085, 1, 1], [0, 0.105, 1, 1], [0.06, 0.085, 1, 1]], 24),
-      silverMetal, 0, 0.01, -0.02);
-    cuff.rotation.x = 0.55;
-    /* Snugly Seated Victorian Inspector Beret-Cap (hugs crown at y=0.515 with zero air gap!) */
+    smesh(ponytail, tubeGeo("ponytailRebModGeo",
+      [v3(0, 0.03, 0.01), v3(0.01, -0.18, -0.15), v3(-0.01, -0.46, -0.21),
+       v3(0.015, -0.78, -0.17), v3(0, -1.04, -0.10)],
+      [0.088, 0.115, 0.102, 0.074, 0.018], 16), hairMatR, 0, 0, 0, true);
+    part(ponytail, GEO.cyl, matteBlack, 0, 0.02, -0.01, 0.15, 0.05, 0.15).rotation.x = 0.55;
+
+    /* Modern Navy Police Tactical Baseball Cap + Curved Visor Brim + Gold Crest */
     var capG = new THREE.Group();
-    capG.position.set(0.025, 0.512, 0.005);
-    capG.rotation.set(-0.08, 0, -0.17);
+    capG.position.set(0, 0.455, 0.005);
+    capG.rotation.set(-0.06, 0, 0);
     headG.add(capG);
-    smesh(capG, profileGeo("rebCapSP2",
-      [[-0.02, 0.218, 1.0, 1.02], [0.03, 0.285, 1.10, 1.08],
-       [0.10, 0.305, 1.14, 1.10], [0.15, 0.21, 1.06, 1.05], [0.17, 0.02, 1, 1]], 32),
-      coatMat, 0, 0, 0, false);
-    smesh(capG, profileGeo("rebCapBandSP2",
-      [[-0.025, 0.220, 1.0, 1.02], [0.018, 0.228, 1.0, 1.03]], 32), silverMetal, 0, 0, 0);
-    part(capG, GEO.sph, goldMetal, -0.085, 0.055, 0.232, 0.060, 0.060, 0.024);
-    part(capG, GEO.sph, aetherGlow, -0.085, 0.055, 0.245, 0.028, 0.036, 0.018);
+    var navyCapM = flatMat(0x162848, 0.74, 0.06);
+    var brimM = flatMat(0x0d182e, 0.62, 0.12);
+    smesh(capG, profileGeo("rebTacCapCrown",
+      [[0, 0.252, 0.98, 1.03], [0.07, 0.255, 0.98, 1.03],
+       [0.145, 0.222, 0.96, 1.00], [0.195, 0.14, 0.92, 0.95], [0.215, 0.02, 0.9, 0.9]], 30),
+      navyCapM, 0, 0, 0, true);
+    /* Curved front baseball visor projecting forward (+Z) over brow */
+    smesh(capG, openShellGeo("rebTacCapVisor2",
+      [[0.005, 0.250, 0.95, 1.02], [0.020, 0.355, 0.84, 1.18]], 2.22, 0.015, 22, 5,
+      function (x, y, z) { return [x, y - 0.032 * Math.max(0, -z - 0.22) * 3.0, -z]; }),
+      brimM, 0, 0.008, 0, true);
+    part(capG, GEO.box, badgeGold, 0, 0.095, 0.258, 0.056, 0.064, 0.016);
   } else {
-    var ptTexA = ctex("bunAliceSP2", 256, 512, function (c, W, H) {
+    var ptTexA = ctex("bunAliceMod", 256, 512, function (c, W, H) {
       var gr = c.createLinearGradient(0, 0, 0, H);
       gr.addColorStop(0, "#d8aa5e"); gr.addColorStop(0.45, "#f0ca82"); gr.addColorStop(1, "#a27636");
       c.fillStyle = gr; c.fillRect(0, 0, W, H);
@@ -18289,8 +18179,7 @@ function makePlayer(charKey) {
       pSoft(c, W / 2, H * 0.26, 120, 32, "rgba(255,252,234,A)", 0.52);
     });
     var hairMatA = smat(ptTexA, 0.36, { env: 0.55 });
-    /* Plush 3D Golden Hair Crown + Smooth Temple Framing */
-    var crownA = openShellGeo("crownAli3D2",
+    var crownA = openShellGeo("crownAliMod",
       [[0.16, 0.228, 0.98, 0.98], [0.32, 0.260, 1.05, 1.01],
        [0.45, 0.254, 1.05, 1.00], [0.55, 0.206, 1.01, 0.98], [0.625, 0.08, 0.92, 0.92]],
       0.84, 0.026, 34, 16,
@@ -18299,63 +18188,50 @@ function makePlayer(charKey) {
         return [x * (1 + 0.045 * Math.sin(v * Math.PI)), y + frontLift, z];
       });
     smesh(headG, crownA, hairMatA, 0, 0.005, -0.006, true);
-    smesh(headG, profileGeo("topDomeAli",
+    smesh(headG, profileGeo("topDomeAliMod",
       [[0.44, 0.240, 1.03, 0.99], [0.54, 0.204, 1.00, 0.97], [0.61, 0.126, 0.94, 0.94], [0.642, 0.02, 0.88, 0.88]], 30),
       hairMatA, 0, 0, -0.004, true);
-    /* Soft cheek-framing golden side locks cleanly flanking the jawline */
     [-1, 1].forEach(function (sd) {
-      smesh(headG, tubeGeo("aliSideLockSP2" + sd,
+      smesh(headG, tubeGeo("aliSideLockMod" + sd,
         [v3(sd * 0.215, 0.44, 0.06), v3(sd * 0.254, 0.28, 0.095),
-         v3(sd * 0.238, 0.12, 0.115), v3(sd * 0.198, -0.04, 0.105), v3(sd * 0.158, -0.18, 0.085)],
-        [0.036, 0.040, 0.030, 0.018, 0.005], 12, 0.45), hairMatA, 0, 0, 0, false);
+         v3(sd * 0.238, 0.12, 0.115), v3(sd * 0.198, -0.04, 0.105), v3(sd * 0.158, -0.16, 0.085)],
+        [0.034, 0.038, 0.028, 0.016, 0.005], 12, 0.45), hairMatA, 0, 0, 0, false);
     });
-    /* Braided Chignon Bun + Filigree Silver Hairpin + Fluttering Velvet Ribbons */
-    ponytail.position.set(0, 0.30, -0.23);
+    /* Clean Modern Sporty Tied Ponytail/Bun with Matte-Black Scrunchie Band (no antique pins!) */
+    ponytail.position.set(0, 0.34, -0.23);
     headG.add(ponytail);
-    var bun = smesh(ponytail, profileGeo("bunAliceSP",
-      [[-0.14, 0.02, 1, 0.9], [-0.10, 0.125, 1.08, 0.95], [0, 0.165, 1.12, 0.98],
-       [0.09, 0.135, 1.08, 0.95], [0.15, 0.04, 1, 0.9]], 30), hairMatA, 0, 0, -0.03, true);
+    var bun = smesh(ponytail, profileGeo("bunAliceModGeo",
+      [[-0.12, 0.02, 1, 0.9], [-0.08, 0.115, 1.06, 0.95], [0, 0.145, 1.08, 0.98],
+       [0.08, 0.115, 1.06, 0.95], [0.13, 0.03, 1, 0.9]], 26), hairMatA, 0, 0.02, -0.04, true);
     bun.rotation.x = 0.35;
-    smesh(ponytail, tubeGeo("aliSilverPinSP",
-      [v3(-0.24, 0.10, 0.02), v3(0, 0.13, -0.05), v3(0.25, 0.08, 0.02)],
-      [0.010, 0.018, 0.006], 10), silverMetal, 0, 0, 0);
-    part(ponytail, GEO.sph, aetherGlow, -0.24, 0.10, 0.02, 0.042, 0.042, 0.042);
-    [-1, 1].forEach(function (sd) {
-      smesh(ponytail, tubeGeo("aliRibbon" + sd,
-        [v3(sd * 0.04, -0.04, -0.04), v3(sd * 0.10, -0.26, -0.08), v3(sd * 0.14, -0.52, -0.06)],
-        [0.024, 0.032, 0.008], 8, 0.25), flatMat(0x1b3a30, 0.65), 0, 0, 0);
-    });
+    smesh(ponytail, tubeGeo("aliTailEnds",
+      [v3(0, 0, -0.04), v3(0.01, -0.22, -0.12), v3(-0.01, -0.44, -0.09)],
+      [0.065, 0.052, 0.014], 12), hairMatA, 0, 0, 0);
+    part(ponytail, GEO.cyl, matteBlack, 0, 0.02, -0.01, 0.14, 0.045, 0.14).rotation.x = 0.45;
   }
 
-  /* 5. Articulated Arms: Shoulder -> UpperArm -> Elbow (fore) -> 3D Flared Cuff -> Wrist -> Hand */
+  /* 5. Articulated Modern Arms: Shoulder -> UpperArm -> Elbow -> Ribbed Cuff / Bare Forearm -> Wrist -> Tactical Glove */
   function arm(side) {
     var pivot = new THREE.Group();
     pivot.position.set(side * (isRebecca ? 0.212 : 0.206), 1.405 - WAIST_Y, 0);
     pivot.rotation.z = side * 0.08;
-    smesh(pivot, profileGeo(isRebecca ? "upperRSP" : "upperASP",
+    smesh(pivot, profileGeo(isRebecca ? "upperRMod" : "upperAMod",
       [[-0.31, 0.054, 1, 0.96], [-0.24, 0.064, 1, 0.98],
        [-0.12, 0.072, 1, 1], [0.0, 0.078, 1, 1], [0.06, 0.052, 1, 0.94]], 28),
-      smat(heroArmTex(false, false, charKey), 0.72), 0, 0, 0, true);
+      smat(heroArmTex(false, false, charKey), 0.68), 0, 0, 0, true);
     var fore = new THREE.Group();
     fore.position.set(0, -0.29, 0);
     fore.rotation.x = -0.18;
     pivot.add(fore);
-    smesh(fore, profileGeo(isRebecca ? "foreRSP" : "foreASP",
-      [[-0.28, 0.042, 1, 0.94], [-0.18, 0.054, 1, 0.96],
-       [-0.06, 0.058, 1, 0.98], [0.03, 0.050, 1, 0.94]], 26),
-      smat(heroArmTex(false, true, charKey), 0.65), 0, 0, 0, true);
-    /* 3D Flared Victorian Sleeve / Gauntlet Cuff + Silver Ring */
-    smesh(fore, openShellGeo("cuff3D" + charKey,
-      [[-0.265, 0.062, 1.05, 1.02], [-0.185, 0.054, 1.0, 0.98]], 0.18, 0.009, 22, 6),
-      coatMat, 0, 0, 0, false);
-    smesh(fore, profileGeo("wristSilverRing",
-      [[-0.272, 0.052, 1, 0.98], [-0.255, 0.054, 1, 0.98]], 22), silverMetal, 0, 0, 0);
+    smesh(fore, profileGeo(isRebecca ? "foreRMod" : "foreAMod",
+      [[-0.28, 0.042, 1, 0.94], [-0.18, 0.052, 1, 0.96],
+       [-0.06, 0.056, 1, 0.98], [0.03, 0.050, 1, 0.94]], 26),
+      smat(heroArmTex(false, true, charKey), 0.58), 0, 0, 0, true);
 
-    /* Dedicated Wrist Joint for expressive blade cleaves, whip throws & recoil! */
     var wrist = new THREE.Group();
     wrist.position.set(0, -0.285, 0.008);
     fore.add(wrist);
-    smesh(wrist, profileGeo(isRebecca ? "fistRSP" : "fistASP",
+    smesh(wrist, profileGeo(isRebecca ? "fistRMod" : "fistAMod",
       [[-0.075, 0.018, 0.9, 0.95], [-0.05, 0.048, 0.92, 1.02],
        [0, 0.052, 0.94, 1.04], [0.035, 0.042, 0.9, 0.96]], 22),
       smat(gloveTex(false, charKey), 0.62), 0, -0.02, 0, true);
@@ -18364,82 +18240,72 @@ function makePlayer(charKey) {
   }
   var armL = arm(1), armR = arm(-1);
 
-  /* 6. Articulated Legs: Hip -> Thigh -> Knee Joint (shin) -> 3D Flared Cavalier Boot Cuff + Buckled Boot! */
+  /* 6. Articulated Modern Tactical Legs: Cargo Thigh Pockets + Molded Polymer Knee Pads + Combat Boots! */
   function leg(side) {
     var hip = new THREE.Group();
-    hip.position.set(side * (isRebecca ? 0.132 : 0.126), HIP_Y, 0);
-    var legMat = smat(heroLegTex(false, charKey), 0.78);
-    /* Sculpted feminine thigh (hip 0 down to knee -0.46) */
-    smesh(hip, profileGeo(isRebecca ? "thighRSP" : "thighASP",
+    hip.position.set(side * (isRebecca ? 0.130 : 0.125), HIP_Y, 0);
+    var legMat = smat(heroLegTex(false, charKey), 0.82);
+    smesh(hip, profileGeo(isRebecca ? "thighRMod" : "thighAMod",
       [[-0.47, 0.078, 0.96, 1.02], [-0.36, 0.094, 0.97, 1.02],
-       [-0.20, 0.116, 0.98, 1.04], [-0.06, 0.126, 0.99, 1.02], [0.05, 0.102, 0.95, 0.94]], 30),
+       [-0.20, 0.114, 0.98, 1.04], [-0.06, 0.124, 0.99, 1.02], [0.05, 0.102, 0.95, 0.94]], 30),
       legMat, 0, 0, 0, true);
-    /* Thigh strap + holster / sheath */
-    smesh(hip, profileGeo("thighStrapSP",
-      [[-0.25, 0.114, 0.99, 1.05], [-0.21, 0.118, 0.99, 1.05]], 24),
-      flatMat(0x181210, 0.42), 0, 0, 0);
-    part(hip, GEO.box, silverMetal, side * 0.112, -0.23, 0.02, 0.018, 0.045, 0.042);
+    /* Modern 3D Cargo Thigh Pocket / Tactical Drop-Leg Holster */
+    part(hip, GEO.box, isRebecca && side < 0 ? matteBlack : tacNylon,
+      side * 0.108, -0.22, 0.01, 0.032, 0.145, 0.105, true);
+    if (isRebecca && side < 0) {
+      smesh(hip, profileGeo("holsterStrapMod", [[-0.24, 0.112, 0.99, 1.05], [-0.205, 0.115, 0.99, 1.05]], 22), matteBlack, 0, 0, 0);
+    }
 
-    /* Real Articulated Knee Joint at y = -0.46! */
     var knee = new THREE.Group();
     knee.position.set(0, -0.46, 0);
     hip.add(knee);
-    var bMat = smat(bootTex(charKey), 0.44, { env: 0.65 });
-    /* Sculpted calf + tall fitted combat boot (-0.46 down to ankle -0.92 world -> -0.46 local) */
-    smesh(knee, profileGeo(isRebecca ? "shinRSP" : "shinASP",
-      [[-0.47, 0.052, 0.92, 0.98], [-0.36, 0.064, 0.94, 1.0],
-       [-0.20, 0.084, 0.96, 1.04], [-0.08, 0.080, 0.96, 1.02], [0.04, 0.076, 0.95, 1.0]], 28,
+    var bMat = smat(bootTex(charKey), 0.56, { env: 0.45 });
+    smesh(knee, profileGeo(isRebecca ? "shinRMod" : "shinAMod",
+      [[-0.47, 0.054, 0.92, 0.98], [-0.36, 0.066, 0.94, 1.0],
+       [-0.20, 0.082, 0.96, 1.04], [-0.08, 0.078, 0.96, 1.02], [0.04, 0.076, 0.95, 1.0]], 28,
       function (x, y, z, ang) {
-        z -= 0.014 * gauss(y, -0.18, 0.09) * gauss(Math.abs(ang), Math.PI, 0.7); /* calf curve */
+        z -= 0.014 * gauss(y, -0.18, 0.09) * gauss(Math.abs(ang), Math.PI, 0.7);
         return [x, y, z];
       }), bMat, 0, 0, 0, true);
-    /* 3D Flared Cavalier Boot Top Cuff + Silver Knee-Guard Crest + Dual Silver Boot Buckles! */
-    smesh(knee, openShellGeo("bootTop3D" + charKey,
-      [[-0.06, 0.084, 0.98, 1.04], [0.055, 0.098, 1.02, 1.08]], 0.22, 0.010, 24, 6),
-      bMat, 0, 0, 0, false);
-    part(knee, GEO.box, silverMetal, 0, 0.01, 0.088, 0.046, 0.062, 0.018);
-    [-0.14, -0.32].forEach(function (by) {
-      smesh(knee, profileGeo("bootStrap" + by,
-        [[by - 0.014, 0.082, 0.97, 1.05], [by + 0.014, 0.082, 0.97, 1.05]], 22),
-        silverMetal, 0, 0, 0);
-    });
-    /* Sculpted Heeled Boot Foot resting cleanly at y = -0.54 (1.00 - 0.46 - 0.54 = 0.00 ground!) */
-    var foot = smesh(knee, profileGeo(isRebecca ? "footRSP" : "footASP",
-      [[-0.04, 0.02, 0.85, 1], [0, 0.068, 0.88, 1],
-       [0.12, 0.076, 0.90, 1], [0.24, 0.068, 0.90, 1], [0.32, 0.02, 0.84, 1]], 26),
-      bMat, 0, -0.475, -0.08, true);
+    /* Modern Molded Matte-Polymer Tactical Knee Pad */
+    part(knee, GEO.box, matteBlack, 0, 0.005, 0.082, 0.086, 0.105, 0.026, true);
+    /* Modern Combat / Tactical Ankle-Mid Boot Collar + Lug Sole */
+    smesh(knee, profileGeo("bootCollarMod",
+      [[-0.22, 0.084, 0.98, 1.04], [-0.18, 0.086, 0.99, 1.05]], 22), matteBlack, 0, 0, 0);
+    var foot = smesh(knee, profileGeo(isRebecca ? "footRMod" : "footAMod",
+      [[-0.04, 0.02, 0.88, 1], [0, 0.070, 0.90, 1],
+       [0.12, 0.078, 0.92, 1], [0.24, 0.072, 0.92, 1], [0.32, 0.024, 0.86, 1]], 26),
+      matteBlack, 0, -0.475, -0.08, true);
     foot.geometry = foot.geometry.clone();
     foot.geometry.rotateX(Math.PI / 2);
     foot.geometry.computeVertexNormals();
-    foot.scale.set(0.92, 0.78, 1.0);
-    /* Distinct dark boot heel block */
-    part(knee, GEO.box, flatMat(0x0c0d12, 0.7), 0, -0.505, -0.045, 0.095, 0.065, 0.095, true);
+    foot.scale.set(0.94, 0.78, 1.0);
+    part(knee, GEO.box, flatMat(isRebecca ? 0x0b0d12 : 0x1e242c, 0.8), 0, -0.51, -0.04, 0.098, 0.055, 0.105, true);
     g.add(hip);
     return { hip: hip, knee: knee };
   }
   var legL = leg(1), legR = leg(-1);
 
-  /* Compact Back Gear: Silver-Filigree Quiver (Alice) / Inspector Aether-Case (Rebecca) */
+  /* Modern Back Gear: Carbon-Fiber Cylindrical Quiver (Alice) / Compact Tactical Hydration-Radio Pack (Rebecca) */
   var pack = new THREE.Group();
   if (isRebecca) {
-    pack.position.set(0, 0.14, -0.18);
+    pack.position.set(0, 0.22, -0.175);
     upperG.add(pack);
-    part(pack, GEO.box, coatMat, 0, 0, 0, 0.24, 0.16, 0.075, true);
-    part(pack, GEO.box, silverMetal, 0, 0.04, -0.04, 0.25, 0.022, 0.08);
-    part(pack, GEO.sph, aetherGlow, 0, 0, -0.042, 0.036, 0.036, 0.02);
+    part(pack, GEO.box, tacNylon, 0, 0, 0, 0.22, 0.26, 0.075, true);
+    part(pack, GEO.cyl, matteBlack, 0.085, 0.22, 0.01, 0.016, 0.22, 0.016); /* tactical whip antenna! */
   } else {
     pack.position.set(0, -WAIST_Y, 0);
     upperG.add(pack);
-    smesh(pack, tubeGeo("quiverSP",
-      [v3(-0.15, 1.44, -0.18), v3(-0.02, 1.20, -0.22), v3(0.12, 0.98, -0.21)],
-      [0.064, 0.060, 0.042], 18), coatMat, 0, 0, 0, true);
-    [[-0.17, 1.58, -0.16], [-0.13, 1.61, -0.20], [-0.09, 1.56, -0.15]].forEach(function (p, i) {
-      smesh(pack, tubeGeo("qArrSP" + i, [v3(p[0] + 0.04, p[1] - 0.20, p[2]), v3(p[0], p[1], p[2])],
-        [0.008, 0.008], 6), silverMetal, 0, 0, 0);
+    smesh(pack, tubeGeo("quiverMod",
+      [v3(-0.14, 1.44, -0.18), v3(-0.02, 1.20, -0.21), v3(0.11, 0.98, -0.20)],
+      [0.058, 0.056, 0.048], 16), matteBlack, 0, 0, 0, true);
+    [[-0.16, 1.58, -0.16], [-0.12, 1.60, -0.19], [-0.08, 1.55, -0.15]].forEach(function (p, i) {
+      smesh(pack, tubeGeo("qArrMod" + i, [v3(p[0] + 0.04, p[1] - 0.20, p[2]), v3(p[0], p[1], p[2])],
+        [0.008, 0.008], 6), gunMetal, 0, 0, 0);
     });
   }
 
-  /* Precision-mounted weapons inside articulated wristL / wristR! */
+    /* Precision-mounted weapons inside articulated wristL / wristR! */
   var builders = { bat: buildBat, knife: buildKnife, shotgun: buildShotgun,
                    dart: buildDart, pistol: buildPistol, bow: buildBow };
   var weapons = {};
@@ -20174,7 +20040,7 @@ var interactTarget = null;
    obstacles; darts are stopped by them. */
 var WEAPONS_ALL = [
   { key: "bat", name: "棍子", label: "揮棍", dmg: 1, range: 3.15, cd: 0.38, kb: 8.5, kind: "melee" },
-  { key: "knife", name: "長劍", label: "揮劍", dmg: 2, range: 3.18, cd: 0.26, kb: 6, kind: "melee" },
+  { key: "knife", name: "開山刀", label: "揮刀", dmg: 2, range: 2.38, cd: 0.24, kb: 6, kind: "melee" },
   { key: "shotgun", name: "散彈槍", label: "開槍", dmg: 3, range: 11, cd: 0.78, kb: 11, kind: "shotgun", ammo: "shells", ammoName: "霰彈" },
   { key: "dart", name: "飛鏢", label: "射鏢", dmg: 2, range: 15, cd: 0.42, kb: 5, kind: "dart", ammo: "darts", ammoName: "飛鏢" },
   { key: "pistol", name: "手槍", label: "開槍", dmg: 2, range: 13, cd: 0.34, kb: 6, kind: "pistol", ammo: "bullets", ammoName: "子彈" },
@@ -22724,12 +22590,12 @@ function spawnPickup(kind, x, z) {
 var CHAR_INTRO = {
   alice: {
     name: "愛麗絲 ALICE",
-    weapons: "武器：棍子・長劍・手槍・弓箭",
+    weapons: "武器：棍子・開山刀・手槍・弓箭",
     stats: [["力量", 58], ["速度", 95], ["耐力", 70], ["射程", 90]]
   },
   rebecca: {
     name: "蕾貝卡 REBECCA",
-    weapons: "武器：棍子・長劍・手槍・散彈槍",
+    weapons: "武器：棍子・開山刀・手槍・散彈槍",
     stats: [["力量", 80], ["速度", 86], ["耐力", 86], ["射程", 76]]
   }
 };
@@ -23543,7 +23409,7 @@ function shopItems() {
       disabled: P.hp >= 100, disabledText: "HP 已滿" },
     { key: "bullets90", name: "子彈 ×90", desc: "手槍子彈・大包裝", price: 40 },
     heavyAmmo,
-    { key: "weapon-knife", name: "長劍", desc: "武器・近戰長劍", price: 60,
+    { key: "weapon-knife", name: "開山刀", desc: "武器・近戰開山刀", price: 60,
       disabled: W.owned.knife, disabledText: "已擁有" },
     { key: "drink", name: "體力飲料", desc: "體力全滿", price: 60,
       disabled: P.stamina >= 100 && !P.exhausted, disabledText: "體力已滿" },
