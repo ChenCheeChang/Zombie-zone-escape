@@ -653,10 +653,10 @@
       <div><span class="ic" style="background:#ffd21e">商</span><span><b>第 3 關起每關一個商店</b>，在建築物內的一個空間裡（地圖「商」）：子彈 30 發 15 金幣，武器／陷阱 16～299 金幣，<b>通行證 200 金幣</b>（力竭時自動復活一次），<b>鎧機炮彈藥 300 金幣</b>——沒買彈藥，最後一關不能砲擊超級殭屍</span></div>
       <div><span class="ic" style="background:#ffd97a">躲</span><span>綠水晶門朝向畫面、紅水晶門在其他方向；草堆、房子、車可躲藏</span></div>
       <div><span class="ic" style="background:#f2f6f8">醫</span><span>醫院內為安全保護區（零感染者）；周邊有外圍變異體徘徊，查證後放行</span></div>
-      <div><span class="ic" style="background:#cdbce0">樓</span><span>多樓層建築左邊樓梯往上走、右邊樓梯往下走；百貨公司最靠邊位置設有電梯直達各樓層</span></div>
+      <div><span class="ic" style="background:#cdbce0">樓</span><span>多樓層建築皆採現代雙跑轉折樓梯，中間樓層可自由選擇左道上樓或右道下樓；百貨公司最靠邊位置設有景觀電梯</span></div>
       <div><span class="ic" style="background:#d8a83a">炮</span><span>前 9 關各拿 1 個零件：<b>每關打倒 10 隻殭屍後，零件才會隨機出現</b>（上方目標欄顯示進度，出現後跟箭頭、地圖金色「零」）；任務＋零件都完成才開傳送點。第 10 關解鏈→引上屋頂→角落架炮→復原 3 點</span></div>
-      <div><span class="ic" style="background:#8ac97a">屍</span><span><b>殭屍散佈整個地圖</b>：建築物內、戶外、四個角落都有（醫院院內安全區除外）。變異體依場域穿著不同服裝：學院教職員、圖書館館員與訪客、百貨影城訪客、渡假旅客、工廠技師與研究員、實驗室人員；中央公園則各類皆有（超級殭屍除外）</span></div>
-      <div><span class="ic" style="background:#ff9a5c">打</span><span>自動瞄準；衝刺 3 倍速。愛麗絲跳躍，蕾貝卡閃身步</span></div>
+      <div><span class="ic" style="background:#8ac97a">屍</span><span><b>殭屍散佈整個地圖且明確區分男女體態與髮型</b>：建築物內、戶外、四個角落都有（醫院院內安全區除外）。除了日常一般男女服裝外，渡假酒店可見女性比基尼泳裝與男性海灘短褲，醫院周邊則混搭醫護病患服與一般民眾穿搭；中央公園則各類皆有（超級殭屍除外）</span></div>
+      <div><span class="ic" style="background:#ff9a5c">打</span><span>自動瞄準；衝刺 3 倍速。愛麗絲跳躍，蕾貝卡閃身步；<b>武器威力會隨使用次數持續增強</b></span></div>
       <div><span class="ic" style="background:#ffd21e">存</span><span><b>自動紀錄關卡</b>：主畫面可<b>接關</b>從上次的關卡繼續（角色・武器・金幣・零件保留），或<b>重新開始</b>。補給箱是木箱、鎧機炮零件箱是紅色金屬箱，拿到什麼物資會顯示 1 秒</span></div>
     </div>
     <p class="keys">左搖桿移動・右側按鈕攻擊／衝刺／技能／換武器</p>
@@ -6277,11 +6277,21 @@ function supplyFloorHint(kind) {
    so the 1F and 3F stairs are always separate rooms. */
 var CORNER_ELEVATORS = { mall: ["NW", "SE"] };
 var CORNER_NAMES = { NW: "西北角", NE: "東北角", SW: "西南角", SE: "東南角" };
+/* Rational architectural core placement:
+   Hospital, Academy(School) & Cinema place their switchback stairwells in dedicated
+   South Public Lobby Wings (SW & SE) across all floors — NEVER inside patient wards,
+   behind classroom blackboards, or beside cinema screens! */
+function activeStairCorners(type, floor) {
+  if (type === "hospital" || type === "school" || type === "cinema") {
+    return ["SW", "SE"];
+  }
+  return ["NW", "NE", "SW", "SE"];
+}
 function buildingCoreBounds(type, floor) {
   if (type === "school" && floor <= 1)
-    return { minX: -21, maxX: 21, minZ: -42.5, maxZ: -25.5 };
+    return { minX: -24, maxX: 24, minZ: -44.5, maxZ: -24.5 };
   if (type === "hospital" && floor <= 1)
-    return { minX: -19, maxX: 19, minZ: -44.5, maxZ: -27.5 };
+    return { minX: -24, maxX: 24, minZ: -46.0, maxZ: -25.0 };
   if (type === "lab" && floor > 1)
     return { minX: -49.5, maxX: 49.5, minZ: -49.5, maxZ: 49.5 };
   if (["school", "hospital", "police", "library", "mall", "cinema", "lab"]
@@ -6294,30 +6304,33 @@ function cornerCoreLayout(type, floor, corner) {
   if (!b) return null;
   var north = corner.charAt(0) === "N", west = corner.charAt(1) === "W";
   var hasElevator = (CORNER_ELEVATORS[type] || []).indexOf(corner) >= 0;
-  var dir = north ? 1 : -1; /* entry faces the hall: south / north */
-  var climb = west ? 1 : -1; /* left(west) enters left & climbs right; right(east) enters right & descends left */
+  var dir = north ? 1 : -1; /* entry faces the hall: south (+Z) / north (-Z) */
+  var climb = west ? 1 : -1;
   /* Elevator sits flush at the OUTERMOST wall edge (最靠邊邊的位置);
-     stair room sits immediately beside it (or at the corner if no elevator). */
+     Every staircase flight keeps the EXACT same full 1F width (6.40m per U-turn unit;
+     12.64m on middle floors so both UP and DOWN U-turn staircases retain full 1F tread width!). */
   var elevCx = west ? b.minX + 2.16 : b.maxX - 2.16;
-  var stairShift = hasElevator ? (4.32 + 0.14) : 0;
-  var roomMinX = west ? (b.minX + stairShift) : (b.maxX - stairShift - 6.26);
-  var roomMaxX = roomMinX + 6.26;
-  var roomMinZ = north ? b.minZ : b.maxZ - 4.96;
-  var roomMaxZ = north ? b.minZ + 4.96 : b.maxZ;
+  var stairShift = hasElevator ? (4.32 + 0.16) : 0;
+  var maxF = stairMaxFloor(type);
+  var isDual = floor > 1 && floor < maxF;
+  var STAIR_W = isDual ? 12.64 : 6.40, STAIR_D = 5.00;
+  var roomMinX = west ? (b.minX + stairShift) : (b.maxX - stairShift - STAIR_W);
+  var roomMaxX = roomMinX + STAIR_W;
+  var roomMinZ = north ? b.minZ : b.maxZ - STAIR_D;
+  var roomMaxZ = north ? b.minZ + STAIR_D : b.maxZ;
   var stairCx = (roomMinX + roomMaxX) / 2;
   var stairCz = (roomMinZ + roomMaxZ) / 2;
-  /* Left stairs open on the left (roomMinX + 1.85); Right stairs open on the right (roomMaxX - 1.85) */
-  var entryX = west ? (roomMinX + 1.85) : (roomMaxX - 1.85);
   var entryZ = north ? roomMaxZ : roomMinZ;
   var faceZ = north ? b.minZ + 3.8 : b.maxZ - 3.8;
   return {
     corner: corner, north: north, west: west, dir: dir, climb: climb,
     hasElevator: hasElevator, bounds: b,
     stairX: stairCx, stairZ: stairCz, rotY: north ? 0 : Math.PI,
-    entryX: entryX, entryZ: entryZ,
+    entryX: stairCx, entryZ: entryZ,
     room: { minX: roomMinX, maxX: roomMaxX,
       minZ: roomMinZ, maxZ: roomMaxZ },
-    arrival: { x: entryX, z: entryZ + dir * 1.45,
+    /* Clean arrival in the open foyer right in front of the dual-choice switchback staircase! */
+    arrival: { x: stairCx, z: entryZ + dir * 1.95,
       angle: north ? 0 : Math.PI },
     elevX: elevCx, faceZ: faceZ,
     cabin: { x: elevCx, z: north ? b.minZ + 1.9 : b.maxZ - 1.9,
@@ -6331,7 +6344,8 @@ function cornerCoreLayout(type, floor, corner) {
   };
 }
 function cornerCores(type, floor) {
-  return ["NW", "NE", "SW", "SE"].map(function (c) {
+  if (!buildingCoreBounds(type, floor)) return [];
+  return activeStairCorners(type, floor).map(function (c) {
     return cornerCoreLayout(type, floor, c);
   }).filter(Boolean);
 }
@@ -6343,12 +6357,13 @@ function pointInVerticalCore(x, z, pad) {
       z > c.rect.minZ - pad && z < c.rect.maxZ + pad;
   });
 }
+function stairMaxFloor(type) {
+  return type === "lab" ? 2 : Math.max.apply(null, venueFloors(type));
+}
 function stairDestFloor(type, floor, corner) {
-  var max = type === "lab" ? 2
-    : Math.max.apply(null, venueFloors(type));
+  var max = stairMaxFloor(type);
   if (floor <= 1) return floor + 1;
   if (floor >= max) return floor - 1;
-  /* Left-side stairs (NW / SW) go UP; Right-side stairs (NE / SE) go DOWN! */
   return corner.charAt(1) === "W" ? floor + 1 : floor - 1;
 }
 function verticalLinkPos(targetFloor) {
@@ -8521,56 +8536,45 @@ function libraryEntryGate(h, gateZ, counterX, counterZ, counterLen, partition, c
 /* ----- school interior: corridor + three real classrooms ----- */
 function classroomInterior(h) {
   var W = h.hw * 2, D = h.hd * 2;
-  /* partition between classrooms (north) and corridor (south), gaps at doors */
-  [[-W / 2, -15.6], [-12.4, -1.6], [1.6, 12.4], [15.6, W / 2]].forEach(function (sp) {
-    iwall(h, (sp[0] + sp[1]) / 2, -0.5, sp[1] - sp[0], 0.32, 2.7, 0xd8cdb4);
+  /* Rational Modern Academy 1F Plan (48m x 20m):
+     - North Wing (z = -10.0..-0.8): 3 clean symmetrical Lecture Halls ([-24..-8], [-8..+8], [+8..+24]) — ZERO stairs behind blackboards!
+     - South Wing (z = -0.8..+10.0): Wide 10.8m Public Gallery Corridor, Lockers & Benches centered,
+       and Dedicated U-Turn Switchback Stairwells at far SW (-24..-17.6) & SE (+17.6..+24) ends! */
+  [[-W / 2, -17.6], [-14.4, -1.6], [1.6, 14.4], [17.6, W / 2]].forEach(function (sp) {
+    iwall(h, (sp[0] + sp[1]) / 2, -0.8, sp[1] - sp[0], 0.32, 2.7, 0xedf1f5);
   });
-  iwall(h, -7, -4.5, 0.32, D / 2 - 0.5, 2.7, 0xd8cdb4);
-  iwall(h, 7, -4.5, 0.32, D / 2 - 0.5, 2.7, 0xd8cdb4);
+  iwall(h, -8, -5.4, 0.32, 9.2, 2.7, 0xedf1f5);
+  iwall(h, 8, -5.4, 0.32, 9.2, 2.7, 0xedf1f5);
   var classNames = ["第一講堂", "第二講堂", "第三講堂"];
-  [-14, 0, 14].forEach(function (cx, ci) {
-    /* blackboard + teacher desk; outer classrooms keep clear of
-       the east-west NW/NE corner stair rooms along the north
-       wall (board and desk shifted toward the classroom centre) */
-    var boardCx = ci === 1 ? cx : cx + (ci === 0 ? 1.7 : -1.7);
-    var boardW = ci === 1 ? 6.4 : 4.6;
-    ibox(h, mat(0x1e4634, 0.85), boardCx, 1.75, -D / 2 + 0.35, boardW, 1.7, 0.14, true);
-    ibox(h, mat(0xe8e4da, 0.8), boardCx - 1.2, 1.95, -D / 2 + 0.44, 2.0, 0.07, 0.03);
-    ibox(h, mat(0xe8e4da, 0.8), boardCx + 0.8, 1.6, -D / 2 + 0.44, 1.5, 0.07, 0.03);
-    counterDesk(h, ci === 1 ? cx : cx + (ci === 0 ? 1.8 : -1.8),
-      -D / 2 + 1.7, 2.2, 0.9, 0x8a6a42, "講桌", 0);
-    /* class board beside the classroom door, never over the opening */
-    isign(h, cx + (cx < 0 ? 2.9 : -2.9), 2.35, -0.28, 2.6, classNames[ci], "#f2e8d8", "#8f4a1e", 0);
-    /* student desks in rows, pulled forward so a clear corridor runs
-       behind the last row to the classroom door */
-    var deskCols = ci === 1 ? [-2.9, 0, 2.9]
-      : ci === 0 ? [0.3, 3.2] : [-3.2, -0.3];
-    for (var r = 0; r < 2; r++) for (var cix = 0; cix < deskCols.length; cix++) {
-      var dx = cx + deskCols[cix], dz = -5.2 + r * 2.0;
-      ibox(h, mat(0xb08a58, 0.85), dx, 0.74, dz, 1.2, 0.09, 0.7, true);
-      ibox(h, mat(0x6b7a86, 0.7, 0.3), dx, 0.36, dz, 1.05, 0.72, 0.1);
-      ibox(h, mat(0x4a5c72, 0.85), dx, 0.45, dz + 0.72, 0.85, 0.09, 0.5);
-      /* desk + chair are one solid block; aisles between columns stay
-         wide and clear so the passage is never blocked */
-      isolid(h, dx, dz + 0.3, 1.25, 1.35);
-    }
+  [-16, 0, 16].forEach(function (cx, ci) {
+    ibox(h, mat(0x1e4634, 0.82), cx, 1.75, -D / 2 + 0.35, 6.8, 1.7, 0.14, true);
+    ibox(h, mat(0xe8e4da, 0.8), cx - 1.4, 1.95, -D / 2 + 0.44, 2.2, 0.07, 0.03);
+    ibox(h, mat(0xe8e4da, 0.8), cx + 1.0, 1.6, -D / 2 + 0.44, 1.6, 0.07, 0.03);
+    counterDesk(h, cx, -D / 2 + 1.85, 2.4, 0.9, 0x8a6a42, "講桌", 0);
+    isign(h, cx + (ci === 0 ? 3.2 : -3.2), 2.35, -0.48, 2.8, classNames[ci], "#0f172a", "#f8fafc", 0);
+    [-3.2, 0, 3.2].forEach(function (dcol) {
+      [-5.6, -3.4].forEach(function (dz) {
+        var dx = cx + dcol;
+        ibox(h, mat(0xc49f74, 0.78), dx, 0.74, dz, 1.25, 0.09, 0.7, true);
+        ibox(h, mat(0x475569, 0.6, 0.3), dx, 0.36, dz, 1.05, 0.72, 0.1);
+        ibox(h, mat(0x334155, 0.82), dx, 0.45, dz + 0.72, 0.85, 0.09, 0.5);
+        isolid(h, dx, dz + 0.3, 1.3, 1.35);
+      });
+    });
   });
-  /* corridor lockers sit BETWEEN the classroom doors, never in front
-     of one: every classroom doorway and the corridor stay clear */
-  [-10.5, -9.1, -7.7, -6.3, -4.9, -3.5,
-   3.5, 4.9, 6.3, 7.7, 9.1, 10.5].forEach(function (lx, i) {
-    ibox(h, mat(i % 2 ? 0x5c7a8a : 0x6b8a9a, 0.6, 0.4), lx, 0.95, 0.35, 1.25, 1.9, 0.55, true);
-    isolid(h, lx, 0.35, 1.3, 0.6);
+  /* Corridor lockers recessed cleanly against classroom partition between doors */
+  [-11.8, -10.4, -9.0, -6.2, -4.8, 4.8, 6.2, 9.0, 10.4, 11.8].forEach(function (lx, i) {
+    ibox(h, mat(i % 2 ? 0x475569 : 0x64748b, 0.55, 0.4), lx, 0.95, -0.15, 1.22, 1.9, 0.52, true);
+    isolid(h, lx, -0.15, 1.26, 0.58);
   });
-  /* corridor benches east of the main door, west of the SE
-     corner stair room (the school has no elevator) */
-  for (var j = 0; j < 6; j++) {
-    ibox(h, mat(0x8a6a42, 0.9), 2.8 + j * 1.4, 0.55, D / 2 - 0.75, 1.3, 1.1, 0.7, true);
-    isolid(h, 2.8 + j * 1.4, D / 2 - 0.75, 1.35, 0.75);
+  /* Corridor benches placed cleanly at x = 5..12 along south wall (100% clear of SE stair x = 17.6..24!) */
+  for (var j = 0; j < 4; j++) {
+    ibox(h, mat(0xb48a60, 0.82), 5.2 + j * 1.65, 0.52, D / 2 - 1.1, 1.4, 0.16, 0.7, true);
+    isolid(h, 5.2 + j * 1.65, D / 2 - 1.1, 1.45, 0.75);
   }
-  ibox(h, mat(0x2e5c46, 0.9), -10, 1.8, D / 2 - 0.32, 5.5, 1.6, 0.12);
-  isign(h, -10, 2.85, D / 2 - 0.36, 3.2, "公佈欄", "#f2e8d8", "#2e5c46", Math.PI);
-  h.spawnSpots = [[-11, 4.5], [14, 1.5], [0, -1.45], [-14, -1.45]];
+  ibox(h, mat(0x1e4634, 0.88), -9.5, 1.8, D / 2 - 0.32, 5.4, 1.5, 0.12);
+  isign(h, -9.5, 2.82, D / 2 - 0.36, 3.2, "公佈欄", "#0f172a", "#34d399", Math.PI);
+  h.spawnSpots = [[-10, 3.5], [10, 3.5], [0, -3.0], [-16, -2.2]];
 }
 function gymInterior(h) {
   var W = h.hw * 2, D = h.hd * 2;
@@ -8893,35 +8897,37 @@ function bedUnit(h, lx, lz, blanket) {
   isolid(h, lx, lz, 1.1, 2.35);
 }
 function hospitalInterior(h) {
-  var D = h.hd * 2;
-  /* ward partitions west + east (north side), gaps in the middle.
-     The four east-west corner stair rooms sit along the north /
-     south walls (no elevator in the hospital) and the wards keep
-     their beds clear of the rooms and their entry lanes. */
-  [-8.5, 8.5].forEach(function (lx) {
-    iwall(h, lx, -D / 2 + 2.2, 0.32, 4.4, 2.7, 0xd8e2e6);
-    iwall(h, lx, -1.2, 0.32, 2.4, 2.7, 0xd8e2e6);
+  var W = h.hw * 2, D = h.hd * 2;
+  /* Rational Modern Hospital 1F Plan (48m x 21m):
+     - North Half (z = -10.5..-1.4): West Ward (病房 A) & East Ward (病房 B) flanking Central Nurse Hub — 100% free of stairs!
+     - South Half (z = -1.4..+10.5): Bright Main Concourse Lobby, Waiting Benches in center-flanks,
+       and Dedicated Switchback Stairwell Foyers cleanly at the far SW (-24..-17.6) & SE (+17.6..+24) ends! */
+  [[-W / 2, -16.5], [-11.5, -7.5], [7.5, 11.5], [16.5, W / 2]].forEach(function (sp) {
+    iwall(h, (sp[0] + sp[1]) / 2, -1.4, sp[1] - sp[0], 0.32, 2.7, 0xe8eef4);
   });
+  iwall(h, -7.5, -5.95, 0.32, 9.1, 2.7, 0xe8eef4);
+  iwall(h, 7.5, -5.95, 0.32, 9.1, 2.7, 0xe8eef4);
   var blankets = [0x6fb3c9, 0x8ac9a8, 0xc9a86f, 0xa88ac9];
-  [[-9.6, -6.8], [-9.6, -1.8], [-13, 0.8]].forEach(function (bp, i) {
+  /* West Ward: 4 neatly spaced patient beds with generous 3.5m medical aisles */
+  [[-21.2, -7.6], [-16.6, -7.6], [-11.8, -7.6], [-21.2, -3.4]].forEach(function (bp, i) {
     bedUnit(h, bp[0], bp[1], blankets[i % 4]);
   });
-  [[9.6, -6.8], [11.4, -6.8], [9.6, -1.8]].forEach(function (bp, i) {
+  /* East Ward: 4 symmetrical patient beds */
+  [[11.8, -7.6], [16.6, -7.6], [21.2, -7.6], [21.2, -3.4]].forEach(function (bp, i) {
     bedUnit(h, bp[0], bp[1], blankets[(i + 2) % 4]);
   });
-  isign(h, -8.8, 2.45, -D / 2 + 0.4, 2.4, "病房", "#f2f6f8", "#1e6f8f", 0);
-  isign(h, 11, 2.45, -D / 2 + 0.4, 3.0, "病房", "#f2f6f8", "#1e6f8f", 0);
-  /* nurse station in the middle */
-  counterDesk(h, 0, 0.6, 5.6, 1.5, 0xe8eef2, "護理站", 0);
-  isign(h, 0, 2.5, -1.6, 3.4, "護理站", "#f2f6f8", "#1e8e4e", 0);
-  /* waiting chairs along the south lobby wall either side of
-     the main door, clear of the SW/SE corner stair rooms */
-  [-8.8, -7.3, -5.8, 2.8, 4.3, 5.8, 7.3, 8.8].forEach(function (lx) {
-    ibox(h, mat(0x3a6b8a, 0.85), lx, 0.5, D / 2 - 1.6, 1.25, 0.14, 0.9, true);
-    ibox(h, mat(0x3a6b8a, 0.85), lx, 0.95, D / 2 - 1.15, 1.25, 0.8, 0.12);
+  isign(h, -14.0, 2.45, -1.08, 3.0, "西側病房", "#f2f6f8", "#1e6f8f", 0);
+  isign(h, 14.0, 2.45, -1.08, 3.0, "東側病房", "#f2f6f8", "#1e6f8f", 0);
+  /* Central Triage & Nurse Station (x = 0, z = -3.2, wide 4.5m lobby clearance to main door!) */
+  counterDesk(h, 0, -3.2, 6.2, 1.5, 0xe8eef2, "護理站", 0);
+  isign(h, 0, 2.5, -9.8, 3.6, "中央護理站", "#f2f6f8", "#168a50", 0);
+  /* Waiting chairs neatly placed in lobby pockets (x = +-8.5, z = +4.2), 100% clear of SW/SE stairwells (+-17.6..+-24)! */
+  [-11.2, -9.6, -8.0, 8.0, 9.6, 11.2].forEach(function (lx) {
+    ibox(h, mat(0x2b5b84, 0.82), lx, 0.5, 4.2, 1.25, 0.14, 0.9, true);
+    ibox(h, mat(0x2b5b84, 0.82), lx, 0.95, 4.65, 1.25, 0.8, 0.12);
   });
-  isolid(h, -7.3, D / 2 - 1.4, 4.6, 1.05);
-  isolid(h, 5.8, D / 2 - 1.4, 7.4, 1.05);
+  isolid(h, -9.6, 4.35, 4.6, 1.05);
+  isolid(h, 9.6, 4.35, 4.6, 1.05);
   h.spawnSpots = [];
 }
 function clinicInterior(h) {
@@ -9733,7 +9739,7 @@ function layoutMallFloor(floor) {
   ].forEach(function (lb, li) {
     zoneFloor(h, lb[0], lb[1], lb[2], lb[3], 0xd8e1ea, 2);
     isign(h, lb[5], 2.5, lb[6], 4.6, lb[4], "#0f172a", "#e2e8f0", lb[7]);
-    var dx = li % 2 ? 37 : -37, dz = li < 2 ? -36 : 32;
+    var dx = li % 2 ? 31.8 : -31.8, dz = li < 2 ? -31.8 : 27.8;
     icyl(h, mat(0xe8e2da, 0.8), dx, 0.5, dz, 3.0, 1.0, 3.0, true);
     icyl(h, mat([0xc22e5c, 0x2e6f8f, 0xd8a83a, 0x7a2e5c][li], 0.85),
       dx, 1.3, dz, 2.0, 0.6, 2.0, true);
@@ -13002,136 +13008,196 @@ function buildOuterGrounds(type, floor) {
    west. Stairs never sit on an exterior wall edge and can never
    be reached - or triggered - from outside the building. */
 function buildStairwell(layout, label, go, opts) {
-  /* Contemporary Open Architectural Staircase (Apple Store / Modern Atrium Style):
-     - ZERO ugly 3.1m blind beige concrete box walls!
-     - Frameless waist-high (1.04m) tempered sky-glass balustrades + brushed stainless-steel handrails
-       give 100% open sightline from across the floor so you immediately see the steps & direction!
-     - Left stairs (west): wide open left entrance, floating light-oak & steel treads climbing left -> right!
-     - Right stairs (east): wide open right entrance, recessed glass-railed atrium stairwell descending right -> left! */
+  /* True Contemporary 180-Degree U-Turn Switchback Staircase (雙跑上下轉折樓梯):
+     - Features a real architectural Turn-Around Mid-Landing (轉折平台) at the back!
+     - All stairwell floor pads & descending pit illusions sit cleanly above y = 0.255m (above zoneFloor layer 2 = 0.24m)
+       so both UP and DOWN switchback flights & dark stairwell openings render 100% crisp with zero floor clipping!
+     - Camera-tilted podium signs sit right at the entrance of each lane (zero parallax drift, zero south-wall clipping!). */
   opts = opts || {};
-  var down = !!opts.down;
+  var canUp = !!opts.canUp, canDown = !!opts.canDown;
+  var upFloor = opts.upFloor, downFloor = opts.downFloor;
+  var goUp = opts.goUp, goDown = opts.goDown;
   var x = layout.stairX, z = layout.stairZ, rotY = layout.rotY;
-  var lc = layout.climb * layout.dir; /* direction from open entry end (-lc) toward inner flight end (+lc) */
-  var entryLX = -lc * 1.32;
+  var sL = layout.north ? -1 : 1; /* Screen-LEFT in local X */
+  var sR = -sL;                   /* Screen-RIGHT in local X */
   var g = wgroup(x, z, rotY);
 
-  var oakTread = mat(0xd6b48a, 0.58, 0.05);
-  var oakTread2 = mat(0xc49f74, 0.62, 0.05);
-  var steelM = mat(0xdce4ee, 0.24, 0.88);
-  var stringerM = mat(0x1e2734, 0.45, 0.70);
-  var pitM = mat(0x0d131c, 0.94);
-  var glassRailM = own(new THREE.MeshStandardMaterial({
-    color: 0x90d5f5, roughness: 0.14, metalness: 0.20,
-    transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false
+  var oak1 = mat(0xd8b78e, 0.56, 0.05);
+  var oak2 = mat(0xc4a076, 0.60, 0.05);
+  var shade1 = mat(0x9a7c5b, 0.68, 0.04);
+  var shade2 = mat(0x68533d, 0.76, 0.04);
+  var shade3 = mat(0x3b2f24, 0.85, 0.03);
+  var steelM = mat(0xe2e8f0, 0.22, 0.90);
+  var stringerM = mat(0x1e2734, 0.44, 0.72);
+  var pitM = mat(0x090e17, 0.96);
+  var glassM = own(new THREE.MeshStandardMaterial({
+    color: 0x94daf8, roughness: 0.14, metalness: 0.22,
+    transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false
   }));
-  var accentCol = down ? 0x38bdf8 : 0x34d399;
-  var ledStripM = own(new THREE.MeshStandardMaterial({
-    color: accentCol, emissive: accentCol, emissiveIntensity: 0.85, roughness: 0.25
+  var upGlow = own(new THREE.MeshStandardMaterial({
+    color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.95, roughness: 0.25
+  }));
+  var dnGlow = own(new THREE.MeshStandardMaterial({
+    color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.95, roughness: 0.25
   }));
 
-  /* Sleek modern architectural feature back-panel ONLY along the outer building edge (z = -2.32) */
-  part(g, GEO.box, mat(0x232d3b, 0.68, 0.25), 0, 1.35, -2.32, 6.24, 2.70, 0.24, true);
-  part(g, GEO.box, steelM, 0, 2.72, -2.32, 6.26, 0.06, 0.28);
+  var isDual = canUp && canDown;
+  var totalW = isDual ? 12.64 : 6.40;
 
-  /* Modern slate floor pad under staircase */
-  part(g, GEO.box, mat(0xd0d8e2, 0.80), 0, 0.17, 0, 6.20, 0.04, 4.76);
+  /* Architectural feature wall at back (-Z local = building perimeter) */
+  part(g, GEO.box, mat(0x1e293b, 0.65, 0.25), 0, 1.48, -2.38, totalW, 2.96, 0.22, true);
+  part(g, GEO.box, steelM, 0, 2.98, -2.38, totalW + 0.04, 0.06, 0.26);
+  part(g, GEO.box, steelM, 0, 2.25, -2.25, totalW - 1.5, 0.04, 0.03);
+  /* Base stone pad above all zoneFloor layers (top = 0.265m) */
+  part(g, GEO.box, mat(0xd2dbe6, 0.78), 0, 0.250, 0, totalW - 0.04, 0.03, 4.92);
 
-  if (!down) {
-    /* === MODERN FLOATING UP-STAIRCASE (Left -> Right Rising Flight!) === */
-    /* Dual slanted dark-steel structural spine stringers */
-    [-1.15, 1.15].forEach(function (sz) {
-      var st = part(g, GEO.box, stringerM, lc * -0.15, 1.28, sz, 4.85, 0.18, 0.14, true);
-      st.rotation.z = lc * 0.48;
-    });
-    /* 8 Crisp Floating Warm-Oak Treads with Stainless Nosing & Subtle LED Step Strip */
-    for (var i = 0; i < 8; i++) {
-      var tx = lc * (-2.38 + i * 0.56);
-      var ty = 0.28 + i * 0.30;
-      part(g, GEO.box, i % 2 ? oakTread2 : oakTread, tx, ty, 0, 0.62, 0.09, 3.68, true);
-      part(g, GEO.box, stringerM, tx - lc * 0.28, ty + 0.02, 0, 0.06, 0.095, 3.70);
-      if (i % 2 === 0) part(g, GEO.box, ledStripM, tx - lc * 0.29, ty - 0.03, 0, 0.03, 0.025, 3.40);
-    }
-    /* Upper Mezzanine Glass-Railed Landing Platform (+lc end) */
-    part(g, GEO.box, oakTread, lc * 2.32, 2.58, 0, 1.42, 0.14, 3.84, true);
-    part(g, GEO.box, stringerM, lc * 2.82, 1.30, -1.65, 0.20, 2.56, 0.20, true);
-    part(g, GEO.box, stringerM, lc * 2.82, 1.30, 1.65, 0.20, 2.56, 0.20, true);
-    /* Sloped Frameless Tempered Glass Balustrades + Brushed Steel Handrails on BOTH sides of flight */
-    [-1.88, 1.88].forEach(function (rz) {
-      var rail = part(g, GEO.cyl, steelM, lc * -0.18, 2.18, rz, 0.075, 4.95, 0.075, true);
-      rail.rotation.z = -lc * 1.09;
-      var gPane = part(g, GEO.box, glassRailM, lc * -0.18, 1.72, rz, 4.55, 0.78, 0.04, false);
-      gPane.rotation.z = lc * 0.48;
-      part(g, GEO.cyl, steelM, lc * -2.38, 0.74, rz, 0.07, 1.05, 0.07);
-      part(g, GEO.cyl, steelM, lc * 2.25, 3.08, rz, 0.07, 1.05, 0.07);
-    });
-    /* Mezzanine end glass guard */
-    part(g, GEO.box, glassRailM, lc * 2.95, 3.06, 0, 0.04, 0.96, 3.76, false);
-    part(g, GEO.box, steelM, lc * 2.95, 3.55, 0, 0.07, 0.07, 3.82);
-  } else {
-    /* === MODERN RECESSED ATRIUM DOWN-STAIRCASE (Right -> Left Descending Flight!) === */
-    /* Clean dark-slate stairwell void + brushed-steel floor curb frame */
-    part(g, GEO.box, pitM, lc * 0.48, 0.19, 0, 4.46, 0.04, 3.76);
-    part(g, GEO.box, steelM, lc * -2.32, 0.21, 0, 1.18, 0.06, 3.84, true);
-    /* Descending Floating Oak Treads stepping visibly downward from entry (-lc) toward (+lc) */
-    for (var j = 0; j < 7; j++) {
-      var dtx = lc * (-1.52 + j * 0.58);
-      var dty = Math.max(0.05, 0.21 - j * 0.026);
-      var tShade = j < 3 ? (j % 2 ? oakTread2 : oakTread) : mat(0x6e5c49, 0.75);
-      part(g, GEO.box, tShade, dtx, dty, 0, 0.54, 0.05, 3.56, true);
-      if (j < 4) part(g, GEO.box, ledStripM, dtx - lc * 0.24, dty + 0.028, 0, 0.03, 0.015, 3.30);
-    }
-    /* Waist-High (1.04m) Frameless Glass Safety Balustrade around the 3 non-entry sides of the stairwell opening! */
-    /* Hall-side glass safety rail along the shaft (leaving the wide 3.1m entryLX open!) */
-    part(g, GEO.box, glassRailM, lc * 0.62, 0.68, 1.90, 4.42, 0.96, 0.05, false);
-    part(g, GEO.box, steelM, lc * 0.62, 1.18, 1.90, 4.48, 0.065, 0.08);
-    [-1.55, 0.62, 2.80].forEach(function (px) {
-      part(g, GEO.cyl, steelM, lc * px, 0.68, 1.90, 0.065, 1.02, 0.065);
-    });
-    /* Far-end (+lc) glass safety rail */
-    part(g, GEO.box, glassRailM, lc * 2.82, 0.68, 0, 0.05, 0.96, 3.82, false);
-    part(g, GEO.box, steelM, lc * 2.82, 1.18, 0, 0.08, 0.065, 3.86);
-    /* Inner descending stainless handrail along back wall */
-    var railDn = part(g, GEO.cyl, steelM, lc * 0.15, 0.76, -1.86, 0.07, 4.5, 0.07, true);
-    railDn.rotation.z = lc * 1.36;
+  function slopedRailZ(rx, z1, y1, z2, y2) {
+    var dz = z2 - z1, dy = y2 - y1;
+    var len = Math.hypot(dz, dy);
+    var ang = Math.atan2(dy, dz);
+    var cz = (z1 + z2) / 2, cy = (y1 + y2) / 2;
+    var bar = part(g, GEO.cyl, steelM, rx, cy + 0.92, cz, 0.065, len, 0.065, true);
+    bar.rotation.x = Math.PI / 2 - ang;
+    var pane = part(g, GEO.box, glassM, rx, cy + 0.48, cz, 0.04, 0.72, len * 0.94, false);
+    pane.rotation.x = -ang;
+    part(g, GEO.cyl, steelM, rx, y1 + 0.46, z1, 0.06, 0.92, 0.06);
+    part(g, GEO.cyl, steelM, rx, y2 + 0.46, z2, 0.06, 0.92, 0.06);
   }
 
-  /* Modern Illuminated Entry Threshold Mat & Sleek Architectural Wayfinding Totem! */
-  part(g, GEO.box, mat(0x1a2432, 0.75), entryLX, 0.195, 2.25, 2.95, 0.035, 1.25);
-  part(g, GEO.box, ledStripM, entryLX, 0.218, 2.25, 1.85, 0.02, 0.10);
-
-  /* Slim Modern Architectural Sign Totem beside the open entry (never blocking the stairs or view!) */
-  var postX = lc * 0.35;
-  part(g, GEO.cyl, stringerM, postX, 1.42, 2.02, 0.09, 2.84, 0.09, true);
-  var cleanLabel = (down ? "▼ " : "▲ ") + label.replace("上樓梯・", "").replace("下樓梯・", "");
-  var signBg = "#0f172a";
-  var signFg = down ? "#38bdf8" : "#34d399";
-  signBoard(g, entryLX * 0.45, 2.72, 2.08, 3.2, 0.58, cleanLabel, signBg, signFg, 0);
-  if (!layout.north) {
-    signBoard(g, entryLX * 0.45, 2.72, 1.96, 3.2, 0.58, cleanLabel, signBg, signFg, Math.PI);
+  /* Camera-angled entry podium sign: always faces +Z world (the player's camera!) and tilted 32 deg upward! */
+  function cameraEntrySign(lx, lz, w, txt, fg) {
+    var sg = new THREE.Group();
+    sg.position.set(lx, 1.16, lz);
+    sg.rotation.y = -rotY;
+    var sm = signBoard(sg, 0, 0, 0, w, 0.48, txt, "#0f172a", fg, 0);
+    sm.rotation.x = -0.52;
+    part(sg, GEO.cyl, stringerM, 0, -0.46, -0.04, 0.07, 0.92, 0.07);
+    g.add(sg);
   }
 
-  /* Low, clean waist-rail collision (los: false so sightlines stay 100% open like real glass railings!):
-     Entry doorway at layout.entryX is wide open (3.2m); non-entry edges have smooth glass-rail collision! */
+  /* Full-width 1F-scale 180° U-Turn Ascending Switchback (2.55m wide treads, 5.95m landing) centered at cx! */
+  function buildFullUpSwitchback(cx, upTxt) {
+    var f1X = cx + sL * 1.52, f2X = cx + sR * 1.52;
+    for (var k = 0; k < 6; k++) {
+      var uz1 = 1.88 - k * 0.48;
+      var uy1 = 0.32 + k * 0.20;
+      part(g, GEO.box, k % 2 ? oak2 : oak1, f1X, uy1, uz1, 2.55, 0.09, 0.46, true);
+      if (k % 2 === 0) part(g, GEO.box, upGlow, f1X, uy1 - 0.03, uz1 + 0.22, 2.25, 0.025, 0.03);
+    }
+    part(g, GEO.box, oak1, cx, 1.52, -1.52, 5.95, 0.14, 1.52, true);
+    part(g, GEO.box, stringerM, cx, 1.45, -0.76, 5.98, 0.12, 0.09);
+    [-2.75, 0, 2.75].forEach(function (cxp) {
+      part(g, GEO.cyl, stringerM, cx + cxp, 0.76, -2.10, 0.13, 1.52, 0.13, true);
+    });
+    [-0.85, 0.85].forEach(function (so) {
+      var st2 = part(g, GEO.box, stringerM, f2X + so, 2.16, 0.55, 0.14, 0.18, 2.85, true);
+      st2.rotation.x = -0.46;
+    });
+    for (var k2 = 0; k2 < 6; k2++) {
+      var uz2 = -0.56 + k2 * 0.46;
+      var uy2 = 1.72 + k2 * 0.21;
+      part(g, GEO.box, k2 % 2 ? oak1 : oak2, f2X, uy2, uz2, 2.52, 0.09, 0.44, true);
+    }
+    part(g, GEO.box, oak1, f2X, 2.88, 1.95, 2.62, 0.14, 0.72, true);
+    part(g, GEO.cyl, stringerM, f2X - 1.15, 1.44, 2.18, 0.13, 2.88, 0.13, true);
+    part(g, GEO.cyl, stringerM, f2X + 1.15, 1.44, 2.18, 0.13, 2.88, 0.13, true);
+    part(g, GEO.box, glassM, f2X, 0.74, 2.16, 2.56, 0.92, 0.05, false);
+    part(g, GEO.box, steelM, f2X, 1.22, 2.16, 2.62, 0.06, 0.08);
+    slopedRailZ(cx + sL * 3.06, 2.05, 0.24, -1.45, 1.52);
+    slopedRailZ(cx, 2.05, 0.24, -0.76, 1.52);
+    slopedRailZ(cx + sR * 3.06, -0.76, 1.52, 1.95, 2.88);
+    slopedRailZ(cx, -0.76, 1.52, 1.95, 2.88);
+
+    part(g, GEO.box, mat(0x132a24, 0.8), f1X, 0.262, 2.62, 2.75, 0.025, 0.80);
+    part(g, GEO.box, upGlow, f1X, 0.278, 2.62, 1.95, 0.018, 0.09);
+    cameraEntrySign(f2X, 2.26, 2.75, upTxt, "#34d399");
+  }
+
+  /* Full-width 1F-scale 180° U-Turn Descending Switchback (2.52m wide treads, 5.95m landing) centered at cx! */
+  function buildFullDownSwitchback(cx, dnTxt) {
+    var d1X = cx + sR * 1.52, d2X = cx + sL * 1.52;
+    part(g, GEO.box, pitM, cx, 0.268, -0.10, 5.95, 0.024, 4.42);
+    part(g, GEO.box, steelM, d1X, 0.31, 2.16, 2.58, 0.06, 0.36);
+    var dMats = [oak1, oak2, shade1, shade1, shade2, shade3];
+    for (var j = 0; j < 6; j++) {
+      var dtz = 1.74 - j * 0.44;
+      var dty = 0.325 - j * 0.008;
+      part(g, GEO.box, dMats[j], d1X, dty, dtz, 2.52, 0.022, 0.39, true);
+      if (j < 3) part(g, GEO.box, dnGlow, d1X, dty + 0.014, dtz + 0.18, 2.18, 0.012, 0.03);
+    }
+    part(g, GEO.box, shade2, cx, 0.284, -1.52, 5.82, 0.02, 1.32);
+    part(g, GEO.box, stringerM, cx, 0.296, -0.84, 5.82, 0.02, 0.06);
+    for (var r = 0; r < 4; r++) {
+      part(g, GEO.box, r < 2 ? shade2 : shade3, d2X, 0.282 - r * 0.002, -0.52 + r * 0.44, 2.38, 0.018, 0.36);
+    }
+    part(g, GEO.box, glassM, d2X, 0.74, 2.14, 2.56, 0.92, 0.05, false);
+    part(g, GEO.box, steelM, d2X, 1.22, 2.14, 2.62, 0.06, 0.08);
+    part(g, GEO.box, glassM, cx, 0.74, 0.35, 0.05, 0.92, 3.65, false);
+    part(g, GEO.box, steelM, cx, 1.22, 0.35, 0.08, 0.06, 3.70);
+    slopedRailZ(cx + sR * 3.06, 2.12, 0.26, -1.55, 0.08);
+    part(g, GEO.box, glassM, cx + sL * 3.06, 0.74, 0, 0.05, 0.92, 4.42, false);
+    part(g, GEO.box, steelM, cx + sL * 3.06, 1.22, 0, 0.08, 0.06, 4.46);
+
+    part(g, GEO.box, mat(0x132234, 0.8), d1X, 0.262, 2.62, 2.75, 0.025, 0.80);
+    part(g, GEO.box, dnGlow, d1X, 0.278, 2.62, 1.95, 0.018, 0.09);
+    cameraEntrySign(d2X, 2.26, 2.75, dnTxt, "#38bdf8");
+  }
+
+  if (isDual) {
+    /* MIDDLE FLOORS (2F+): TWIN FULL-WIDTH 1F-SCALE U-TURN SWITCHBACKS SIDE BY SIDE!
+       Zero tread narrowing — both UP (Left) and DOWN (Right) keep full 2.55m tread width! */
+    var ux = sL * 3.16;
+    var dx = sR * 3.16;
+    buildFullUpSwitchback(ux, opts.upLabel || ("▲ 上樓 " + upFloor + "F"));
+    /* Sleek Center Architectural Glass & Stainless Divider */
+    part(g, GEO.box, glassM, 0, 1.15, 0.15, 0.06, 1.80, 4.45, false);
+    part(g, GEO.cyl, steelM, 0, 1.10, 2.32, 0.09, 1.80, 0.09, true);
+    part(g, GEO.box, steelM, 0, 2.06, 0.15, 0.10, 0.06, 4.48);
+    buildFullDownSwitchback(dx, opts.downLabel || ("▼ 下樓 " + downFloor + "F"));
+  } else if (canUp) {
+    /* GROUND FLOOR (1F): GRAND FULL-WIDTH 180° U-TURN SWITCHBACK UP TO 2F! */
+    buildFullUpSwitchback(0, opts.upLabel || ("▲ 上樓 " + upFloor + "F"));
+  } else if (canDown) {
+    /* TOP FLOOR (3F / 6F / Roof): GRAND FULL-WIDTH 180° U-TURN DESCENDING! */
+    buildFullDownSwitchback(0, opts.downLabel || ("▼ 下樓 " + downFloor + "F"));
+  }
+
   var room = layout.room;
-  addWall(x, layout.north ? room.minZ + 0.18 : room.maxZ - 0.18, 6.26, 0.36);
-  /* Outer & inner end rails */
-  addWall(room.minX + 0.18, z, 0.32, 4.8, { los: false, noJump: true });
-  addWall(room.maxX - 0.18, z, 0.32, 4.8, { los: false, noJump: true });
-  /* Hall-side low glass railing (leaving wide 3.2m entry opening at layout.entryX completely clear!) */
-  [[room.minX, layout.entryX - 1.60],
-   [layout.entryX + 1.60, room.maxX]].forEach(function (sg) {
-    var w = sg[1] - sg[0];
-    if (w < 0.25) return;
-    addWall((sg[0] + sg[1]) / 2, layout.entryZ - layout.dir * 0.18, w, 0.30, { los: false, noJump: true });
-  });
-  /* Guide block at the far end of the flight so stepping onto the stairs cleanly triggers the floor change */
-  addWall(x + layout.climb * 2.45, z, 1.15, 4.4, { los: false, noJump: true });
+  addWall(x, layout.north ? room.minZ + 0.18 : room.maxZ - 0.18, totalW, 0.36);
+  addWall(room.minX + 0.16, z, 0.30, 4.92, { los: false, noJump: true });
+  addWall(room.maxX - 0.16, z, 0.30, 4.92, { los: false, noJump: true });
+  addWall(x, z, 0.28, 4.40, { los: false, noJump: true });
 
-  /* Full-flight portal trigger zone */
-  portals.push({ x: layout.entryX, cx: x, z: layout.entryZ, hw: 2.85, hd: 2.6,
-    kind: "stair", label: label, go: go, rotY: rotY,
-    corner: opts.corner || null,
-    destFloor: opts.destFloor == null ? null : opts.destFloor });
+  if (isDual) {
+    /* Internal flight dividers & front safety balustrade guards for both full-width units */
+    addWall(x - 3.16, z, 0.24, 4.20, { los: false, noJump: true });
+    addWall(x + 3.16, z, 0.24, 4.20, { los: false, noJump: true });
+    addWall(x - 1.64, layout.entryZ - layout.dir * 0.22, 2.76, 0.32, { los: false, noJump: true });
+    addWall(x + 1.64, layout.entryZ - layout.dir * 0.22, 2.76, 0.32, { los: false, noJump: true });
+  } else if (!canDown) {
+    addWall(x + 1.56, layout.entryZ - layout.dir * 0.22, 2.85, 0.32, { los: false, noJump: true });
+  } else if (!canUp) {
+    addWall(x - 1.56, layout.entryZ - layout.dir * 0.22, 2.85, 0.32, { los: false, noJump: true });
+  }
+
+  if (canUp && goUp) {
+    var upWorldX = isDual ? (x - 4.68) : (x - 1.52);
+    portals.push({
+      x: upWorldX, cx: upWorldX, stairX: x, dual: isDual,
+      z: layout.entryZ, hw: 1.42, hd: 2.6,
+      kind: "stair", label: opts.upLabel || ("上樓梯・往 " + upFloor + "F"),
+      go: goUp, rotY: rotY, corner: opts.corner || null, destFloor: upFloor
+    });
+  }
+  if (canDown && goDown) {
+    var dnWorldX = isDual ? (x + 4.68) : (x + 1.52);
+    portals.push({
+      x: dnWorldX, cx: dnWorldX, stairX: x, dual: isDual,
+      z: layout.entryZ, hw: 1.42, hd: 2.6,
+      kind: "stair", label: opts.downLabel || ("下樓梯・往 " + downFloor + "F"),
+      go: goDown, rotY: rotY, corner: opts.corner || null, destFloor: downFloor
+    });
+  }
 }
 function buildTunnelMouth(x, z, rotY, label, go) {
   var g = wgroup(x, z, rotY || 0);
@@ -13650,7 +13716,7 @@ function sealPerimeter(h, northGapHalf, westGaps, eastGaps) {
     /* each side run breaks where a stair room sits flush on
        that wall, so no cabinet stands inside a stair room */
     var spans = [[-48, 42]];
-    var sideGaps = [[-48, -42.5], [35, 42]]
+    var sideGaps = [[-48, -41.5], [34, 42]]
       .concat(sd < 0 ? (westGaps || []) : (eastGaps || []));
     if (sideGaps.length) {
       spans = [];
@@ -13676,7 +13742,7 @@ function sealPerimeter(h, northGapHalf, westGaps, eastGaps) {
     });
   });
   var gap = northGapHalf || 0;
-  var spans = gap > 0 ? [[-38.4, -gap], [gap, 38.4]] : [[-38.4, 38.4]];
+  var spans = gap > 0 ? [[-37.5, -gap], [gap, 37.5]] : [[-37.5, 37.5]];
   spans.forEach(function (sp) {
     var len = sp[1] - sp[0], cx = (sp[0] + sp[1]) / 2;
     ibox(h, cabM, cx, 0.55, -48.6, len, 1.1, 1.2, true);
@@ -13719,7 +13785,7 @@ function sealGroundPerimeter(h, northGapHalf) {
   }
   ["E", "W"].forEach(function (side) {
     var x = side === "E" ? 48.6 : -48.6;
-    segments(-48, 42, gapsFor(side).concat([[-48, -42.5], [35, 42]]))
+    segments(-48, 42, gapsFor(side).concat([[-48, -41.5], [34, 42]]))
       .forEach(function (sg) {
       var len = sg[1] - sg[0], cz = (sg[0] + sg[1]) / 2;
       ibox(h, cabM, x, 0.55, cz, 1.2, 1.1, len, true);
@@ -13732,7 +13798,7 @@ function sealGroundPerimeter(h, northGapHalf) {
       }
     });
   });
-  var northGaps = gapsFor("N").concat([[-48, -38.4], [38.4, 48]]);
+  var northGaps = gapsFor("N").concat([[-48, -37.5], [37.5, 48]]);
   if (northGapHalf) northGaps.push([-northGapHalf, northGapHalf]);
   segments(-48, 48, northGaps).forEach(function (sg) {
     var len = sg[1] - sg[0], cx = (sg[0] + sg[1]) / 2;
@@ -14309,7 +14375,7 @@ function layoutLabRoof() {
     iobst(h, ROOF_MOUNT.x + o[0], ROOF_MOUNT.z + o[1], 0.42);
   });
   /* rooftop plant in the other corners and along the edges */
-  [[-40, -40], [-40, 40], [40, 40]].forEach(function (cc) {
+  [[-26, -42], [-26, 42], [26, 42]].forEach(function (cc) {
     ibox(h, mat(0x8a939c, 0.6, 0.4), cc[0], 1.0, cc[1], 7, 2.0, 5, true);
     ibox(h, mat(0x6a747c, 0.6, 0.4), cc[0], 2.15, cc[1], 6.2, 0.3, 4.2, true);
     icyl(h, mat(0x39424e, 0.5, 0.6), cc[0] - 1.8, 2.5, cc[1], 1.6, 0.5, 1.6, true);
@@ -14367,8 +14433,8 @@ function upperRoomProps(h, kind, cx, cz, north) {
     });
     counterDesk(h, cx, cz - flip * 2, 7, 1.7, 0xe8eef2, "護理站", north ? 0 : Math.PI);
   } else if (kind === "shelves" || kind === "pharmacy") {
-    [-9, 0, 9].forEach(function (off) {
-      shelfUnit(h, cx + off, cz - flip * 8, 7.5, 0.95, 0x6b5a44,
+    [-8, 0, 8].forEach(function (off) {
+      shelfUnit(h, cx + off, cz - flip * 8, 6.4, 0.95, 0x6b5a44,
         [0x8f4a2e, 0x2e5c7a, 0x4a7a3a, 0xd8c95a]);
       shelfUnit(h, cx + off, cz + flip * 3, 7.5, 0.95, 0x6b5a44,
         [0x2e5c7a, 0xd8c95a, 0x7a2e3a, 0x4a7a3a]);
@@ -14384,8 +14450,8 @@ function upperRoomProps(h, kind, cx, cz, north) {
     });
   } else if (kind === "lab" || kind === "surgery") {
     [-6, 6].forEach(function (off) {
-      deskTable(h, cx + off, cz - flip * 6, 9, 2.4, 0xd8dee2, false);
-      deskTable(h, cx + off, cz + flip * 3, 9, 2.4, 0xd8dee2, false);
+      deskTable(h, cx + off, cz - flip * 6, 7.2, 2.2, 0xd8dee2, false);
+      deskTable(h, cx + off, cz + flip * 3, 7.2, 2.2, 0xd8dee2, false);
       for (var b = 0; b < 4; b++) {
         icyl(h, mat([0x4a7a3a, 0xd8c95a, 0xc22e1e, 0x2e6f8f][b], 0.5),
           cx + off - 2.4 + b * 1.6, 1.5, cz - flip * 6.5, 0.34, 0.58, 0.34);
@@ -14426,49 +14492,51 @@ function upperRoomProps(h, kind, cx, cz, north) {
 function layoutUpperFloor(type, floor) {
   var info = UPPER_FLOORS[type];
   var h = fullFacility(type, {
-    name: info.name + " " + floor + "F", color: info.color, css: info.css,
-    roof: info.roof, facade: info.facade, floor: info.floor,
-    sign: info.name, signBg: info.signBg, signFg: info.signFg,
-    partition: info.partition, inlay: info.inlay,
+    name: info.name + " " + floor + "F", color: 0xedf2f7, css: "#edf2f7",
+    roof: 0x242f3e, facade: info.facade, floor: 0xe2e8f0,
+    sign: info.name, signBg: "#0f172a", signFg: "#f8fafc",
+    partition: 0xf1f5f9, inlay: 0x334155,
     doors: [] /* upper floor: no exterior door, stairs only */
   });
-  /* four east-west corner stair cores (buildVerticalLinks),
-     no elevator in these buildings; the perimeter cabinets
-     break around every core */
   sealPerimeter(h, 0);
   var rooms = floor >= 3 ? info.rooms3 : info.rooms;
-  var wallCol = info.partition;
-  /* every floor has its own layout, but the circulation rule is
-     the same: an east-west hall, rooms north and south, and the
-     stair cores in the four building corners inside
-     those rooms - room props keep clear of the corner cores.
-     3F offsets its partitions and doors so it does not read as
-     a copy of 2F. */
+  var wallCol = 0xf1f5f9;
+  /* Rational Modern Upper-Floor Architecture:
+     - Dedicated West & East Public Stairwell Foyers (x = -49.5..-35.5 and +35.5..+49.5, 14m wide!)
+       comfortably house full-width 1F-scale twin U-turn switchback staircases!
+     - All 4 functional rooms sit cleanly inside x = [-35.5, 0] and [0, +35.5]. */
+  roomWall(h, -35.5, -48, -35.5, -6, [], wallCol, 3.0);
+  roomWall(h, 35.5, -48, 35.5, -6, [], wallCol, 3.0);
+  roomWall(h, -35.5, 14, -35.5, 42, [], wallCol, 3.0);
+  roomWall(h, 35.5, 14, 35.5, 42, [], wallCol, 3.0);
+  zoneFloor(h, -49.5, -48, -35.5, 42, 0xd4dde6, 2);
+  zoneFloor(h, 35.5, -48, 49.5, 42, 0xd4dde6, 2);
+
   var centres;
   if (floor >= 3) {
-    roomWall(h, -48, -6, 48, -6, [{ at: -30, width: 4 }, { at: 18, width: 4 }], wallCol, 3.0);
-    roomWall(h, -48, 14, 48, 14, [{ at: -18, width: 4 }, { at: 30, width: 4 }], wallCol, 3.0);
-    roomWall(h, -14, -48, -14, -6, [], wallCol, 3.0);
-    roomWall(h, 14, 14, 14, 42, [], wallCol, 3.0);
-    centres = [[-31, -27, true], [17, -27, true], [-17, 28, false], [31, 28, false]];
+    roomWall(h, -35.5, -6, 35.5, -6, [{ at: -20, width: 4 }, { at: 16, width: 4 }], wallCol, 3.0);
+    roomWall(h, -35.5, 14, 35.5, 14, [{ at: -16, width: 4 }, { at: 20, width: 4 }], wallCol, 3.0);
+    roomWall(h, -4, -48, -4, -6, [], wallCol, 3.0);
+    roomWall(h, 4, 14, 4, 42, [], wallCol, 3.0);
+    centres = [[-19.5, -27, true], [16.0, -27, true], [-16.0, 28, false], [19.5, 28, false]];
   } else {
-    roomWall(h, -48, -6, 48, -6, [{ at: -24, width: 4 }, { at: 24, width: 4 }], wallCol, 3.0);
-    roomWall(h, -48, 14, 48, 14, [{ at: -24, width: 4 }, { at: 24, width: 4 }], wallCol, 3.0);
+    roomWall(h, -35.5, -6, 35.5, -6, [{ at: -18, width: 4 }, { at: 18, width: 4 }], wallCol, 3.0);
+    roomWall(h, -35.5, 14, 35.5, 14, [{ at: -18, width: 4 }, { at: 18, width: 4 }], wallCol, 3.0);
     roomWall(h, 0, -48, 0, -6, [], wallCol, 3.0);
     roomWall(h, 0, 14, 0, 42, [], wallCol, 3.0);
-    centres = [[-24, -27, true], [24, -27, true], [-24, 28, false], [24, 28, false]];
+    centres = [[-17.75, -27, true], [17.75, -27, true], [-17.75, 28, false], [17.75, 28, false]];
   }
-  zoneFloor(h, -48, -6, 48, 14, info.inlay, 2);
-  isign(h, 12, 2.6, 13.7, 6.5, info.name + " " + floor + "F", info.signBg, info.signFg, Math.PI);
+  zoneFloor(h, -48, -6, 48, 14, 0x334155, 2);
+  isign(h, 12, 2.6, 13.7, 6.5, info.name + " " + floor + "F", "#0f172a", "#38bdf8", Math.PI);
   centres.forEach(function (cc, idx) {
     upperRoomProps(h, rooms[idx][1], cc[0], cc[1], cc[2]);
     isign(h, cc[0], 2.65, cc[2] ? -6.35 : 14.35,
-      5.2, rooms[idx][0], info.signBg, info.signFg, cc[2] ? Math.PI : 0);
+      5.2, rooms[idx][0], "#0f172a", "#f8fafc", cc[2] ? Math.PI : 0);
     if (type !== "hospital") {
-      resident(cc[0] - 6, cc[1]); resident(cc[0] + 6, cc[1] + (cc[2] ? 5 : -5));
+      resident(cc[0] - 5, cc[1]); resident(cc[0] + 5, cc[1] + (cc[2] ? 5 : -5));
     }
   });
-  h.spawnSpots = [[-24, -27], [24, -27], [-24, 28], [24, 28], [6, 4]];
+  h.spawnSpots = [[-20, -27], [20, -27], [-20, 28], [20, 28], [0, 4]];
   lootInsideRandom(h, { hospital: type === "hospital" });
   lootInsideRandom(h, { hospital: type === "hospital" });
   lootInsideRandom(h, { hospital: type === "hospital" });
@@ -14616,15 +14684,13 @@ function layoutFactory() {
    no arch over the entrance, no fence. ----- */
 function layoutSchool() {
   roadMarkings("school");
-  var main = bigBuilding(0, -34, 42, 17, {
-    name: "教學樓", kind: "building", color: 0x9a7a5c, css: "#9a7a5c",
-    roof: 0x5c4030, h: 3.5, upper: 3.3, facade: "school", floor: 0x8a7a62,
-    sign: "教學樓", signBg: "#f2e8d8", signFg: "#8f4a1e", tank: true,
-    /* south main entrance + one corridor side door */
+  var main = bigBuilding(0, -34.5, 48, 20, {
+    name: "教學樓", kind: "building", color: 0xedf1f5, css: "#edf1f5",
+    roof: 0x2c3644, h: 3.5, upper: 3.3, facade: "school", floor: 0xdce2e8,
+    sign: "教學樓", signBg: "#0f172a", signFg: "#f8fafc", tank: true,
     doors: [
-      { side: "S", at: 0, width: 3.6 },
-      /* east corridor door, between the NE and SE corner stairs */
-      { side: "E", at: 0, width: 2.8 }
+      { side: "S", at: 0, width: 3.8 },
+      { side: "E", at: 1.5, width: 2.8 }
     ]
   });
   classroomInterior(main);
@@ -14720,27 +14786,26 @@ function layoutSchool() {
 function layoutHospital() {
   roadMarkings("hospital");
   buildHospitalFence();
-  var main = bigBuilding(0, -36, 38, 17, {
-    name: "醫院大樓", kind: "building", color: 0xd8dee2, css: "#d8dee2",
-    roof: 0x8a939c, h: 3.6, upper: 3.4, facade: "hospital", floor: 0xb8c4c8,
-    sign: "醫院", signBg: "#f2f6f8", signFg: "#1e8e4e", tank: true,
-    /* emergency main entrance + back door */
+  var main = bigBuilding(0, -35.5, 48, 21, {
+    name: "醫院大樓", kind: "building", color: 0xedf2f7, css: "#edf2f7",
+    roof: 0x334155, h: 3.6, upper: 3.4, facade: "hospital", floor: 0xe2e8f0,
+    sign: "醫院", signBg: "#f8fafc", signFg: "#168a50", tank: true,
     doors: [
-      { side: "S", at: 0, width: 3.8 }, { side: "N", at: 0, width: 3 }
+      { side: "S", at: 0, width: 4.0 }, { side: "N", at: 0, width: 3.2 }
     ]
   });
   hospitalInterior(main);
-  /* emergency canopy over the main entrance */
-  var canopy = wgroup(0, -25.2, 0);
-  part(canopy, GEO.box, mat(0x1e8e4e, 0.75), 0, 3.3, 0, 13.6, 0.35, 4.6, true);
-  [-6.4, 6.4].forEach(function (o) { /* posts clear of the entrance drive */
-    part(canopy, GEO.cyl, mat(0xd8dee6, 0.6, 0.4), o, 1.65, 1.9, 0.3, 3.3, 0.3, true);
-    addObstacle(o, -23.3, 0.55);
+  /* Modern Emergency Drop-off Canopy cleanly in front of z = -25.0 south entrance */
+  var canopy = wgroup(0, -22.6, 0);
+  part(canopy, GEO.box, mat(0x168a50, 0.65), 0, 3.3, 0, 13.6, 0.32, 4.2, true);
+  [-6.4, 6.4].forEach(function (o) {
+    part(canopy, GEO.cyl, mat(0xdce4ee, 0.35, 0.7), o, 1.65, 1.7, 0.28, 3.3, 0.28, true);
+    addObstacle(o, -20.9, 0.50);
   });
-  signBoard(canopy, 0, 3.3, 2.36, 5.2, 1.1, "急診", "#f2f6f8", "#1e8e4e", 0);
-  /* outpatient and pharmacy buildings swap sides at random */
+  signBoard(canopy, 0, 3.3, 2.16, 5.2, 1.05, "急診中心", "#f8fafc", "#168a50", 0);
+  /* Outpatient & Pharmacy buildings placed cleanly at x = +-39 with wide clear driveways */
   var outEast = RNG() < 0.5;
-  var outX = outEast ? 37 : -37, pharmX = -outX;
+  var outX = outEast ? 39 : -39, pharmX = -outX;
   var outpatient = bigBuilding(outX, -29, 16, 14, {
     name: "門診大樓", kind: "building", color: 0xc4d2d8, css: "#c4d2d8",
     roof: 0x7a8a94, h: 3.5, upper: 2.8, facade: "hospital", floor: 0xaebec4,
@@ -14855,21 +14920,21 @@ function layoutPolice() {
      leaks into the secure rooms - a corner stair never opens
      into the detention zone, and the side emergency door (z=24)
      opens into the corridor, never into a room's back wall. */
-  roomWall(h, -44.54, -44.54, -44.54, 37.04, [], wallCol);
-  roomWall(h, 44.54, -44.54, 44.54, 37.04, [], wallCol);
-  roomWall(h, -44.54, 36.5, -24, 36.5, [{ at: -34, width: 3 }], wallCol);
-  roomWall(h, 24, 36.5, 44.54, 36.5, [{ at: 34, width: 3 }], wallCol);
-  zoneFloor(h, -49.5, -44.54, -44.54, 42, 0x6a7684, 2);
-  zoneFloor(h, 44.54, -44.54, 49.5, 42, 0x6a7684, 2);
-  zoneFloor(h, -44.54, 36.5, -24, 42, 0x6a7684, 2);
-  zoneFloor(h, 24, 36.5, 44.54, 42, 0x6a7684, 2);
-  isign(h, -44.3, 2.5, 0, 4.2, "四角樓梯", "#16283e", "#ffe27a", -Math.PI / 2);
-  isign(h, 44.3, 2.5, 0, 4.2, "四角樓梯", "#16283e", "#ffe27a", Math.PI / 2);
+  roomWall(h, -41.6, -44.2, -41.6, 36.5, [], wallCol);
+  roomWall(h, 41.6, -44.2, 41.6, 36.5, [], wallCol);
+  roomWall(h, -41.6, 36.5, -24, 36.5, [{ at: -33, width: 3.2 }], wallCol);
+  roomWall(h, 24, 36.5, 41.6, 36.5, [{ at: 33, width: 3.2 }], wallCol);
+  zoneFloor(h, -49.5, -44.2, -41.6, 42, 0x6a7684, 2);
+  zoneFloor(h, 41.6, -44.2, 49.5, 42, 0x6a7684, 2);
+  zoneFloor(h, -41.6, 36.5, -24, 42, 0x6a7684, 2);
+  zoneFloor(h, 24, 36.5, 41.6, 42, 0x6a7684, 2);
+  isign(h, -41.35, 2.5, 0, 4.2, "雙向樓梯通道", "#0f172a", "#38bdf8", -Math.PI / 2);
+  isign(h, 41.35, 2.5, 0, 4.2, "雙向樓梯通道", "#0f172a", "#38bdf8", Math.PI / 2);
   /* detention zone (north-west, east of the stair corridor):
      監管室 -> 通道 -> 拘留室, only entrance is the 監管室 door
      in the east partition at z=-18; the NW corner stair core
      stands west of the corridor wall and never opens into it */
-  roomWall(h, -44.54, -8, -24, -8, [], wallCol);
+  roomWall(h, -41.6, -8, -24, -8, [], wallCol);
   /* 監管室 x[-30,-24] z[-48,-8]: desk south, file shelves north */
   roomWall(h, -30, -48, -30, -8, [{ at: -28, width: 2.8 }], 0xb4c0ca);
   isign(h, -23.75, 2.5, -13.5, 3.4, "監管室", "#16283e", "#ffe27a", Math.PI / 2);
@@ -14877,55 +14942,51 @@ function layoutPolice() {
   shelfUnit(h, -27, -44, 5, 0.9, 0x46688a, [0x2e5c9a, 0xd8dee6, 0x39424e]);
   shelfUnit(h, -27, -9.2, 5, 0.9, 0x46688a, [0x2e5c9a, 0xd8dee6, 0x39424e]);
   /* 通道 z[-32,-24] west of the 監管室, 偵訊室 south of it */
-  roomWall(h, -44.54, -24, -30, -24, [{ at: -40, width: 2.8 }], 0xb4c0ca);
+  roomWall(h, -41.6, -24, -30, -24, [{ at: -40, width: 2.8 }], 0xb4c0ca);
   isign(h, -40, 2.5, -23.75, 3.2, "通道", "#16283e", "#f2f6f8", 0);
   isign(h, -35.5, 2.5, -24.25, 3.4, "偵訊室", "#16283e", "#f2f6f8", Math.PI);
   deskTable(h, -37, -16, 5, 2.2, 0x8a6a42, false);
   chairRow(h, -31.5, -16, 3, 0x2e4a66, true);
-  ibox(h, mat(0x9fb4c4, 0.35, 0.4), -44.2, 1.8, -16, 0.12, 1.7, 6, true);
+  ibox(h, mat(0x9fb4c4, 0.35, 0.4), -41.3, 1.8, -16, 0.12, 1.7, 6, true);
   /* 拘留室: barred cells along the north wall, gates shut - no
      entrance or exit of their own */
   var barM = mat(0x39424e, 0.45, 0.7);
-  var cellCentres = [-41.8, -37.3, -32.8];
-  [-39.55, -35.05].forEach(function (lx) {
+  var cellCentres = [-39.2, -35.6, -32.0];
+  [-37.4, -33.8].forEach(function (lx) {
     roomWall(h, lx, -48, lx, -32, [], wallCol);
   });
-  /* the barred front is CONTINUOUS, gate leaves shut and locked:
-     nobody walks through the bars, Alice cannot jump over them,
-     and no attack reaches through them (one solid no-jump,
-     sight-blocking wall the full width of the cell block) */
-  for (var bx = -44.2; bx <= -30.4; bx += 0.55) {
+  for (var bx = -41.2; bx <= -30.3; bx += 0.55) {
     icyl(h, barM, bx, 1.4, -32, 0.11, 2.8, 0.11, true);
   }
-  ibox(h, barM, -37.3, 2.72, -32, 14.6, 0.18, 0.14, true);
-  ibox(h, barM, -37.3, 0.18, -32, 14.6, 0.18, 0.14, true);
-  isolid(h, -37.3, -32, 14.8, 0.45, { los: true, noJump: true });
+  ibox(h, barM, -35.75, 2.72, -32, 11.5, 0.18, 0.14, true);
+  ibox(h, barM, -35.75, 0.18, -32, 11.5, 0.18, 0.14, true);
+  isolid(h, -35.75, -32, 11.7, 0.45, { los: true, noJump: true });
   cellCentres.forEach(function (cx) {
     ibox(h, barM, cx, 1.35, -31.78, 1.9, 0.12, 0.08, true);
     ibox(h, barM, cx, 0.35, -31.78, 1.9, 0.12, 0.08, true);
     ibox(h, barM, cx, 2.35, -31.78, 1.9, 0.12, 0.08, true);
     /* west cell bed shifted east, clear of the NW stair room
        that now lies along the north wall */
-    var bedX = cx < -40 ? -41.4 : cx - 0.6;
-    ibox(h, mat(0x6b7a86, 0.85), bedX, 0.45, -46.8, 3.4, 0.9, 1.2, true);
-    ibox(h, mat(0xd8dee6, 0.9), bedX - 1.2, 0.98, -46.8, 0.95, 0.18, 0.9);
-    isolid(h, bedX, -46.8, 3.5, 1.3);
+    var bedX = cx - 0.35;
+    ibox(h, mat(0x6b7a86, 0.85), bedX, 0.45, -46.8, 2.4, 0.9, 1.2, true);
+    ibox(h, mat(0xd8dee6, 0.9), bedX - 0.7, 0.98, -46.8, 0.8, 0.18, 0.9);
+    isolid(h, bedX, -46.8, 2.5, 1.3);
     icyl(h, mat(0xe8ecf2, 0.7), cx + 1.6, 0.42, -46.9, 0.75, 0.85, 0.75, true);
     isolid(h, cx + 1.6, -46.9, 0.9, 0.9);
   });
   isign(h, -37.3, 2.5, -31.7, 3.6, "拘留室", "#16283e", "#f2f6f8", 0);
   /* evidence room (west middle) */
-  roomWall(h, -44.54, 8, -24, 8, [], wallCol);
+  roomWall(h, -41.6, 8, -24, 8, [], wallCol);
   isign(h, -23.75, 2.5, 4.5, 3.6, "證物室", "#16283e", "#ffe27a", Math.PI / 2);
-  [-40, -33.5, -27].forEach(function (sx) {
-    shelfUnit(h, sx, -6.8, 6.5, 0.95, 0x5c6b7a, [0xd8c95a, 0x2e6f8f, 0xc22e1e, 0x4a7a3a]);
+  [-38.2, -32.8, -27.2].forEach(function (sx) {
+    shelfUnit(h, sx, -6.8, 5.2, 0.95, 0x5c6b7a, [0xd8c95a, 0x2e6f8f, 0xc22e1e, 0x4a7a3a]);
     shelfUnit(h, sx, 6.8, 6.5, 0.95, 0x5c6b7a, [0x2e6f8f, 0xd8c95a, 0x7a2e5c]);
   });
   deskTable(h, -34, 0, 7, 2.4, 0x8a6a42, true);
   /* dormitory / rest area (west south, north of the south
      corridor that serves the SW corner stair) */
   isign(h, -23.75, 2.5, 28.5, 4.2, "警員宿舍", "#16283e", "#f2f6f8", Math.PI / 2);
-  [-40, -31].forEach(function (bx2) {
+  [-37.8, -30.2].forEach(function (bx2) {
     [13, 19, 29].forEach(function (bz) {
       ibox(h, mat(0x6b7a86, 0.85), bx2, 0.45, bz, 4.6, 0.9, 2.2, true);
       ibox(h, mat(0x2e5c9a, 0.9), bx2 + 0.5, 0.95, bz, 3.4, 0.18, 2.0);
@@ -14933,13 +14994,13 @@ function layoutPolice() {
       isolid(h, bx2, bz, 4.7, 2.3);
     });
   });
-  shelfUnit(h, -43.9, 22, 0.9, 12, 0x46688a, [0x2e5c9a, 0xd8dee6]);
+  shelfUnit(h, -40.8, 22, 0.9, 12, 0x46688a, [0x2e5c9a, 0xd8dee6]);
   /* forensics lab (east north) */
-  roomWall(h, 24, -16, 44.54, -16, [], wallCol);
+  roomWall(h, 24, -16, 41.6, -16, [], wallCol);
   isign(h, 23.75, 2.5, -27.5, 4.6, "鑑識中心", "#16283e", "#ffd97a", -Math.PI / 2);
   [-40, -30, -22].forEach(function (lz) {
-    [30, 39].forEach(function (lx) {
-      deskTable(h, lx, lz, 7.5, 2.2, 0xd8dee2, false);
+    [29, 36.8].forEach(function (lx) {
+      deskTable(h, lx, lz, 6.2, 2.1, 0xd8dee2, false);
       for (var b = 0; b < 4; b++)
         icyl(h, mat([0x2e6f8f, 0x4a7a3a, 0xd8c95a, 0xc22e1e][b], 0.5),
           lx - 2.4 + b * 1.6, 1.5, lz - 0.5, 0.36, 0.58, 0.36);
@@ -14948,7 +15009,7 @@ function layoutPolice() {
   shelfUnit(h, 34.5, -47, 15, 0.95, 0x5c6b7a, [0x2e6f8f, 0x4a7a3a, 0xd8c95a]);
   ibox(h, mat(0xf2f6f8, 0.7), 34, 1.9, -17.2, 9, 1.9, 0.12, true);
   /* briefing / interrogation (east middle) */
-  roomWall(h, 24, 8, 44.54, 8, [], wallCol);
+  roomWall(h, 24, 8, 41.6, 8, [], wallCol);
   isign(h, 23.75, 2.5, 0.5, 4.2, "偵訊室", "#16283e", "#f2f6f8", -Math.PI / 2);
   deskTable(h, 34, -4, 8, 2.6, 0x8a6a42, true);
   chairRow(h, 34, -8.5, 5, 0x2e4a66, false);
@@ -14957,15 +15018,15 @@ function layoutPolice() {
      NO vehicles indoors - patrol cars park outside on the ring
      road like every other vehicle in the game */
   isign(h, 23.75, 2.5, 28.5, 4.6, "裝備室", "#16283e", "#ffe27a", -Math.PI / 2);
-  zoneFloor(h, 24, 8, 44.54, 36.5, 0x4a5566);
+  zoneFloor(h, 24, 8, 41.6, 36.5, 0x4a5566);
   shelfUnit(h, 34, 9.2, 16, 0.95, 0x39424e, [0x2c3038, 0x5c6b7a, 0xd8a83a]);
   shelfUnit(h, 34, 35.2, 16, 0.95, 0x39424e, [0x5c6b7a, 0xd8a83a, 0x2c3038]);
   /* shelves against the stair-corridor wall, clear of the SE
      corner stair room in the south corridor (no elevator here) */
-  shelfUnit(h, 43.9, 14.5, 0.95, 9, 0x46688a, [0x2e5c9a, 0xd8dee6, 0x39424e]);
-  shelfUnit(h, 43.9, 27, 0.95, 8, 0x46688a, [0xd8dee6, 0x39424e, 0x2e5c9a]);
-  deskTable(h, 30, 19, 6, 2.2, 0x5c6b7a, false);
-  deskTable(h, 39, 19, 6, 2.2, 0x5c6b7a, false);
+  shelfUnit(h, 40.8, 14.5, 0.95, 9, 0x46688a, [0x2e5c9a, 0xd8dee6, 0x39424e]);
+  shelfUnit(h, 40.8, 27, 0.95, 8, 0x46688a, [0xd8dee6, 0x39424e, 0x2e5c9a]);
+  deskTable(h, 29.5, 19, 5.4, 2.1, 0x5c6b7a, false);
+  deskTable(h, 36.8, 19, 5.2, 2.1, 0x5c6b7a, false);
   counterDesk(h, 34, 31, 9, 1.8, 0x2e4a66, "裝備櫃檯", 0);
   h.spawnSpots = [[0, 16], [-34, 0], [34, -30], [-9, -38], [-37, -16], [34, 24]];
   lootInsideRandom(h); lootInsideRandom(h); lootInsideRandom(h);
@@ -15049,9 +15110,9 @@ function layoutLibrary() {
     iobst(h, pp[0], pp[1], 2.3);
   });
   /* slide east of the SW corner stair room, entry lane clear */
-  var slide = ibox(h, mat(0xc22e5c, 0.85), -38, 1.1, 38, 1.5, 0.18, 5.4, true);
+  var slide = ibox(h, mat(0xc22e5c, 0.85), -33, 1.1, 31.5, 1.5, 0.18, 5.0, true);
   slide.rotation.x = 0.5;
-  isolid(h, -38, 38, 1.7, 5.6);
+  isolid(h, -33, 31.5, 1.7, 5.2);
   chairRow(h, -33, 27, 5, 0xd87a9a, false);
   /* archives (west north): shelves east of the NW corner
      stair room, with a clear lane from the stair entry south
@@ -15069,16 +15130,16 @@ function layoutLibrary() {
   /* desks west / south of the NE corner stair room; the lane
      from the stair entry south then west to the hall door
      stays clear */
-  [31, 39].forEach(function (lx) {
-    [-38, -29, -20, -12].forEach(function (lz) {
-      deskTable(h, lx, lz, 6.5, 2.2, 0x8a6a42, true);
+  [31, 38.5].forEach(function (lx) {
+    [-34, -26, -18, -11].forEach(function (lz) {
+      deskTable(h, lx, lz, 6.0, 2.1, 0x8a6a42, true);
     });
   });
   isign(h, 25.75, 2.5, 20.5, 4.6, "咖啡書店", "#f2e8d8", "#2e7a34", -Math.PI / 2);
   zoneFloor(h, 26, -6, 48, 42, 0xa88a68);
   /* coffee bar along the east wall, north of the SE corner
      stair room; tables keep its entry lane clear */
-  counterDesk(h, 46.8, 24, 1.8, 9, 0x6e4450, "咖啡吧", -Math.PI / 2);
+  counterDesk(h, 46.8, 21, 1.8, 8.5, 0x6e4450, "咖啡吧", -Math.PI / 2);
   [[31, 6], [38, 6], [31, 18], [38, 18], [31, 30]].forEach(function (tp) {
     icyl(h, mat(0xe8dcc4, 0.85), tp[0], 0.72, tp[1], 2.3, 0.12, 2.3, true);
     icyl(h, mat(0x6b4f30, 0.9), tp[0], 0.36, tp[1], 0.38, 0.72, 0.38);
@@ -15133,11 +15194,11 @@ function cinemaHall(h, x1, x2, title, emergencySide, hasExit) {
   zoneFloor(h, x1, -48, x2, 14, 0x453a4e);
   /* matte screen on the north wall (dim - only supplies glow),
      trimmed clear of the corner stair core at the screen end */
-  var screenCx = cx + (cx < 0 ? 2.6 : -2.6);
-  ibox(h, mat(0x2c2430, 0.85), screenCx, 2.0, -47.6, x2 - x1 - 11, 3.6, 0.3, true);
-  ibox(h, mat(0x9aa4ae, 0.92), screenCx, 2.0, -47.4, x2 - x1 - 13, 3.1, 0.12);
-  ibox(h, mat(0x4a3a4e, 0.9), screenCx, 0.32, -46.2, x2 - x1 - 15, 0.64, 1.8, true);
-  isolid(h, screenCx, -46.2, x2 - x1 - 13, 2.0);
+  var screenCx = cx; /* Full centered IMAX screen (stairs moved out of auditoriums to South Concourse Lobby!) */
+  ibox(h, mat(0x141820, 0.85), screenCx, 2.0, -47.6, x2 - x1 - 8, 3.6, 0.3, true);
+  ibox(h, mat(0xcbd5e1, 0.90), screenCx, 2.0, -47.4, x2 - x1 - 10, 3.1, 0.12);
+  ibox(h, mat(0x1e293b, 0.9), screenCx, 0.32, -46.2, x2 - x1 - 12, 0.64, 1.8, true);
+  isolid(h, screenCx, -46.2, x2 - x1 - 10, 2.0);
   var rows = pick([7, 8]);
   seatBlock(h, cx, -38, rows, 4.6, 7.5);
   /* boards beside the hall doorway, flush on the partition */
@@ -15186,17 +15247,17 @@ function layoutCinema(floor) {
   var cs = RNG() < 0.5 ? -1 : 1;
   /* counters flank the lobby clear of the SW/SE corner stair
      entries, so nobody queues across the stair doors */
-  counterDesk(h, -23, 28.5, 15, 2.0, 0x5c2e44, finfo.counters[0], 0);
-  counterDesk(h, 37, 28.5, 13, 2.0, 0xc22e1e, finfo.counters[1], 0);
-  for (var pc = -3; pc <= 3; pc++)
-    icyl(h, mat(0xf2d98a, 0.9), 37 + pc * 1.7, 1.72, 28.5, 0.72, 0.5, 0.72);
-  /* snack shop + poster gallery along the lobby sides */
-  counterDesk(h, cs * 40, 22, 11, 2.0, 0x6e4450, "小吃店", 0);
-  shelfUnit(h, -cs * 40, 22, 11, 0.95, 0x5c4258, [0xc22e1e, 0xd8a83a, 0x2e7a34, 0x2e5c7a]);
+  /* Centered symmetry in cinema concourse, keeping SW (-49.5..-38) & SE (+38..+49.5) Stair Foyers wide open! */
+  counterDesk(h, -19, 28.5, 12, 1.9, 0x1e293b, finfo.counters[0], 0);
+  counterDesk(h, 19, 28.5, 12, 1.9, 0x9f1239, finfo.counters[1], 0);
+  for (var pc = -2; pc <= 2; pc++)
+    icyl(h, mat(0xf2d98a, 0.9), 19 + pc * 1.7, 1.72, 28.5, 0.72, 0.5, 0.72);
+  counterDesk(h, cs * 31, 21.5, 9.5, 1.8, 0x334155, "小吃店", 0);
+  shelfUnit(h, -cs * 31, 21.5, 9.5, 0.95, 0x334155, [0xc22e1e, 0xd8a83a, 0x2e7a34, 0x2e5c7a]);
   var posterCols = shuffle([0x2e5c7a, 0xc2641e, 0x4a7a3a, 0x7a2e5c, 0xd8a83a, 0x3a6b8a]);
   for (var pp = 0; pp < 8; pp++) {
     var px = -42 + pp * 12;
-    if (Math.abs(px) < 7 || Math.abs(px) > 34) continue; /* corner stair rooms stay clear */
+    if (Math.abs(px) < 7 || Math.abs(px) > 32) continue; /* corner stair rooms stay clear */
     ibox(h, mat(0xe8e2d4, 0.85), px, 1.8, 41.6, 3.4, 3.0, 0.14, true);
     ibox(h, mat(posterCols[pp % 6], 0.88), px, 1.9, 41.48, 2.9, 2.4, 0.08);
   }
@@ -16501,22 +16562,21 @@ function stairGo(type, destFloor, corner) {
   };
 }
 function buildVerticalLinks(type, floor) {
-  /* Four corner stair cores inside the building, every flight
-     east-west along the north / south wall. Only the department
-     store adds an elevator shaft beside its NW/SE stairs
-     (CORNER_ELEVATORS); every other building is stairs-only.
-     One staircase, one direction, one plaque: ground floor all
-     climb, top floor all descend, middle floors NW/SE descend
-     and NE/SW climb - the 1F and 3F stairs never share a room. */
   if (!buildingCoreBounds(type, floor)) return;
+  var maxF = stairMaxFloor(type);
+  var canUp = floor < maxF;
+  var canDown = floor > 1;
   cornerCores(type, floor).forEach(function (layout) {
-    var dest = stairDestFloor(type, floor, layout.corner);
-    var label = type === "lab"
-      ? (dest > floor ? "上樓梯・往屋頂" : "下樓梯・回實驗室")
-      : (dest > floor ? "上樓梯・往 " : "下樓梯・往 ") + dest + "F";
-    buildStairwell(layout, label,
-      stairGo(type, dest, layout.corner),
-      { down: dest < floor, destFloor: dest, corner: layout.corner });
+    var upF = floor + 1, dnF = floor - 1;
+    var upLbl = type === "lab" ? "▲ 上樓・屋頂" : ("▲ 上樓 " + upF + "F");
+    var dnLbl = type === "lab" ? "▼ 下樓・實驗室" : ("▼ 下樓 " + dnF + "F");
+    buildStairwell(layout, upLbl, null, {
+      corner: layout.corner,
+      canUp: canUp, upFloor: upF, upLabel: upLbl,
+      goUp: canUp ? stairGo(type, upF, layout.corner) : null,
+      canDown: canDown, downFloor: dnF, downLabel: dnLbl,
+      goDown: canDown ? stairGo(type, dnF, layout.corner) : null
+    });
     if (layout.hasElevator) buildCornerElevator(layout, type, floor);
   });
 }
@@ -18132,18 +18192,25 @@ function makePlayer(charKey) {
       hairMatR, 0, 0, -0.004, true);
     [-1, 1].forEach(function (sd) {
       smesh(headG, tubeGeo("rebSideLockMod" + sd,
-        [v3(sd * 0.215, 0.44, 0.06), v3(sd * 0.252, 0.28, 0.095),
-         v3(sd * 0.236, 0.12, 0.115), v3(sd * 0.195, -0.04, 0.105), v3(sd * 0.155, -0.15, 0.085)],
-        [0.034, 0.038, 0.028, 0.016, 0.005], 12, 0.45), hairMatR, 0, 0, 0, false);
+        [v3(sd * 0.215, 0.44, 0.06), v3(sd * 0.254, 0.28, 0.095),
+         v3(sd * 0.240, 0.11, 0.115), v3(sd * 0.202, -0.06, 0.102), v3(sd * 0.165, -0.20, 0.082)],
+        [0.036, 0.040, 0.030, 0.018, 0.006], 12, 0.45), hairMatR, 0, 0, 0, false);
     });
-    /* Sporty High Ponytail through the back of her Tactical Baseball Cap */
-    ponytail.position.set(0, 0.44, -0.24);
+    /* Flowing Waist-Length High S-Curve Long Ponytail (長馬尾) sweeping past shoulder — clear from front & back! */
+    ponytail.position.set(0, 0.44, -0.22);
     headG.add(ponytail);
-    smesh(ponytail, tubeGeo("ponytailRebModGeo",
-      [v3(0, 0.03, 0.01), v3(0.01, -0.18, -0.15), v3(-0.01, -0.46, -0.21),
-       v3(0.015, -0.78, -0.17), v3(0, -1.04, -0.10)],
-      [0.088, 0.115, 0.102, 0.074, 0.018], 16), hairMatR, 0, 0, 0, true);
-    part(ponytail, GEO.cyl, matteBlack, 0, 0.02, -0.01, 0.15, 0.05, 0.15).rotation.x = 0.55;
+    smesh(ponytail, tubeGeo("ponytailRebLongGeo",
+      [v3(0, 0.06, 0.02), v3(0.08, 0.14, -0.10), v3(0.24, -0.14, -0.16),
+       v3(0.39, -0.58, -0.15), v3(0.44, -1.12, -0.11), v3(0.35, -1.68, -0.06)],
+      [0.088, 0.128, 0.126, 0.104, 0.070, 0.018], 18), hairMatR, 0, 0, 0, true);
+    smesh(ponytail, tubeGeo("ponytailRebSubGeo",
+      [v3(-0.02, 0.05, 0.01), v3(0.03, 0.11, -0.14), v3(0.15, -0.24, -0.22),
+       v3(0.28, -0.76, -0.20), v3(0.31, -1.32, -0.14), v3(0.25, -1.62, -0.08)],
+      [0.058, 0.082, 0.078, 0.064, 0.042, 0.012], 14), hairMatR, 0, 0, 0, true);
+    var rebTie = part(ponytail, GEO.cyl, matteBlack, 0, 0.045, -0.01, 0.155, 0.055, 0.155);
+    rebTie.rotation.x = 0.55;
+    var rebTieRing = part(ponytail, GEO.cyl, badgeGold, 0, 0.058, -0.02, 0.162, 0.018, 0.162);
+    rebTieRing.rotation.x = 0.55;
 
     /* Modern Navy Police Tactical Baseball Cap + Curved Visor Brim + Gold Crest */
     var capG = new THREE.Group();
@@ -18163,22 +18230,32 @@ function makePlayer(charKey) {
       brimM, 0, 0.008, 0, true);
     part(capG, GEO.box, badgeGold, 0, 0.095, 0.258, 0.056, 0.064, 0.016);
   } else {
-    var ptTexA = ctex("bunAliceMod", 256, 512, function (c, W, H) {
+    var ptTexA = ctex("braidAliceMod", 256, 512, function (c, W, H) {
       var gr = c.createLinearGradient(0, 0, 0, H);
-      gr.addColorStop(0, "#d8aa5e"); gr.addColorStop(0.45, "#f0ca82"); gr.addColorStop(1, "#a27636");
+      gr.addColorStop(0, "#d8aa5e"); gr.addColorStop(0.45, "#f3cf88"); gr.addColorStop(1, "#a67938");
       c.fillStyle = gr; c.fillRect(0, 0, W, H);
       var R = rng(71);
       for (var i = 0; i < 220; i++) {
         var x = R() * W;
-        c.strokeStyle = R() < 0.5 ? "rgba(255,248,214,0.75)" : "rgba(128,88,36,0.48)";
+        c.strokeStyle = R() < 0.52 ? "rgba(255,250,218,0.78)" : "rgba(124,84,32,0.50)";
         c.lineWidth = 1.5 + R() * 2.3;
         c.beginPath(); c.moveTo(x, 0);
-        c.quadraticCurveTo(x + (R() - 0.5) * 42, H / 2, x + (R() - 0.5) * 28, H);
+        c.quadraticCurveTo(x + (R() - 0.5) * 38, H / 2, x + (R() - 0.5) * 26, H);
+        c.stroke();
+      }
+      /* Subtle diagonal cross-plait sheen bands for woven braid segments */
+      for (var b = 0; b < 12; b++) {
+        var by = (b / 12) * H;
+        c.strokeStyle = "rgba(110,72,24,0.34)";
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(0, by + (b % 2 ? 18 : 0));
+        c.lineTo(W, by + (b % 2 ? 0 : 18));
         c.stroke();
       }
       pSoft(c, W / 2, H * 0.26, 120, 32, "rgba(255,252,234,A)", 0.52);
     });
-    var hairMatA = smat(ptTexA, 0.36, { env: 0.55 });
+    var hairMatA = smat(ptTexA, 0.35, { env: 0.56 });
     var crownA = openShellGeo("crownAliMod",
       [[0.16, 0.228, 0.98, 0.98], [0.32, 0.260, 1.05, 1.01],
        [0.45, 0.254, 1.05, 1.00], [0.55, 0.206, 1.01, 0.98], [0.625, 0.08, 0.92, 0.92]],
@@ -18194,20 +18271,56 @@ function makePlayer(charKey) {
     [-1, 1].forEach(function (sd) {
       smesh(headG, tubeGeo("aliSideLockMod" + sd,
         [v3(sd * 0.215, 0.44, 0.06), v3(sd * 0.254, 0.28, 0.095),
-         v3(sd * 0.238, 0.12, 0.115), v3(sd * 0.198, -0.04, 0.105), v3(sd * 0.158, -0.16, 0.085)],
-        [0.034, 0.038, 0.028, 0.016, 0.005], 12, 0.45), hairMatA, 0, 0, 0, false);
+         v3(sd * 0.238, 0.13, 0.112), v3(sd * 0.202, -0.02, 0.102)],
+        [0.034, 0.036, 0.024, 0.008], 10, 0.45), hairMatA, 0, 0, 0, false);
+      /* Dutch-braided back & side gathering plaits sweeping from center part to shoulders */
+      smesh(headG, tubeGeo("aliBraidRoot" + sd,
+        [v3(sd * 0.040, 0.36, -0.238), v3(sd * 0.145, 0.28, -0.225),
+         v3(sd * 0.235, 0.19, -0.145), v3(sd * 0.255, 0.11, -0.035)],
+        [0.054, 0.066, 0.070, 0.064], 12), hairMatA, 0, 0, 0, true);
+      for (var rbi = 0; rbi < 4; rbi++) {
+        var rt = rbi / 3;
+        var rlobe = part(headG, GEO.sph, hairMatA,
+          sd * (0.065 + rt * 0.175), 0.33 - rt * 0.18, -0.235 + rt * 0.13,
+          0.068, 0.078, 0.062, true);
+        rlobe.rotation.set(0.30, sd * 0.45, (rbi % 2 ? 1 : -1) * 0.40);
+      }
     });
-    /* Clean Modern Sporty Tied Ponytail/Bun with Matte-Black Scrunchie Band (no antique pins!) */
-    ponytail.position.set(0, 0.34, -0.23);
+    /* Sculpted 3D Twin Braids (雙麻花辮子頭) draped over collarbones — 100% clear from front & overhead! */
+    ponytail.position.set(0, 0.20, 0.0);
     headG.add(ponytail);
-    var bun = smesh(ponytail, profileGeo("bunAliceModGeo",
-      [[-0.12, 0.02, 1, 0.9], [-0.08, 0.115, 1.06, 0.95], [0, 0.145, 1.08, 0.98],
-       [0.08, 0.115, 1.06, 0.95], [0.13, 0.03, 1, 0.9]], 26), hairMatA, 0, 0.02, -0.04, true);
-    bun.rotation.x = 0.35;
-    smesh(ponytail, tubeGeo("aliTailEnds",
-      [v3(0, 0, -0.04), v3(0.01, -0.22, -0.12), v3(-0.01, -0.44, -0.09)],
-      [0.065, 0.052, 0.014], 12), hairMatA, 0, 0, 0);
-    part(ponytail, GEO.cyl, matteBlack, 0, 0.02, -0.01, 0.14, 0.045, 0.14).rotation.x = 0.45;
+    var aliTieCrimson = flatMat(0xc41e2e, 0.40, 0.10);
+    [-1, 1].forEach(function (sd) {
+      var bPts = [
+        v3(sd * 0.248, -0.04, -0.02),
+        v3(sd * 0.236, -0.19, 0.155),
+        v3(sd * 0.206, -0.48, 0.268),
+        v3(sd * 0.192, -0.82, 0.258)
+      ];
+      smesh(ponytail, tubeGeo("aliBraidCore" + sd, bPts,
+        [0.056, 0.054, 0.048, 0.038], 12), hairMatA, 0, 0, 0, true);
+      /* 10 alternating 3D woven plait lobes along each twin braid */
+      for (var bi = 0; bi < 10; bi++) {
+        var bt = bi / 9;
+        var bx = sd * (0.248 - 0.056 * Math.pow(bt, 0.85));
+        var by = -0.05 - bt * 0.76;
+        var bz = bt < 0.35
+          ? (-0.01 + (bt / 0.35) * 0.255)
+          : (0.245 + 0.026 * Math.sin(((bt - 0.35) / 0.65) * Math.PI));
+        var alt = (bi % 2 === 0) ? 1 : -1;
+        var taper = 1.0 - bt * 0.22;
+        var lobe = part(ponytail, GEO.sph, hairMatA,
+          bx + alt * 0.020, by, bz + 0.008,
+          0.078 * taper, 0.096 * taper, 0.068 * taper, true);
+        lobe.rotation.set(-0.18, sd * 0.14, alt * 0.46);
+      }
+      /* Modern Crimson & Matte-Black Hair Tie + Tapered Golden Brush Tip */
+      part(ponytail, GEO.cyl, matteBlack, sd * 0.190, -0.845, 0.255, 0.078, 0.035, 0.078);
+      part(ponytail, GEO.sph, aliTieCrimson, sd * 0.212, -0.842, 0.276, 0.046, 0.042, 0.046);
+      smesh(ponytail, tubeGeo("aliBraidTip" + sd,
+        [v3(sd * 0.190, -0.85, 0.255), v3(sd * 0.198, -0.99, 0.258), v3(sd * 0.182, -1.14, 0.242)],
+        [0.048, 0.056, 0.010], 12), hairMatA, 0, 0, 0, true);
+    });
   }
 
   /* 5. Articulated Modern Arms: Shoulder -> UpperArm -> Elbow -> Ribbed Cuff / Bare Forearm -> Wrist -> Tactical Glove */
@@ -18305,7 +18418,7 @@ function makePlayer(charKey) {
     });
   }
 
-    /* Precision-mounted weapons inside articulated wristL / wristR! */
+  /* Precision-mounted weapons inside articulated wristL / wristR (-20% refined scale!) */
   var builders = { bat: buildBat, knife: buildKnife, shotgun: buildShotgun,
                    dart: buildDart, pistol: buildPistol, bow: buildBow };
   var weapons = {};
@@ -18314,22 +18427,22 @@ function makePlayer(charKey) {
     if (k === "bow") {
       w.position.set(0.02, -0.03, 0.03);
       w.rotation.set(Math.PI / 2, 0, 0.10);
-      w.scale.setScalar(0.92);
+      w.scale.setScalar(0.736);
       armL.wrist.add(w);
     } else if (k === "pistol") {
       w.position.set(0, -0.03, 0.035);
       w.rotation.set(Math.PI / 2, 0, 0);
-      w.scale.setScalar(0.90);
+      w.scale.setScalar(0.72);
       armR.wrist.add(w);
     } else if (k === "shotgun") {
       w.position.set(0, -0.03, 0.035);
       w.rotation.set(Math.PI / 2, 0, 0);
-      w.scale.setScalar(0.88);
+      w.scale.setScalar(0.704);
       armR.wrist.add(w);
     } else {
       w.position.set(0, -0.03, 0.03);
       w.rotation.set(1.82, 0, 0);
-      w.scale.setScalar(0.90);
+      w.scale.setScalar(0.72);
       armR.wrist.add(w);
     }
     w.visible = k === "bat";
@@ -18422,20 +18535,15 @@ function zombieQuota(type, floor) {
     : (type === "park" || type === "hospital") ? -2 : 0;
   return clamp(base + mod, 10, 40) * 2;
 }
-var ZOMBIE_SKINS = [0x66754f, 0x596b52, 0x6e7a5c, 0x4f6248, 0x64705e];
+var ZOMBIE_SKINS = [0x687852, 0x5b6e54, 0x707d5e, 0x52654b, 0x677360];
 var ZOMBIE_SHIRTS = [0x424857, 0x5c3833, 0x36493c, 0x5c4f33, 0x3e3649, 0x5c5c4a];
-/* ----- who the zombies were, by venue -----
-   A zombie keeps its gameplay type (runner/brute/...) but wears
-   the clothes of whoever was in that place: lab staff in the
-   lab, teachers and students at school, patients/doctors/
-   nurses around the hospital, shoppers at the mall and cinema,
-   tourists at the resort, workers/drivers/researchers at the
-   factory, and the full library crowd - students, teachers,
-   citizens, the librarian, library staff, the elderly and
-   children. The park holds every kind there is (the super
-   zombie alone stays in the lab). Outfits are painted into the
-   cached torso/face textures plus one matte hat mesh, so a
-   role costs no extra texture uploads after its first zombie. */
+var ZOMBIE_HAIRS_F = ["#241812", "#52321e", "#7a4e2a", "#181616", "#966c3a"];
+var ZOMBIE_HAIRS_M = ["#1e1a16", "#36261a", "#4a3828", "#161618", "#584838"];
+/* ----- Zombie Roles & Explicit Male/Female Wardrobe -----
+   Every zombie has a clear Male (M) or Female (F) 3D body sculpt & 3D hairstyle.
+   General everyday outfits (citizen, casualShorts, casualJacket, casualSkirt, summerTank)
+   appear across venues alongside venue-specific attire; Resort features female bikinis &
+   male shirtless boardshorts + everyday clothes; Hospital mixes medical/patient & everyday! */
 var ZOMBIE_ROLES = {
   labTech:      { name: "實驗人員", shirt: 0xe6eae4, pants: 0x46525e,
                   pattern: "coat", hat: "goggles", hair: "#2c2c26" },
@@ -18449,19 +18557,47 @@ var ZOMBIE_ROLES = {
                   pattern: "gown", hair: "#2c2c26" },
   doctor:       { name: "醫生", shirt: 0xf2f4f2, pants: 0x46525e,
                   pattern: "doctor", hair: "#2c2c26" },
-  nurse:        { name: "護理師", shirt: 0xe8c8d4, pants: 0xe8e2ea,
-                  pattern: "nurse", hat: "nurseCap", hair: "#3a2a1c" },
-  citizen:      { name: "一般民眾", pants: 0x3a3f4a,
-                  shirts: [0x424857, 0x5c3833, 0x36493c, 0x5c4f33,
-                           0x3e3649, 0x6e5a44, 0x44586e],
+  nurse:        { name: "護理師", shirts: [0xe8c8d4, 0x8ccad8], pants: 0xe8e2ea,
+                  pattern: "nurse", hat: "nurseCap", onlyFemale: true, hair: "#3a2a1c" },
+  citizen:      { name: "一般民眾",
+                  pantsList: [0x2e3f58, 0x3a3f4a, 0x4a443c, 0x2c363e],
+                  shirts: [0x3b5b8c, 0x8c3b4a, 0x38664e, 0x7a5c38,
+                           0x584478, 0xc86438, 0x42687c, 0xd8dde4],
                   pattern: "plain", hair: "#2c2c26" },
-  shopper:      { name: "逛街民眾", pants: 0x44506a,
+  casualShorts: { name: "休閒民眾",
+                  pantsList: [0x3b5878, 0xa89474, 0x485648, 0x3c424c],
+                  shirts: [0xe25848, 0x3682b8, 0x449668, 0xe0a838,
+                           0x7c5298, 0xe8ecee, 0x2e4868],
+                  pattern: "plain", legMode: "shorts", hair: "#362418" },
+  casualJacket: { name: "日常穿搭民眾",
+                  pantsList: [0x28384e, 0x383c44, 0x4c443a],
+                  shirts: [0x2e4a6e, 0x6e323a, 0x3c5848, 0x524c44, 0x46485e],
+                  pattern: "jacket", hair: "#2a1e16" },
+  casualSkirt:  { name: "裙裝民眾", onlyFemale: true,
+                  pantsList: [0x2e3e5c, 0x6e3648, 0x3c444e, 0x8c6e54],
+                  shirts: [0xe87a90, 0x5aa8c8, 0xf0e8dc, 0x9868b8, 0xe29848],
+                  pattern: "blouse", legMode: "skirt", hair: "#4a2e1c" },
+  shopper:      { name: "逛街民眾",
+                  pantsList: [0x364c6e, 0x3e3a46, 0x5c5044],
                   shirts: [0xb84a6e, 0x3a7ab8, 0xd87a2e, 0x4a9a6e,
                            0x8a5ab8, 0xc2b84a],
                   pattern: "shopper", hair: "#33241a" },
-  tourist:      { name: "旅客", pants: 0xc9b48a,
+  bikini:       { name: "比基尼泳客", onlyFemale: true, bareArms: true, legMode: "bare",
+                  pants: 0xe83e58,
+                  shirts: [0xe83e58, 0x18b2c9, 0xf2a418, 0x3662d8, 0xc82e78],
+                  pattern: "bikini", hair: "#5a3820" },
+  beachShorts:  { name: "海灘短褲客", onlyMale: true, bareArms: true, legMode: "shorts",
+                  pantsList: [0x1e88a8, 0xd85636, 0x2a8a58, 0xd89e24, 0x36528a],
+                  shirt: 0x687852,
+                  pattern: "shirtless", hair: "#2a2018" },
+  summerTank:   { name: "清涼背心客", bareArms: true, legMode: "shorts",
+                  pantsList: [0x36587a, 0xb8a282, 0x3e5848, 0xd86852],
+                  shirts: [0xf2f4f6, 0x2898b8, 0xe86448, 0xf0b838, 0x6e58a8],
+                  pattern: "tank", hair: "#3a281a" },
+  tourist:      { name: "渡假衫旅客",
+                  pantsList: [0xc9b48a, 0x3a5c78, 0xd8d2c4],
                   shirts: [0xe07840, 0x2ea8a0, 0xe8c84a, 0xd85a7a],
-                  pattern: "floral", hat: "sunhat", hair: "#4a3420" },
+                  pattern: "floral", legMode: "shorts", hair: "#4a3420" },
   worker:       { name: "工人", shirt: 0xd86a1e, pants: 0x3c4652,
                   pattern: "hivis", hat: "hardhat", hair: "#1c1c1c" },
   driver:       { name: "司機", shirt: 0x2e5c7a, pants: 0x2c333c,
@@ -18475,23 +18611,27 @@ var ZOMBIE_ROLES = {
                   hair: "#c8c4b8" },
   kid:          { name: "輕裝訪客", pants: 0x3a6eb8,
                   shirts: [0xe84a4a, 0xf2c018, 0x4ab84a, 0x4a9ae8],
-                  pattern: "kid", hat: "cap", scale: 0.90,
+                  pattern: "kid", legMode: "shorts", hat: "cap", scale: 0.90,
                   speedMul: 1.05, hair: "#1c1c1c" },
   police:       { name: "警員", shirt: 0x24365e, pants: 0x1e2a44,
                   pattern: "police", hat: "policeCap", hair: "#1c1c1c" }
 };
 var VENUE_ZOMBIE_ROLES = {
-  lab: ["labTech"],
-  school: ["teacher", "student", "student", "student"],
-  hospital: ["patient", "patient", "doctor", "nurse", "nurse"],
-  cinema: ["shopper", "shopper", "citizen"],
-  mall: ["shopper", "shopper", "citizen"],
-  village: ["tourist"],
-  factory: ["worker", "worker", "driver", "researcher"],
-  library: ["student", "teacher", "citizen", "librarian",
-            "libraryStaff", "elderly", "kid"],
-  police: ["police", "police", "citizen"],
-  maze: ["citizen", "shopper", "elderly", "kid", "student"],
+  lab: ["labTech", "labTech", "researcher", "citizen"],
+  school: ["teacher", "student", "student", "citizen", "casualJacket", "casualShorts", "casualSkirt"],
+  /* Hospital perimeter: medical/patient roles naturally mixed with everyday Male & Female civilian clothes! */
+  hospital: ["doctor", "nurse", "patient", "citizen", "citizen",
+             "casualShorts", "casualJacket", "casualSkirt", "shopper", "elderly"],
+  cinema: ["shopper", "citizen", "casualJacket", "casualShorts", "casualSkirt"],
+  mall: ["shopper", "citizen", "casualJacket", "casualShorts", "casualSkirt"],
+  /* Resort (渡假酒店): Female bikinis, Male shirtless boardshorts, summer tanks & everyday outfits; rare Hawaiian! */
+  village: ["bikini", "bikini", "bikini", "beachShorts", "beachShorts", "beachShorts",
+            "summerTank", "casualShorts", "casualSkirt", "citizen", "casualJacket", "tourist"],
+  factory: ["worker", "worker", "driver", "researcher", "citizen", "casualJacket"],
+  library: ["student", "teacher", "citizen", "casualJacket", "casualSkirt",
+            "librarian", "libraryStaff", "elderly", "kid"],
+  police: ["police", "police", "citizen", "casualJacket", "casualShorts"],
+  maze: ["citizen", "casualJacket", "casualShorts", "casualSkirt", "shopper", "elderly", "student"],
   park: Object.keys(ZOMBIE_ROLES)
 };
 function pickZombieRole(type) {
@@ -18499,69 +18639,88 @@ function pickZombieRole(type) {
   return pool[(RNG() * pool.length) | 0];
 }
 
-function zombieFaceTex(typeKey, skinHex, roleKey) {
+function zombieFaceTex(typeKey, skinHex, roleKey, isFem, hairCss) {
   var role = ZOMBIE_ROLES[roleKey] || ZOMBIE_ROLES.citizen;
-  return ctex("zface-" + typeKey + "-" + skinHex + "-" + roleKey, 512, 512, function (c, W, H) {
+  var gTag = isFem ? "F" : "M";
+  var specTag = (role.glasses ? "g" : "") + (roleKey === "elderly" ? "e" : "");
+  return ctex("zface2-" + gTag + "-" + typeKey + "-" + skinHex + "-" + specTag + "-" + hairCss, 512, 512, function (c, W, H) {
     var g = c.createLinearGradient(0, 0, W, 0);
-    g.addColorStop(0, shadeCss(skinHex, 0.58)); g.addColorStop(0.25, shadeCss(skinHex, 0.85));
-    g.addColorStop(0.5, shadeCss(skinHex, 1.08)); g.addColorStop(0.75, shadeCss(skinHex, 0.85));
+    g.addColorStop(0, shadeCss(skinHex, 0.58)); g.addColorStop(0.25, shadeCss(skinHex, 0.86));
+    g.addColorStop(0.5, shadeCss(skinHex, isFem ? 1.12 : 1.06)); g.addColorStop(0.75, shadeCss(skinHex, 0.86));
     g.addColorStop(1, shadeCss(skinHex, 0.58));
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    pSpeckle(c, 0, 0, W, H, 1100, shadeCss(skinHex, 0.62), 0.4, 101, 3);
-    pSpeckle(c, 0, 0, W, H, 500, "#3a2c1c", 0.35, 103, 2.4);
-    var cx = W / 2, R = rng(skinHex & 0xffff);
+    pSpeckle(c, 0, 0, W, H, isFem ? 650 : 1100, shadeCss(skinHex, 0.62), 0.36, 101, 2.8);
+    if (!isFem) {
+      /* Male jaw/chin stubble shadow for clear masculine facial read */
+      pSoft(c, W / 2, H * 0.86, 118, 62, "rgba(26,30,22,A)", 0.36);
+      pSpeckle(c, W * 0.28, H * 0.70, W * 0.44, H * 0.28, 420, "#23261e", 0.42, 105, 2.2);
+    }
+    var cx = W / 2, R = rng((skinHex & 0xffff) + (isFem ? 31 : 7));
     [-1, 1].forEach(function (sd) {
-      pSoft(c, cx + sd * 74, H * 0.60, 46, 58, "rgba(30,34,20,A)", 0.45); /* hollow cheeks */
+      pSoft(c, cx + sd * (isFem ? 68 : 76), H * 0.60, isFem ? 38 : 48, 54, "rgba(30,34,20,A)", isFem ? 0.32 : 0.46);
       var ex = sd < 0 ? W * 0.25 : W * 0.75;
-      pEll(c, ex, H * 0.51, 17, 28, shadeCss(skinHex, 0.8));
-      pEll(c, ex, H * 0.51, 9, 17, shadeCss(skinHex, 0.55));
+      pEll(c, ex, H * 0.51, 16, 26, shadeCss(skinHex, 0.8));
+      pEll(c, ex, H * 0.51, 8, 15, shadeCss(skinHex, 0.55));
     });
-    /* sunken matte eyes - never glowing, supplies own the glow */
+    /* sunken matte eyes — distinct Female eyelashes/arched brows vs Male heavy straight brows */
     [-1, 1].forEach(function (sd) {
-      var ex = cx + sd * 47, ey = H * 0.455;
-      pSoft(c, ex, ey, 40, 30, "rgba(16,18,10,A)", 0.75);
-      pEll(c, ex, ey + 2, 17, 13, "#14100a");
-      pEll(c, ex + sd * 3, ey + 3, 5.5, 5.5,
+      var ex = cx + sd * 46, ey = H * 0.455;
+      pSoft(c, ex, ey, isFem ? 34 : 40, 28, "rgba(16,18,10,A)", isFem ? 0.62 : 0.76);
+      pEll(c, ex, ey + 2, 17, isFem ? 14.5 : 12.5, "#14100a");
+      pEll(c, ex + sd * 3, ey + 2, 6, 6,
         typeKey === "shadow" ? "#8a94a8" : "#5c5644");
-      c.strokeStyle = "rgba(24,26,16,0.9)"; c.lineWidth = 9; c.lineCap = "round";
-      c.beginPath(); c.moveTo(ex - sd * 30, ey - 30);
-      c.lineTo(ex + sd * 32, ey - 20); c.stroke();                  /* heavy brow */
-      c.strokeStyle = "rgba(70,20,14,0.65)"; c.lineWidth = 4;       /* veins / tear */
+      if (isFem) {
+        /* Feminine arched brow + outer upper eyelashes */
+        c.strokeStyle = hairCss; c.lineWidth = 5.5; c.lineCap = "round";
+        c.beginPath(); c.moveTo(ex - sd * 28, ey - 22);
+        c.quadraticCurveTo(ex, ey - 36, ex + sd * 30, ey - 20); c.stroke();
+        c.strokeStyle = "#120d0a"; c.lineWidth = 4.5;
+        c.beginPath(); c.moveTo(ex + sd * 14, ey - 2);
+        c.lineTo(ex + sd * 26, ey - 10); c.stroke();
+      } else {
+        /* Thick heavy masculine brow */
+        c.strokeStyle = "rgba(22,24,15,0.94)"; c.lineWidth = 11; c.lineCap = "round";
+        c.beginPath(); c.moveTo(ex - sd * 31, ey - 28);
+        c.lineTo(ex + sd * 33, ey - 18); c.stroke();
+      }
+      c.strokeStyle = "rgba(70,20,14,0.60)"; c.lineWidth = 3.5;
       c.beginPath(); c.moveTo(ex + sd * 12, ey + 16);
-      c.quadraticCurveTo(ex + sd * 18, ey + 44, ex + sd * 10, ey + 66); c.stroke();
+      c.quadraticCurveTo(ex + sd * 18, ey + 42, ex + sd * 10, ey + 62); c.stroke();
     });
-    pSoft(c, cx, H * 0.60, 17, 42, "rgba(20,22,12,A)", 0.4);        /* nose shade */
+    pSoft(c, cx, H * 0.60, isFem ? 13 : 18, 40, "rgba(20,22,12,A)", 0.38);
     [-1, 1].forEach(function (sd) {
-      pEll(c, cx + sd * 10, H * 0.675, 5, 4, "rgba(20,16,10,0.9)");
+      pEll(c, cx + sd * (isFem ? 8 : 11), H * 0.675, 4.5, 3.8, "rgba(20,16,10,0.9)");
     });
-    /* open mouth with uneven teeth */
+    /* open zombie mouth (with subtle muted plum lip tint on female zombies) */
     var my = H * 0.80;
+    if (isFem) pSoft(c, cx, my + 8, 46, 28, "rgba(128,42,54,A)", 0.55);
     c.beginPath();
-    c.moveTo(cx - 44, my - 8);
-    c.quadraticCurveTo(cx, my - 22, cx + 44, my - 6);
-    c.quadraticCurveTo(cx + 30, my + 42, cx, my + 46);
-    c.quadraticCurveTo(cx - 32, my + 40, cx - 44, my - 8);
+    c.moveTo(cx - (isFem ? 36 : 45), my - 7);
+    c.quadraticCurveTo(cx, my - 21, cx + (isFem ? 36 : 45), my - 5);
+    c.quadraticCurveTo(cx + (isFem ? 24 : 31), my + 38, cx, my + 42);
+    c.quadraticCurveTo(cx - (isFem ? 25 : 32), my + 36, cx - (isFem ? 36 : 45), my - 7);
     c.closePath(); c.fillStyle = "#2a0e0a"; c.fill();
     c.fillStyle = "#d8d2b8";
     for (var i = 0; i < 6; i++) {
-      var tx = cx - 36 + i * 13, th = 12 + R() * 10;
-      c.fillRect(tx, my - 12, 10, th);
-      if (i % 2 === 0) c.fillRect(tx + 2, my + 34 - th * 0.6, 9, th * 0.6);
+      var tx = cx - 32 + i * 11.5, th = 11 + R() * 9;
+      c.fillRect(tx, my - 11, 9, th);
+      if (i % 2 === 0) c.fillRect(tx + 1.5, my + 31 - th * 0.55, 8, th * 0.55);
     }
-    c.strokeStyle = "rgba(90,26,18,0.8)"; c.lineWidth = 5;
-    c.beginPath(); c.moveTo(cx - 46, my - 6);
-    c.quadraticCurveTo(cx, my - 24, cx + 46, my - 4); c.stroke();
-    if (role.glasses) {                                             /* spectacles */
+    c.strokeStyle = isFem ? "rgba(115,32,42,0.85)" : "rgba(90,26,18,0.8)";
+    c.lineWidth = 5;
+    c.beginPath(); c.moveTo(cx - (isFem ? 38 : 46), my - 6);
+    c.quadraticCurveTo(cx, my - 22, cx + (isFem ? 38 : 46), my - 4); c.stroke();
+    if (role.glasses) {
       c.strokeStyle = "rgba(28,24,20,0.92)"; c.lineWidth = 7;
       [-1, 1].forEach(function (sd) {
         c.beginPath();
-        c.ellipse(cx + sd * 47, H * 0.455, 34, 27, 0, 0, 6.2832);
+        c.ellipse(cx + sd * 46, H * 0.455, 33, 26, 0, 0, 6.2832);
         c.stroke();
       });
       c.beginPath(); c.moveTo(cx - 13, H * 0.45);
       c.lineTo(cx + 13, H * 0.45); c.stroke();
     }
-    if (roleKey === "elderly") {                                    /* wrinkles */
+    if (roleKey === "elderly") {
       c.strokeStyle = "rgba(40,36,24,0.55)"; c.lineWidth = 4;
       [0.34, 0.375].forEach(function (v) {
         c.beginPath(); c.moveTo(cx - 62, H * v);
@@ -18569,105 +18728,189 @@ function zombieFaceTex(typeKey, skinHex, roleKey) {
         c.stroke();
       });
     }
-    /* wounds */
-    for (var wI = 0; wI < 3; wI++) {
-      var wx = cx + (R() - 0.5) * 190, wy = H * (0.24 + R() * 0.5);
-      pSoft(c, wx, wy, 22 + R() * 20, 14 + R() * 12, "rgba(84,22,14,A)", 0.75);
-      c.strokeStyle = "rgba(60,14,10,0.8)"; c.lineWidth = 4; c.lineCap = "round";
-      c.beginPath(); c.moveTo(wx - 16, wy - 6); c.lineTo(wx + 18, wy + 10); c.stroke();
+    for (var wI = 0; wI < 2; wI++) {
+      var wx = cx + (R() - 0.5) * 180, wy = H * (0.28 + R() * 0.44);
+      pSoft(c, wx, wy, 18 + R() * 16, 12 + R() * 10, "rgba(84,22,14,A)", 0.68);
+      c.strokeStyle = "rgba(60,14,10,0.75)"; c.lineWidth = 3.5; c.lineCap = "round";
+      c.beginPath(); c.moveTo(wx - 14, wy - 5); c.lineTo(wx + 15, wy + 8); c.stroke();
     }
-    /* matted hair patch / headband / hood shadow */
     if (typeKey === "runner") {
-      c.fillStyle = "#d84a2e"; c.fillRect(0, H * 0.20, W, H * 0.11);
-      c.fillStyle = "rgba(255,255,255,0.25)"; c.fillRect(0, H * 0.20, W, 6);
-      c.fillStyle = "#a8321e"; c.fillRect(0, H * 0.285, W, 7);
+      c.fillStyle = "#d84a2e"; c.fillRect(0, H * 0.20, W, H * 0.10);
+      c.fillStyle = "rgba(255,255,255,0.25)"; c.fillRect(0, H * 0.20, W, 5);
     }
-    var hairTop = typeKey === "shadow" ? 0.30 : 0.20;
-    c.fillStyle = typeKey === "shadow" ? "#241c33" : role.hair;
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, H * hairTop * 0.7);
+    var hairTop = typeKey === "shadow" ? 0.30 : (isFem ? 0.23 : 0.19);
+    c.fillStyle = typeKey === "shadow" ? "#241c33" : hairCss;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, H * hairTop * 0.75);
     for (var hx = W; hx >= 0; hx -= 32)
-      c.lineTo(hx, H * hairTop * (0.75 + R() * 0.55));
+      c.lineTo(hx, H * hairTop * (0.78 + R() * 0.42));
     c.closePath(); c.fill();
-    var R2 = rng(107);
-    for (var s = 0; s < 130; s++) {
-      var sx = R2() * W, sy = R2() * H * 0.16;
-      c.strokeStyle = "rgba(190,190,170,0.28)"; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + (R2() - 0.5) * 26, sy + 34); c.stroke();
-    }
-    pShadeSides(c, W, H, 0.2);
+    pShadeSides(c, W, H, 0.19);
   });
 }
-function zombieTorsoTex(typeKey, shirtHex, skinHex, roleKey) {
+
+function zombieTorsoTex(typeKey, shirtHex, skinHex, pantsHex, roleKey, isFem) {
   var role = ZOMBIE_ROLES[roleKey] || ZOMBIE_ROLES.citizen;
-  return ctex("ztorso-" + typeKey + "-" + shirtHex + "-" + roleKey, 512, 512, function (c, W, H) {
+  var gTag = isFem ? "F" : "M";
+  var isBareSkin = (role.pattern === "bikini" || role.pattern === "shirtless") &&
+                   typeKey !== "armored" && typeKey !== "shadow";
+  return ctex("ztorso2-" + gTag + "-" + typeKey + "-" + shirtHex + "-" + skinHex + "-" + pantsHex + "-" + roleKey, 512, 512, function (c, W, H) {
     function Y(v) { return (1 - v) * H; }
-    c.fillStyle = hexCss(shirtHex); c.fillRect(0, 0, W, H);
-    pWeave(c, 0, 0, W, H, shadeCss(shirtHex, 0.55), shadeCss(shirtHex, 1.5));
-    pSpeckle(c, 0, 0, W, H, 900, "#241c12", 0.4, 109, 3);
-    var R = rng(shirtHex & 0xffff);
-    /* the outfit of whoever this zombie was, painted on the
-       front (u 0.5) before tears and stains go over it */
-    (function paintOutfit() {
-      var cx = W / 2;
-      function tri(x1, y1, x2, y2, x3, y3, fill) {
-        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
-        c.lineTo(x3, y3); c.closePath();
-        c.fillStyle = fill; c.fill();
+    var cx = W / 2;
+    var R = rng((shirtHex & 0xffff) + (isFem ? 53 : 11));
+    function tri(x1, y1, x2, y2, x3, y3, fill) {
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+      c.lineTo(x3, y3); c.closePath();
+      c.fillStyle = fill; c.fill();
+    }
+    function badge(x, y, fill) {
+      c.fillStyle = fill; c.fillRect(x - 13, y - 17, 26, 34);
+      c.fillStyle = "rgba(255,255,255,0.85)";
+      c.fillRect(x - 9, y - 12, 18, 9);
+    }
+
+    if (isBareSkin) {
+      /* Base torso is bare zombie skin (for Female Bikini & Male Shirtless Boardshorts!) */
+      c.fillStyle = hexCss(skinHex); c.fillRect(0, 0, W, H);
+      pSpeckle(c, 0, 0, W, H, 850, shadeCss(skinHex, 0.65), 0.36, 109, 2.8);
+      if (role.pattern === "bikini") {
+        /* Feminine midriff contour + navel + two-piece halter bikini top & matching bikini bottoms! */
+        pSoft(c, cx, Y(0.38), 16, 46, "rgba(24,30,18,A)", 0.35);
+        pEll(c, cx, Y(0.34), 5, 7, "rgba(24,28,18,0.65)"); /* navel */
+        var bkMain = hexCss(shirtHex), bkTrim = shadeCss(shirtHex, 1.38), bkDark = shadeCss(shirtHex, 0.72);
+        /* Back clasp band + front underbust band around v = 0.56..0.63 */
+        c.fillStyle = bkDark;
+        c.fillRect(0, Y(0.63), W, Y(0.57) - Y(0.63));
+        /* Halter neck straps rising from bust cups to neck */
+        c.strokeStyle = bkTrim; c.lineWidth = 13; c.lineCap = "round";
+        [-1, 1].forEach(function (sd) {
+          c.beginPath(); c.moveTo(cx + sd * 46, Y(0.73));
+          c.lineTo(cx + sd * 24, 0); c.stroke();
+        });
+        /* Sculpted triangle bikini cups directly over the 3D twin bust peaks! */
+        [-1, 1].forEach(function (sd) {
+          c.beginPath();
+          c.moveTo(cx + sd * 8, Y(0.57));
+          c.lineTo(cx + sd * 92, Y(0.58));
+          c.quadraticCurveTo(cx + sd * 62, Y(0.79), cx + sd * 44, Y(0.78));
+          c.closePath();
+          c.fillStyle = bkMain; c.fill();
+          c.strokeStyle = bkTrim; c.lineWidth = 4; c.stroke();
+        });
+        /* Center bikini ring accent */
+        pEll(c, cx, Y(0.60), 9, 9, "#f4e2b8");
+        /* Matching high-cut bikini brief bottoms at hips (v = 0.0..0.22) */
+        c.fillStyle = bkMain;
+        c.fillRect(0, Y(0.19), W, H - Y(0.19));
+        /* High-leg hip skin cutouts on sides (u = 0.25 and u = 0.75) */
+        pEll(c, W * 0.25, Y(0.06), 48, 38, hexCss(skinHex));
+        pEll(c, W * 0.75, Y(0.06), 48, 38, hexCss(skinHex));
+        c.fillStyle = bkTrim;
+        c.fillRect(0, Y(0.20), W, 8);
+      } else {
+        /* Shirtless Male Swimmer: definedzombie pectorals, sternum, ribs & abs + boardshort waistband! */
+        [-1, 1].forEach(function (sd) {
+          pSoft(c, cx + sd * 56, Y(0.72), 48, 34, "rgba(255,255,240,A)", 0.14);
+          c.strokeStyle = "rgba(28,34,20,0.55)"; c.lineWidth = 5;
+          c.beginPath(); c.moveTo(cx + sd * 10, Y(0.66));
+          c.quadraticCurveTo(cx + sd * 58, Y(0.62), cx + sd * 98, Y(0.70)); c.stroke();
+          for (var rb = 0; rb < 3; rb++) {
+            c.strokeStyle = "rgba(32,38,24,0.42)"; c.lineWidth = 4;
+            c.beginPath(); c.moveTo(cx + sd * 22, Y(0.54 - rb * 0.07));
+            c.quadraticCurveTo(cx + sd * 58, Y(0.52 - rb * 0.07), cx + sd * 88, Y(0.56 - rb * 0.07));
+            c.stroke();
+          }
+        });
+        pEll(c, cx, Y(0.32), 5.5, 6.5, "rgba(24,28,18,0.65)");
+        /* Boardshorts waistband + drawstring at pelvis */
+        c.fillStyle = hexCss(pantsHex);
+        c.fillRect(0, Y(0.18), W, H - Y(0.18));
+        c.fillStyle = "rgba(255,255,255,0.82)";
+        c.fillRect(0, Y(0.18), W, 10);
+        c.strokeStyle = "#f2f4f8"; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(cx - 8, Y(0.16)); c.lineTo(cx - 14, Y(0.08));
+        c.moveTo(cx + 8, Y(0.16)); c.lineTo(cx + 14, Y(0.08)); c.stroke();
       }
-      function badge(x, y, fill) {
-        c.fillStyle = fill; c.fillRect(x - 13, y - 17, 26, 34);
-        c.fillStyle = "rgba(255,255,255,0.85)";
-        c.fillRect(x - 9, y - 12, 18, 9);
+      for (var sc = 0; sc < 3; sc++) {
+        pSoft(c, cx + (R() - 0.5) * 210, Y(0.30 + R() * 0.55), 24, 16, "rgba(84,22,14,A)", 0.45);
       }
+    } else {
+      /* Clothed Zombie Outfits (Everyday Male & Female + Venue Roles) */
+      c.fillStyle = hexCss(shirtHex); c.fillRect(0, 0, W, H);
+      pWeave(c, 0, 0, W, H, shadeCss(shirtHex, 0.58), shadeCss(shirtHex, 1.45));
+      pSpeckle(c, 0, 0, W, H, 700, "#241c12", 0.35, 109, 2.8);
+
       switch (role.pattern) {
-        case "coat": case "doctor":                                /* white coat */
+        case "tank":
+          /* Sleeveless summer tank / camisole: bare zombie shoulders & deep scoop neckline! */
+          c.fillStyle = hexCss(skinHex);
+          c.fillRect(0, 0, W, Y(0.84));
+          pEll(c, cx, 0, isFem ? 76 : 64, isFem ? 95 : 75, hexCss(skinHex));
+          pEll(c, 0, 0, 70, 85, hexCss(skinHex));
+          pEll(c, W, 0, 70, 85, hexCss(skinHex));
+          pEll(c, W * 0.25, Y(0.82), 54, 72, hexCss(skinHex));
+          pEll(c, W * 0.75, Y(0.82), 54, 72, hexCss(skinHex));
+          /* Tank shoulder straps */
+          c.fillStyle = hexCss(shirtHex);
+          [-1, 1].forEach(function (sd) {
+            c.fillRect(cx + sd * 62 - 14, 0, 28, Y(0.76));
+          });
+          if (isFem) {
+            /* Cropped summer camisole exposing zombie midriff strip! */
+            c.fillStyle = hexCss(skinHex);
+            c.fillRect(0, Y(0.30), W, Y(0.18) - Y(0.30));
+          }
+          break;
+        case "jacket":
+          /* Everyday Open Hoodie / Denim / Zip Jacket over contrasting inner tee! */
+          c.fillStyle = isFem ? "#f4ece6" : "#e2e6ec";
+          c.fillRect(cx - 56, 0, 112, Y(0.16));
+          c.fillStyle = shadeCss(shirtHex, 0.75);
+          c.fillRect(cx - 64, 0, 12, Y(0.16));
+          c.fillRect(cx + 52, 0, 12, Y(0.16));
+          tri(cx - 48, 0, cx + 48, 0, cx, Y(isFem ? 0.80 : 0.88), hexCss(skinHex));
+          break;
+        case "blouse":
+          /* Feminine V-neck / sweetheart casual blouse + waist belt */
+          tri(cx - 56, 0, cx + 56, 0, cx, Y(0.74), hexCss(skinHex));
+          c.strokeStyle = "rgba(255,255,255,0.65)"; c.lineWidth = 6;
+          c.beginPath(); c.moveTo(cx - 56, 0); c.lineTo(cx, Y(0.74)); c.lineTo(cx + 56, 0); c.stroke();
+          break;
+        case "coat": case "doctor":
           tri(cx - 52, 0, cx + 52, 0, cx, Y(0.62),
             role.pattern === "doctor" ? "#7ab8c9" : "#5c7a8a");
           c.strokeStyle = "rgba(90,100,110,0.8)"; c.lineWidth = 5;
           c.beginPath(); c.moveTo(cx - 52, 0); c.lineTo(cx, Y(0.62));
           c.lineTo(cx + 52, 0); c.stroke();
-          c.beginPath(); c.moveTo(cx, Y(0.62)); c.lineTo(cx, Y(0.16));
-          c.stroke();
-          c.fillStyle = "rgba(120,130,140,0.9)";
-          [0.52, 0.42, 0.32].forEach(function (v) {
-            pEll(c, cx + 18, Y(v), 6, 6, "rgba(120,130,140,0.9)");
-          });
-          c.strokeRect(cx - 96, Y(0.42), 52, 44);                  /* pocket */
-          if (role.pattern === "doctor") {                         /* green medical cross */
+          c.beginPath(); c.moveTo(cx, Y(0.62)); c.lineTo(cx, Y(0.16)); c.stroke();
+          c.strokeRect(cx - 96, Y(0.42), 52, 44);
+          if (role.pattern === "doctor") {
             c.fillStyle = "#1e8e4e";
             c.fillRect(cx + 62, Y(0.80), 12, 36);
             c.fillRect(cx + 50, Y(0.80) + 12, 36, 12);
-          } else badge(cx + 76, Y(0.78), "#2e7a9a");               /* ID badge */
+          } else badge(cx + 76, Y(0.78), "#2e7a9a");
           break;
-        case "gown":                                               /* patient gown */
+        case "gown":
           c.fillStyle = "rgba(255,255,255,0.5)";
           for (var gx = 0; gx < W; gx += 64) c.fillRect(gx, 0, 26, H);
-          c.fillStyle = "rgba(46,92,122,0.65)";
-          for (var gy = 0; gy < 8; gy++)
-            for (var gx2 = 0; gx2 < 8; gx2++)
-              pEll(c, 32 + gx2 * 64, 40 + gy * 64, 7, 7,
-                "rgba(46,92,122,0.65)");
           tri(cx - 46, 0, cx + 46, 0, cx, Y(0.78), hexCss(skinHex));
           break;
-        case "uniform":                                            /* student */
+        case "uniform":
           tri(cx - 40, 0, cx + 40, 0, cx, Y(0.80), "#d8d2c2");
-          c.fillStyle = "#a02c3a";                                 /* scarf/tie */
+          c.fillStyle = isFem ? "#b82e46" : "#2c467a";
           c.beginPath(); c.moveTo(cx - 15, Y(0.97));
           c.lineTo(cx + 15, Y(0.97)); c.lineTo(cx + 9, Y(0.66));
           c.lineTo(cx, Y(0.60)); c.lineTo(cx - 9, Y(0.66));
           c.closePath(); c.fill();
-          badge(cx - 78, Y(0.82), "#2c3a5c");                      /* name tag */
-          c.strokeStyle = "rgba(90,84,70,0.8)"; c.lineWidth = 4;
-          c.strokeRect(cx + 44, Y(0.80), 48, 40);
+          badge(cx - 78, Y(0.82), "#2c3a5c");
           break;
-        case "blazer":                                             /* teacher */
+        case "blazer":
           tri(cx - 58, 0, cx + 58, 0, cx, Y(0.58), "#e2dcc8");
-          tri(cx - 58, 0, cx - 8, Y(0.72), cx, Y(0.58),
-            shadeCss(shirtHex, 0.72));
-          tri(cx + 58, 0, cx + 8, Y(0.72), cx, Y(0.58),
-            shadeCss(shirtHex, 0.72));
-          c.fillStyle = "#5c2e3a";                                 /* tie */
-          c.fillRect(cx - 9, Y(0.96), 18, Y(0.62) - Y(0.96));
+          tri(cx - 58, 0, cx - 8, Y(0.72), cx, Y(0.58), shadeCss(shirtHex, 0.72));
+          tri(cx + 58, 0, cx + 8, Y(0.72), cx, Y(0.58), shadeCss(shirtHex, 0.72));
+          if (!isFem) {
+            c.fillStyle = "#5c2e3a";
+            c.fillRect(cx - 9, Y(0.96), 18, Y(0.62) - Y(0.96));
+          }
           break;
         case "nurse":
           tri(cx - 44, 0, cx + 44, 0, cx, Y(0.76), "#f6eef2");
@@ -18676,7 +18919,7 @@ function zombieTorsoTex(typeKey, shirtHex, skinHex, roleKey) {
           c.fillRect(cx + 47, Y(0.82) + 11, 32, 11);
           badge(cx - 76, Y(0.80), "#b84a6e");
           break;
-        case "hivis":                                              /* worker vest */
+        case "hivis":
           c.fillStyle = "#d8dde2";
           c.fillRect(0, Y(0.66), W, 30); c.fillRect(0, Y(0.34), W, 30);
           c.fillRect(cx - 92, 0, 30, Y(0.16)); c.fillRect(cx + 62, 0, 30, Y(0.16));
@@ -18685,25 +18928,23 @@ function zombieTorsoTex(typeKey, shirtHex, skinHex, roleKey) {
           break;
         case "driver":
           c.fillStyle = shadeCss(shirtHex, 0.7);
-          c.fillRect(cx - 54, 0, 108, 30);                         /* collar */
-          c.fillRect(cx - 6, 30, 12, Y(0.16) - 30);                /* placket */
+          c.fillRect(cx - 54, 0, 108, 30);
+          c.fillRect(cx - 6, 30, 12, Y(0.16) - 30);
           badge(cx + 76, Y(0.80), "#d8a83a");
           break;
-        case "floral":                                             /* tourist shirt */
-          for (var fi = 0; fi < 26; fi++) {
+        case "floral":
+          for (var fi = 0; fi < 24; fi++) {
             var fx = R() * W, fy = R() * H * 0.85;
-            c.fillStyle = "rgba(255,255,255,0.75)";
             for (var pt = 0; pt < 5; pt++)
               pEll(c, fx + Math.cos(pt * 1.257) * 13,
-                fy + Math.sin(pt * 1.257) * 13, 10, 10,
-                "rgba(255,255,255,0.75)");
+                fy + Math.sin(pt * 1.257) * 13, 10, 10, "rgba(255,255,255,0.75)");
             pEll(c, fx, fy, 7, 7, "#f2c018");
           }
           break;
-        case "shopper":                                            /* graphic tee + bag strap */
-          pEll(c, cx, Y(0.62), 56, 56, "rgba(255,255,255,0.8)");
-          pEll(c, cx, Y(0.62), 40, 40, shadeCss(shirtHex, 0.75));
-          c.strokeStyle = "rgba(60,44,30,0.9)"; c.lineWidth = 17;
+        case "shopper":
+          pEll(c, cx, Y(0.64), 52, 52, "rgba(255,255,255,0.82)");
+          pEll(c, cx, Y(0.64), 36, 36, shadeCss(shirtHex, 0.75));
+          c.strokeStyle = "rgba(48,34,24,0.9)"; c.lineWidth = 16;
           c.beginPath(); c.moveTo(cx - 104, Y(0.92));
           c.lineTo(cx + 96, Y(0.24)); c.stroke();
           break;
@@ -18715,7 +18956,6 @@ function zombieTorsoTex(typeKey, shirtHex, skinHex, roleKey) {
         case "cardigan": case "vest":
           tri(cx - 62, 0, cx + 62, 0, cx, Y(0.52),
             role.pattern === "vest" ? "#d8d2c2" : "#c9bfa8");
-          c.fillStyle = "rgba(40,34,28,0.9)";
           [0.44, 0.34, 0.24].forEach(function (v) {
             pEll(c, cx, Y(v), 6, 6, "rgba(40,34,28,0.9)");
           });
@@ -18723,200 +18963,309 @@ function zombieTorsoTex(typeKey, shirtHex, skinHex, roleKey) {
           break;
         case "police":
           c.fillStyle = shadeCss(shirtHex, 1.35);
-          c.fillRect(cx - 108, Y(0.94), 62, 20);                   /* epaulettes */
+          c.fillRect(cx - 108, Y(0.94), 62, 20);
           c.fillRect(cx + 46, Y(0.94), 62, 20);
-          pEll(c, cx - 72, Y(0.78), 17, 21, "#d8a83a");            /* badge */
+          pEll(c, cx - 72, Y(0.78), 17, 21, "#d8a83a");
           pEll(c, cx - 72, Y(0.78), 9, 12, "#f2d98a");
           c.fillStyle = "rgba(216,168,58,0.9)";
-          c.fillRect(cx + 44, Y(0.84), 58, 15);                    /* name plate */
+          c.fillRect(cx + 44, Y(0.84), 58, 15);
           c.fillRect(cx - 6, 0, 12, Y(0.16));
           break;
-        default:                                                   /* citizen stripes */
-          if ((shirtHex & 3) === 0) {
+        default:
+          /* Everyday casual tee: scoop/V-neck on Female, crew/stripe on Male */
+          if (isFem) {
+            pEll(c, cx, 0, 62, 58, hexCss(skinHex));
+            pSoft(c, cx, Y(0.68), 86, 36, "rgba(255,255,255,A)", 0.14);
+          } else if ((shirtHex & 3) === 0) {
             c.fillStyle = "rgba(255,255,255,0.28)";
             c.fillRect(0, Y(0.72), W, 26); c.fillRect(0, Y(0.40), W, 26);
           }
       }
-    })();
-    /* torn collar showing skin */
-    c.fillStyle = hexCss(skinHex);
-    c.beginPath(); c.moveTo(W * 0.42, 0); c.lineTo(W * 0.58, 0);
-    c.lineTo(W * 0.50, Y(0.86)); c.closePath(); c.fill();
-    /* rips with skin and ribs beneath */
-    for (var i = 0; i < 3; i++) {
-      var x = W * (0.36 + R() * 0.28), y = Y(0.72 - i * 0.17), rw = 44 + R() * 40;
-      c.beginPath();
-      c.moveTo(x - rw / 2, y);
-      for (var j = 0; j <= 6; j++)
-        c.lineTo(x - rw / 2 + rw * j / 6, y + (j % 2 ? 16 : -8) + R() * 8);
-      for (var k = 6; k >= 0; k--)
-        c.lineTo(x - rw / 2 + rw * k / 6, y + 52 + (k % 2 ? -10 : 8));
-      c.closePath(); c.fillStyle = shadeCss(skinHex, 0.92); c.fill();
-      c.strokeStyle = "rgba(216,210,184,0.85)"; c.lineWidth = 6;
-      for (var rib = 0; rib < 3; rib++) {
-        c.beginPath(); c.moveTo(x - rw * 0.32, y + 12 + rib * 15);
-        c.quadraticCurveTo(x, y + 20 + rib * 15, x + rw * 0.32, y + 12 + rib * 15);
-        c.stroke();
+      /* Neckline skin & moderate zombie wear/stains (preserving clear outfit design!) */
+      c.fillStyle = hexCss(skinHex);
+      c.beginPath(); c.moveTo(W * 0.43, 0); c.lineTo(W * 0.57, 0);
+      c.lineTo(W * 0.50, Y(isFem ? 0.80 : 0.87)); c.closePath(); c.fill();
+      for (var rI = 0; rI < 2; rI++) {
+        var rx = W * (0.34 + R() * 0.32), ry = Y(0.56 - rI * 0.18), rw = 34 + R() * 28;
+        pEll(c, rx, ry, rw * 0.45, 16, shadeCss(skinHex, 0.90));
+        pSoft(c, rx, ry, rw * 0.58, 26, "rgba(84,22,14,A)", 0.45);
       }
-      pSoft(c, x, y + 26, rw * 0.62, 42, "rgba(84,22,14,A)", 0.55);
+      for (var sI = 0; sI < 4; sI++)
+        pSoft(c, R() * W, R() * H, 26 + R() * 38, 20 + R() * 28, "rgba(60,18,12,A)", 0.34);
+      c.fillStyle = "rgba(22,20,18,0.85)"; c.fillRect(0, Y(0.16), W, 22);
+      c.fillStyle = hexCss(pantsHex); c.fillRect(0, Y(0.12), W, H - Y(0.12));
     }
-    /* hanging torn flap + stains */
-    c.fillStyle = shadeCss(shirtHex, 0.8);
-    c.beginPath(); c.moveTo(W * 0.40, Y(0.30)); c.lineTo(W * 0.52, Y(0.30));
-    c.lineTo(W * 0.47, Y(0.13)); c.lineTo(W * 0.42, Y(0.20)); c.closePath(); c.fill();
-    for (var sI = 0; sI < 5; sI++)
-      pSoft(c, R() * W, R() * H, 30 + R() * 46, 24 + R() * 34,
-        "rgba(60,18,12,A)", 0.4);
-    if (typeKey === "bomber") {                                     /* swollen belly */
+
+    if (typeKey === "bomber") {
       pSoft(c, W / 2, Y(0.42), 118, 105, "rgba(190,200,90,A)", 0.65);
-      c.strokeStyle = "rgba(40,40,16,0.75)"; c.lineWidth = 7;
-      [-0.52, -0.42, -0.32].forEach(function (v) {
-        c.beginPath(); c.moveTo(W * 0.34, Y(-v)); c.lineTo(W * 0.66, Y(-v)); c.stroke();
-      });
       pEll(c, W / 2, Y(0.44), 17, 17, "#2c2c26");
       pEll(c, W / 2, Y(0.44), 8, 8, "#d8b81e");
     }
-    if (typeKey === "armored") {                                    /* steel plates */
+    if (typeKey === "armored") {
       [0.80, 0.62, 0.44].forEach(function (v, idx) {
         var pw = W * (0.40 - idx * 0.03), x = W / 2 - pw / 2, y = Y(v);
         var mg = c.createLinearGradient(x, y, x + pw, y);
         mg.addColorStop(0, "#5c666f"); mg.addColorStop(0.35, "#aeb8c2");
         mg.addColorStop(0.6, "#8a939c"); mg.addColorStop(1, "#525c66");
-        c.save(); c.shadowColor = "rgba(0,0,0,0.55)"; c.shadowBlur = 10;
-        c.shadowOffsetY = 6;
-        pRR(c, x, y, pw, 78, 18); c.fillStyle = mg; c.fill(); c.restore();
-        c.fillStyle = "#3c444c";
-        [[x + 16, y + 14], [x + pw - 16, y + 14], [x + 16, y + 62], [x + pw - 16, y + 62]]
-          .forEach(function (p) { pEll(c, p[0], p[1], 6, 6, "#3c444c"); });
-        pSpeckle(c, x, y, pw, 78, 90, "#4a3a28", 0.35, 113 + idx, 2.4);
+        pRR(c, x, y, pw, 78, 18); c.fillStyle = mg; c.fill();
       });
     }
     if (typeKey === "shadow") {
       c.fillStyle = "rgba(20,14,34,0.55)"; c.fillRect(0, 0, W, H);
-      pSpeckle(c, 0, 0, W, H, 500, "#4a3a6e", 0.3, 127, 2.4);
     }
-    c.fillStyle = "rgba(18,16,12,0.85)"; c.fillRect(0, Y(0.16), W, 26); /* belt */
-    c.fillStyle = "#33383f"; c.fillRect(0, Y(0.10), W, H - Y(0.10));
-    pShadeSides(c, W, H, 0.24);
+    pShadeSides(c, W, H, 0.22);
   });
 }
-function makeZombie(typeKey, roleKey) {
+
+function makeZombie(typeKey, roleKey, forceGender) {
   if (typeKey === true) typeKey = "brute";
   if (!ZOMBIE_TYPES[typeKey]) typeKey = "normal";
   if (!ZOMBIE_ROLES[roleKey]) roleKey = "citizen";
   var def = ZOMBIE_TYPES[typeKey];
   var role = ZOMBIE_ROLES[roleKey];
   var brute = typeKey === "brute";
+  /* Explicit Male (M) vs Female (F) gender assignment */
+  var isFem = forceGender === "F" ? true : forceGender === "M" ? false
+    : role.onlyFemale ? true : role.onlyMale ? false
+    : brute ? (RNG() < 0.22) : (RNG() < 0.50);
+  var gender = isFem ? "F" : "M";
+  var hairCss = roleKey === "elderly" ? "#c8c4b8"
+    : isFem ? ZOMBIE_HAIRS_F[(RNG() * ZOMBIE_HAIRS_F.length) | 0]
+            : ZOMBIE_HAIRS_M[(RNG() * ZOMBIE_HAIRS_M.length) | 0];
   var g = new THREE.Group();
   var skinHex = def.skin || ZOMBIE_SKINS[(RNG() * ZOMBIE_SKINS.length) | 0];
-  /* the role's clothes win; only armour and the shadow hood
-     override them, because those ARE the type's silhouette */
   var shirtHex = (typeKey === "armored" || typeKey === "shadow")
     ? def.shirt
     : role.shirts ? role.shirts[(RNG() * role.shirts.length) | 0]
     : role.shirt;
-  var pantsHex = role.pants;
+  var pantsHex = (typeKey === "armored" || typeKey === "shadow")
+    ? (def.pants || 0x2c333c)
+    : role.pantsList ? role.pantsList[(RNG() * role.pantsList.length) | 0]
+    : role.pants;
+  if (role.pattern === "bikini") pantsHex = shirtHex;
+
   var bulk = def.bulk;
-  var skinMat = smat(zombieFaceTex(typeKey, skinHex, roleKey), 0.96);
-  var shirtMat = smat(zombieTorsoTex(typeKey, shirtHex, skinHex, roleKey), 0.97);
-  /* hunched torso, one sculpted surface */
+  var skinMat = smat(zombieFaceTex(typeKey, skinHex, roleKey, isFem, hairCss), 0.94);
+  var shirtMat = smat(zombieTorsoTex(typeKey, shirtHex, skinHex, pantsHex, roleKey, isFem), 0.94);
+
+  /* Distinct 3D Female Hourglass+Bust vs Male Broad-Shoulder V-Taper Torso! */
   var belly = typeKey === "bomber" ? 1.22 : 1;
-  smesh(g, profileGeo("ztorso-" + typeKey,
-    [[0.68, 0.24 * bulk, 1.1, 0.76], [0.78, 0.315 * bulk * belly, 1.13, 0.80],
-     [0.92, 0.345 * bulk * belly, 1.14, 0.81], [1.08, 0.36 * bulk, 1.13, 0.79],
-     [1.24, 0.375 * bulk, 1.11, 0.77], [1.36, 0.35 * bulk, 1.08, 0.74],
-     [1.44, 0.26 * bulk, 1.02, 0.68], [1.50, 0.14, 0.92, 0.6]], 40,
-    function (x, y, z, ang) {
-      z += 0.10 * gauss(y, 1.42, 0.16);                             /* hunch */
-      z += 0.03 * gauss(y, 0.92, 0.14) * gauss(ang, 0, 0.85) * belly;
-      y -= 0.05 * gauss(Math.abs(ang), Math.PI / 2, 0.5) * gauss(y, 1.40, 0.09);
-      return [x, y, z];
-    }), shirtMat, 0, 0, 0, true);
-  var neckMat = flatMat(skinHex, 0.96);
-  var neck = smesh(g, profileGeo("zneck",
-    [[1.36, 0.105, 1, 0.92], [1.46, 0.095, 1, 0.92], [1.54, 0.085, 1, 0.9]], 22),
-    neckMat, 0, 0, 0.05);
-  neck.rotation.x = 0.18;
-  var headG = new THREE.Group(); headG.position.set(0, 1.44, 0.07);
-  headG.rotation.z = rand(-0.18, 0.18); headG.rotation.x = rand(0.08, 0.28);
+  if (isFem) {
+    smesh(g, profileGeo("ztorsoF-" + typeKey,
+      [[0.68, 0.275 * bulk, 1.18, 0.84], [0.78, 0.335 * bulk, 1.22, 0.86],
+       [0.90, 0.255 * bulk * belly, 1.08, 0.76], [1.00, 0.215 * bulk * belly, 1.02, 0.72],
+       [1.14, 0.268 * bulk, 1.06, 0.78], [1.26, 0.282 * bulk, 1.06, 0.76],
+       [1.38, 0.255 * bulk, 1.02, 0.70], [1.48, 0.125, 0.90, 0.58]], 44,
+      function (x, y, z, ang) {
+        z += 0.065 * gauss(y, 1.40, 0.16);
+        /* Unmistakable sculpted 3D twin feminine bust contour */
+        var bust = 0.118 * bulk * gauss(y, 1.18, 0.088) *
+          (gauss(ang, 0.36, 0.29) + gauss(ang, -0.36, 0.29));
+        z += bust;
+        /* Feminine glute/hip curve at back */
+        z -= 0.055 * bulk * gauss(y, 0.78, 0.09) * gauss(Math.abs(ang), Math.PI, 0.65);
+        return [x, y, z];
+      }), shirtMat, 0, 0, 0, true);
+    /* Optional 3D A-line skirt flare mesh for skirt-wearing female zombies */
+    if (role.legMode === "skirt" && typeKey !== "armored" && typeKey !== "shadow") {
+      smesh(g, profileGeo("zskirtF-" + typeKey,
+        [[0.46, 0.38 * bulk, 1.18, 0.96], [0.64, 0.34 * bulk, 1.18, 0.90],
+         [0.82, 0.26 * bulk, 1.12, 0.82]], 28),
+        flatMat(pantsHex, 0.88), 0, 0, -0.01, true);
+    }
+  } else {
+    smesh(g, profileGeo("ztorsoM-" + typeKey,
+      [[0.68, 0.245 * bulk, 1.06, 0.74], [0.80, 0.295 * bulk * belly, 1.08, 0.78],
+       [0.94, 0.330 * bulk * belly, 1.12, 0.80], [1.10, 0.365 * bulk, 1.16, 0.80],
+       [1.26, 0.405 * bulk, 1.22, 0.78], [1.38, 0.385 * bulk, 1.20, 0.74],
+       [1.45, 0.275 * bulk, 1.06, 0.68], [1.50, 0.145, 0.92, 0.60]], 40,
+      function (x, y, z, ang) {
+        z += 0.095 * gauss(y, 1.42, 0.16);
+        z += 0.038 * bulk * gauss(y, 1.22, 0.10) * gauss(ang, 0, 0.68);
+        z += 0.03 * gauss(y, 0.92, 0.14) * gauss(ang, 0, 0.85) * belly;
+        return [x, y, z];
+      }), shirtMat, 0, 0, 0, true);
+  }
+
+  var neckMat = flatMat(skinHex, 0.95);
+  var neck = smesh(g, profileGeo(isFem ? "zneckF" : "zneckM",
+    isFem
+      ? [[1.35, 0.082, 1, 0.92], [1.46, 0.076, 1, 0.92], [1.54, 0.072, 1, 0.9]]
+      : [[1.36, 0.112, 1, 0.94], [1.46, 0.102, 1, 0.94], [1.54, 0.092, 1, 0.92]], 20),
+    neckMat, 0, 0, isFem ? 0.035 : 0.05);
+  neck.rotation.x = isFem ? 0.13 : 0.18;
+
+  var headG = new THREE.Group();
+  headG.position.set(0, 1.44, isFem ? 0.055 : 0.07);
+  headG.rotation.z = rand(-0.15, 0.15); headG.rotation.x = rand(0.06, 0.24);
   g.add(headG);
-  smesh(headG, profileGeo("zhead" + (brute ? "B" : ""),
-    [[0, 0.015, 0.82, 0.88], [0.02, 0.115, 0.88, 0.92], [0.08, 0.185, 0.94, 0.95],
-     [0.16, 0.23, 0.98, 0.96], [0.26, 0.255, 1, 0.97], [0.36, 0.26, 1, 0.97],
-     [0.45, 0.24, 0.97, 0.94], [0.53, 0.195, 0.93, 0.9], [0.58, 0.115, 0.88, 0.85],
-     [0.60, 0.015, 0.8, 0.8]], 42,
+  smesh(headG, profileGeo("zhead2-" + gender + (brute ? "B" : ""),
+    isFem
+      ? [[0, 0.012, 0.78, 0.86], [0.03, 0.092, 0.84, 0.90], [0.10, 0.165, 0.92, 0.95],
+         [0.18, 0.218, 0.96, 0.96], [0.28, 0.242, 0.98, 0.97], [0.38, 0.246, 0.98, 0.97],
+         [0.47, 0.228, 0.95, 0.94], [0.55, 0.178, 0.90, 0.88], [0.60, 0.015, 0.8, 0.8]]
+      : [[0, 0.018, 0.88, 0.90], [0.02, 0.132, 0.94, 0.94], [0.08, 0.200, 0.98, 0.96],
+         [0.16, 0.238, 1.00, 0.97], [0.26, 0.260, 1.02, 0.98], [0.36, 0.262, 1.02, 0.97],
+         [0.45, 0.242, 0.98, 0.94], [0.54, 0.195, 0.93, 0.90], [0.60, 0.015, 0.8, 0.8]], 40,
     function (x, y, z, ang) {
       var aa = Math.abs(ang);
-      z += 0.045 * gauss(y, 0.21, 0.05) * gauss(ang, 0, 0.32);     /* nose */
-      z += 0.026 * gauss(y, 0.375, 0.04) * gauss(ang, 0, 0.8);     /* brow */
-      z += (brute ? 0.05 : 0.028) * gauss(y, 0.05, 0.06) * gauss(ang, 0, 0.5); /* jaw */
-      x += Math.sign(x) * 0.018 * gauss(y, 0.30, 0.07) * gauss(aa, Math.PI / 2, 0.3);
+      z += (isFem ? 0.038 : 0.048) * gauss(y, 0.21, 0.05) * gauss(ang, 0, 0.30);
+      z += (isFem ? 0.014 : 0.030) * gauss(y, 0.375, 0.04) * gauss(ang, 0, 0.8);
+      z += (brute ? 0.05 : (isFem ? 0.016 : 0.034)) * gauss(y, 0.05, 0.06) * gauss(ang, 0, 0.52);
+      x += Math.sign(x) * 0.016 * gauss(y, 0.30, 0.07) * gauss(aa, Math.PI / 2, 0.3);
       if (z < 0) z *= 0.96;
       return [x, y, z];
     }), skinMat, 0, 0, 0, true);
-  /* arms reach forward: one tapered tube shoulder -> claw */
-  var armTex = ctex("zarm-" + typeKey + "-" + shirtHex + "-" + skinHex, 256, 512,
+
+  /* Unmistakable 3D Female Hairstyles (Long Flowing / High Ponytail / Bob) vs Male Cropped Hair! */
+  if (typeKey !== "armored" && typeKey !== "shadow") {
+    var hairMat3D = flatMat(parseInt(hairCss.slice(1), 16), 0.84);
+    if (isFem) {
+      var fStyle = ((skinHex + shirtHex) >>> 0) % 3;
+      /* Crown hair cap */
+      smesh(headG, profileGeo("zFemCrown",
+        [[0.34, 0.252, 1.01, 1.00], [0.46, 0.246, 1.00, 0.99],
+         [0.56, 0.192, 0.95, 0.94], [0.62, 0.04, 0.86, 0.86]], 24),
+        hairMat3D, 0, 0.01, -0.01, false);
+      /* Face-framing side locks on all female zombies */
+      [-1, 1].forEach(function (sd) {
+        smesh(headG, tubeGeo("zFemSideLock" + sd,
+          [v3(sd * 0.21, 0.38, 0.04), v3(sd * 0.24, 0.20, 0.06),
+           v3(sd * 0.21, 0.02, 0.05), v3(sd * 0.17, -0.14, 0.03)],
+          [0.042, 0.046, 0.036, 0.012], 8), hairMat3D, 0, 0, 0, false);
+      });
+      if (fStyle === 0) {
+        /* Style 0: Long Flowing Shoulder/Back Hair Curtain */
+        smesh(headG, openShellGeo("zFemLongBack",
+          [[-0.36, 0.29, 1.12, 0.85], [-0.12, 0.28, 1.08, 0.92],
+           [0.14, 0.265, 1.04, 0.98], [0.38, 0.252, 1.01, 1.00]],
+          1.35, 0.045, 20, 10), hairMat3D, 0, 0, -0.02, true);
+      } else if (fStyle === 1) {
+        /* Style 1: High Swinging Ponytail */
+        smesh(headG, tubeGeo("zFemPonytail",
+          [v3(0, 0.40, -0.22), v3(0.03, 0.30, -0.36), v3(0.06, 0.04, -0.40), v3(0.03, -0.32, -0.32)],
+          [0.068, 0.092, 0.076, 0.018], 12), hairMat3D, 0, 0, 0, true);
+      } else {
+        /* Style 2: Chin-Length Rounded Layered Bob */
+        smesh(headG, openShellGeo("zFemBob",
+          [[0.02, 0.235, 1.04, 0.96], [0.20, 0.272, 1.06, 1.00],
+           [0.38, 0.258, 1.02, 1.00]], 1.08, 0.042, 20, 8), hairMat3D, 0, 0, -0.01, true);
+      }
+    } else {
+      /* Male short cropped 3D hair cap + short sideburns */
+      smesh(headG, profileGeo("zMaleCrown",
+        [[0.36, 0.268, 1.03, 1.00], [0.47, 0.254, 1.01, 0.98],
+         [0.56, 0.202, 0.96, 0.93], [0.625, 0.05, 0.88, 0.88]], 22),
+        hairMat3D, 0, 0.01, -0.008, false);
+    }
+  }
+
+  /* Arms: bare zombie arms for bikini/shirtless/tank, or sleeved arms */
+  var bareArm = !!role.bareArms && typeKey !== "armored" && typeKey !== "shadow";
+  var armTex = ctex(bareArm ? ("zarmBare-" + skinHex) : ("zarm2-" + shirtHex + "-" + skinHex), 256, 512,
     function (c, W, H) {
       c.fillStyle = hexCss(skinHex); c.fillRect(0, 0, W, H);
-      pSpeckle(c, 0, 0, W, H, 700, shadeCss(skinHex, 0.6), 0.4, 131, 2.6);
-      c.fillStyle = hexCss(shirtHex); c.fillRect(0, 0, W, H * 0.30); /* torn sleeve */
-      c.fillStyle = shadeCss(shirtHex, 0.7);
-      for (var i = 0; i < 8; i++)
-        c.fillRect(i * W / 8, H * 0.30, W / 16, 14 + (i % 3) * 12);
-      pSpeckle(c, 0, H * 0.4, W, H * 0.6, 260, "#54160e", 0.45, 137, 2.6);
+      pSpeckle(c, 0, 0, W, H, 600, shadeCss(skinHex, 0.62), 0.36, 131, 2.5);
+      if (!bareArm) {
+        c.fillStyle = hexCss(shirtHex); c.fillRect(0, 0, W, H * 0.30);
+        c.fillStyle = shadeCss(shirtHex, 0.72);
+        for (var i = 0; i < 8; i++)
+          c.fillRect(i * W / 8, H * 0.30, W / 16, 12 + (i % 3) * 10);
+      }
+      pSpeckle(c, 0, H * 0.4, W, H * 0.6, 220, "#54160e", 0.40, 137, 2.4);
       pShadeSides(c, W, H, 0.22);
     });
   function arm(side) {
     var pivot = new THREE.Group();
-    pivot.position.set(side * 0.46 * bulk, 1.34, 0.04);
-    smesh(pivot, tubeGeo("zarm" + (brute ? "B" : "") + side,
+    var armSpan = isFem ? 0.355 : 0.485;
+    var armRad = isFem ? 0.74 : 1.04;
+    pivot.position.set(side * armSpan * bulk, isFem ? 1.32 : 1.35, 0.04);
+    smesh(pivot, tubeGeo("zarm2-" + gender + (brute ? "B" : "") + side,
       [v3(0, 0.03, -0.04), v3(side * 0.03, -0.08, 0.28),
-       v3(side * 0.05, -0.20, 0.56), v3(side * 0.04, -0.32, 0.80)],
-      [0.135 * bulk, 0.108 * bulk, 0.086 * bulk, 0.064 * bulk], 20),
-      smat(armTex, 0.96), 0, 0, 0, true);
-    var claw = new THREE.Group(); claw.position.set(side * 0.04, -0.34, 0.84);
+       v3(side * 0.04, -0.20, 0.56), v3(side * 0.03, -0.32, 0.80)],
+      [0.135 * bulk * armRad, 0.106 * bulk * armRad, 0.084 * bulk * armRad, 0.062 * bulk * armRad], 18),
+      smat(armTex, 0.95), 0, 0, 0, true);
+    var claw = new THREE.Group(); claw.position.set(side * 0.03, -0.34, 0.84);
     pivot.add(claw);
-    var hand = smesh(claw, profileGeo("zhand",
-      [[-0.09, 0.02, 1.05, 0.8], [-0.05, 0.082, 1.08, 0.82], [0.03, 0.088, 1.08, 0.84],
-       [0.08, 0.06, 1.02, 0.8], [0.10, 0.02, 0.95, 0.75]], 24),
+    var hand = smesh(claw, profileGeo(isFem ? "zhandF" : "zhand",
+      isFem
+        ? [[-0.08, 0.016, 1.0, 0.8], [-0.04, 0.065, 1.02, 0.82], [0.03, 0.070, 1.02, 0.84],
+           [0.07, 0.048, 0.98, 0.8], [0.09, 0.016, 0.92, 0.75]]
+        : [[-0.09, 0.02, 1.05, 0.8], [-0.05, 0.082, 1.08, 0.82], [0.03, 0.088, 1.08, 0.84],
+           [0.08, 0.06, 1.02, 0.8], [0.10, 0.02, 0.95, 0.75]], 20),
       neckMat, 0, 0, 0, true);
     hand.rotation.x = Math.PI / 2.4;
-    [-0.055, 0, 0.055].forEach(function (o) {
+    [-0.05, 0, 0.05].forEach(function (o) {
       smesh(claw, tubeGeo("zfinger" + o,
         [v3(o, -0.02, 0.07), v3(o * 1.25, -0.07, 0.17), v3(o * 1.4, -0.13, 0.23)],
-        [0.024, 0.020, 0.010], 10), neckMat, 0, 0, 0);
+        [0.022, 0.018, 0.009], 8), neckMat, 0, 0, 0);
     });
     pivot.rotation.x = rand(-0.10, 0.10);
     g.add(pivot);
     return pivot;
   }
-  var legTex = ctex("zleg-" + pantsHex, 256, 512, function (c, W, H) {
+
+  /* Legs: bare legs (bikini), knee-length shorts (beachShorts / casualShorts), skirt+bare calves, or full pants! */
+  var legMode = (typeKey === "armored" || typeKey === "shadow") ? "pants" : (role.legMode || "pants");
+  var legTex = ctex("zleg2-" + legMode + "-" + pantsHex + "-" + skinHex, 256, 512, function (c, W, H) {
     function Y(v) { return (1 - v) * H; }
-    c.fillStyle = hexCss(pantsHex); c.fillRect(0, 0, W, H);
-    pWeave(c, 0, 0, W, H, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.35)");
-    pSpeckle(c, 0, 0, W, H, 700, "#1c1610", 0.45, 139, 2.8);
-    pSoft(c, W / 2, Y(0.55), 52, 70, "rgba(84,22,14,A)", 0.5);
-    c.fillStyle = "#24262a"; c.fillRect(0, Y(0.17), W, H - Y(0.17)); /* shoe shaft */
-    pShadeSides(c, W, H, 0.24);
+    if (legMode === "bare") {
+      /* Bare zombie legs + matching beach sandal strap */
+      c.fillStyle = hexCss(skinHex); c.fillRect(0, 0, W, H);
+      pSpeckle(c, 0, 0, W, H, 550, shadeCss(skinHex, 0.65), 0.35, 139, 2.5);
+      c.fillStyle = hexCss(pantsHex);
+      c.fillRect(0, 0, W, Y(0.90)); /* bikini brief hip edge */
+      c.fillRect(0, Y(0.11), W, H - Y(0.11)); /* sandal sole */
+    } else if (legMode === "shorts" || legMode === "skirt") {
+      /* Shorts / Skirt upper thigh (v = 0.50..1.0) + bare zombie calf below knee (v = 0.14..0.50)! */
+      c.fillStyle = hexCss(skinHex); c.fillRect(0, 0, W, H);
+      pSpeckle(c, 0, 0, W, H, 520, shadeCss(skinHex, 0.65), 0.35, 139, 2.5);
+      var cutV = legMode === "skirt" ? 0.56 : 0.48;
+      c.fillStyle = hexCss(pantsHex);
+      c.fillRect(0, 0, W, Y(cutV));
+      pWeave(c, 0, 0, W, Y(cutV), "rgba(0,0,0,0.40)", "rgba(255,255,255,0.28)");
+      if (legMode === "shorts") {
+        /* Sporty side stripe & hem on shorts / boardshorts */
+        c.fillStyle = "rgba(255,255,255,0.72)";
+        c.fillRect(W * 0.23, 0, 12, Y(cutV));
+        c.fillRect(W * 0.73, 0, 12, Y(cutV));
+        c.fillStyle = shadeCss(pantsHex, 0.75);
+        c.fillRect(0, Y(cutV) - 10, W, 10);
+      }
+      c.fillStyle = "#2b3038"; c.fillRect(0, Y(0.14), W, H - Y(0.14));
+    } else {
+      c.fillStyle = hexCss(pantsHex); c.fillRect(0, 0, W, H);
+      pWeave(c, 0, 0, W, H, "rgba(0,0,0,0.5)", "rgba(255,255,255,0.35)");
+      pSpeckle(c, 0, 0, W, H, 650, "#1c1610", 0.42, 139, 2.8);
+      pSoft(c, W / 2, Y(0.55), 52, 70, "rgba(84,22,14,A)", 0.45);
+      c.fillStyle = "#24262a"; c.fillRect(0, Y(0.17), W, H - Y(0.17));
+    }
+    pShadeSides(c, W, H, 0.23);
   });
+  var shoeCol = legMode === "bare" ? pantsHex : (legMode === "shorts" ? 0x2c3440 : 0x24262a);
   function leg(side) {
     var pivot = new THREE.Group();
-    pivot.position.set(side * 0.20 * bulk, 0.80, 0);
-    smesh(pivot, profileGeo("zleg" + typeKey,
-      [[-0.76, 0.082 * bulk, 0.92, 1], [-0.66, 0.11 * bulk, 0.92, 1],
-       [-0.50, 0.135 * bulk, 0.94, 1.01], [-0.38, 0.145 * bulk, 0.95, 1.01],
-       [-0.20, 0.18 * bulk, 0.97, 1], [-0.04, 0.19 * bulk, 0.98, 0.98],
-       [0.05, 0.14 * bulk, 0.95, 0.92], [0.08, 0.04, 0.9, 0.85]], 30,
+    pivot.position.set(side * (isFem ? 0.172 : 0.212) * bulk, 0.80, 0);
+    smesh(pivot, profileGeo("zleg2-" + gender + "-" + typeKey,
+      isFem
+        ? [[-0.76, 0.064 * bulk, 0.92, 1], [-0.64, 0.082 * bulk, 0.94, 1],
+           [-0.48, 0.112 * bulk, 0.96, 1.02], [-0.36, 0.116 * bulk, 0.96, 1.01],
+           [-0.18, 0.155 * bulk, 0.98, 1.02], [-0.03, 0.168 * bulk, 1.00, 1.00],
+           [0.06, 0.125 * bulk, 0.96, 0.94], [0.08, 0.04, 0.9, 0.85]]
+        : [[-0.76, 0.086 * bulk, 0.92, 1], [-0.66, 0.115 * bulk, 0.92, 1],
+           [-0.50, 0.142 * bulk, 0.94, 1.01], [-0.38, 0.152 * bulk, 0.95, 1.01],
+           [-0.20, 0.186 * bulk, 0.97, 1], [-0.04, 0.196 * bulk, 0.98, 0.98],
+           [0.05, 0.145 * bulk, 0.95, 0.92], [0.08, 0.04, 0.9, 0.85]], 28,
       function (x, y, z, ang) {
         z += 0.018 * gauss(y, -0.40, 0.07) * gauss(ang, 0, 0.75);
         return [x, y, z];
-      }), smat(legTex, 0.97), 0, 0, 0, true);
+      }), smat(legTex, 0.95), 0, 0, 0, true);
     var foot = smesh(pivot, profileGeo("zfoot",
       [[-0.02, 0.02, 0.88, 1], [0, 0.082, 0.9, 1], [0.13, 0.09, 0.92, 1],
        [0.25, 0.082, 0.92, 1], [0.33, 0.055, 0.88, 1], [0.37, 0.02, 0.85, 1]], 24),
-      flatMat(0x24262a, 0.95), 0, 0, 0, true);
+      flatMat(shoeCol, 0.92), 0, 0, 0, true);
     foot.geometry = foot.geometry.clone();
-    foot.geometry.userData.owned = true; /* per-zombie clone */
+    foot.geometry.userData.owned = true;
     foot.geometry.rotateX(Math.PI / 2);
     var fp = foot.geometry.attributes.position;
     for (var i = 0; i < fp.count; i++) {
@@ -18925,7 +19274,7 @@ function makeZombie(typeKey, roleKey) {
     }
     foot.geometry.computeVertexNormals();
     foot.position.set(0, -0.755, -0.11);
-    foot.scale.set(0.95, 0.72, 1);
+    foot.scale.set(isFem ? 0.86 : 0.96, 0.70, isFem ? 0.92 : 1);
     g.add(pivot);
     return pivot;
   }
@@ -18933,7 +19282,7 @@ function makeZombie(typeKey, roleKey) {
     group: g, headG: headG, armL: arm(-1), armR: arm(1),
     legL: leg(-1), legR: leg(1),
     skinMat: skinMat, shirtMat: shirtMat, baseSkin: skinHex, baseShirt: shirtHex,
-    brute: brute, type: typeKey, role: roleKey, roleName: role.name
+    brute: brute, type: typeKey, role: roleKey, roleName: role.name, gender: gender
   };
   /* one matte hat per role that wears one (helmet/hood types
      keep their own headgear instead). Cached geometry, no
@@ -19155,6 +19504,7 @@ function makeGuard() {
   var armL = arm(1), armR = arm(-1);
   var gun = buildShotgun();
   gun.position.set(0, -0.74, 0.05); gun.rotation.x = 1.12;
+  gun.scale.setScalar(0.80);
   armR.add(gun);
   var legTex = limbTex("guardLeg", function (c, W, H) {
     function Y(v) { return (1 - v) * H; }
@@ -19346,10 +19696,12 @@ function spawnProjectile(kind, x, z, angle, wpn) {
   }
   g.position.set(x, FLOOR_Y + 1.38, z);
   g.rotation.y = angle;
+  g.scale.setScalar(0.80);
   scene.add(g);
   projectiles.push({ group: g, kind: kind, x: x, z: z, angle: angle,
     speed: kind === "bow" ? 28 : 33, travelled: 0, range: wpn.range,
-    dmg: wpn.dmg * curChar().dmgMul, kb: wpn.kb * curChar().kbMul });
+    dmg: wpn.dmg * curChar().dmgMul * weaponPowerMul(wpn.key),
+    kb: wpn.kb * curChar().kbMul * weaponKbMul(wpn.key) });
 }
 function pointInObstacle(x, z) {
   var nearObs = collQuery(x, z);
@@ -20052,9 +20404,35 @@ function charWeapons() {
 function freshWeapons() {
   return { current: "bat",
     ammo: { shells: 0, darts: 0, bullets: 0, arrows: 0 },
-    owned: { bat: true, knife: false, shotgun: false, dart: false, pistol: false, bow: false } };
+    owned: { bat: true, knife: false, shotgun: false, dart: false, pistol: false, bow: false },
+    uses: { bat: 0, knife: 0, shotgun: 0, dart: 0, pistol: 0, bow: 0 } };
 }
 var W = freshWeapons();
+function weaponUses(k) {
+  return (W && W.uses && W.uses[k] > 0) ? (W.uses[k] | 0) : 0;
+}
+function weaponPowerMul(k) {
+  /* Every single attack increases this weapon's power (+2% per use, up to +200% / 3.0x)! */
+  return 1 + Math.min(2.0, weaponUses(k) * 0.02);
+}
+function weaponKbMul(k) {
+  return 1 + Math.min(0.35, weaponUses(k) * 0.0035);
+}
+function weaponPowerPct(k) {
+  return Math.round((weaponPowerMul(k) - 1) * 100);
+}
+function recordWeaponUse(wpn, hadAmmoOut) {
+  if (!W.uses) W.uses = { bat: 0, knife: 0, shotgun: 0, dart: 0, pistol: 0, bow: 0 };
+  var k = wpn.key;
+  var prevPct = weaponPowerPct(k);
+  W.uses[k] = (W.uses[k] | 0) + 1;
+  var u = W.uses[k];
+  var pct = weaponPowerPct(k);
+  refreshWeaponMesh();
+  if (!hadAmmoOut && pct > prevPct && (u % 15 === 0 || u === 100)) {
+    toast("⚡ " + wpn.name + "熟練提升・威力 +" + pct + "%", 1400);
+  }
+}
 function weaponByKey(k) {
   for (var i = 0; i < WEAPONS_ALL.length; i++) if (WEAPONS_ALL[i].key === k) return WEAPONS_ALL[i];
   return WEAPONS_ALL[0];
@@ -20092,8 +20470,12 @@ function refreshWeaponMesh() {
   /* one-line chip only - the multi-line weapon list collided with
      the objective pill; the switch button already shows the next
      weapon, and switching toasts the newly equipped one */
-  $("weaponbox").innerHTML = wpn.name +
-    (wpn.ammo ? "<small>" + wpn.ammoName + " × " + W.ammo[wpn.ammo] + "</small>" : "");
+  var pwrPct = weaponPowerPct(wpn.key);
+  var pwrTag = pwrPct > 0 ? "威力 +" + pwrPct + "%" : "";
+  var subTxt = wpn.ammo
+    ? wpn.ammoName + " × " + W.ammo[wpn.ammo] + (pwrTag ? "・" + pwrTag : "")
+    : pwrTag;
+  $("weaponbox").innerHTML = wpn.name + (subTxt ? "<small>" + subTxt + "</small>" : "");
   var cp2 = $("cardpill");
   if (region && region.floor > 1) {
     cp2.className = "on";
@@ -22228,7 +22610,7 @@ function createZombie(x, z, brute, opts) {
   var def = ZOMBIE_TYPES[typeKey];
   var roleKey = opts.role || pickZombieRole(region.type);
   var role = ZOMBIE_ROLES[roleKey] || ZOMBIE_ROLES.citizen;
-  var parts = makeZombie(typeKey, roleKey);
+  var parts = makeZombie(typeKey, roleKey, opts.gender);
   var speedBase = rand(def.speed[0], def.speed[1]) * (role.speedMul || 1);
   var zomb = {
     group: parts.group, headG: parts.headG, armL: parts.armL, armR: parts.armR,
@@ -22237,7 +22619,7 @@ function createZombie(x, z, brute, opts) {
     x: x, z: z, vx: 0, vz: 0, angle: rand(0, Math.PI * 2),
     hp: def.hp + Math.floor((level - 1) * def.hpScale),
     brute: typeKey === "brute", type: typeKey, typeName: def.name,
-    role: roleKey, roleName: role.name,
+    role: roleKey, roleName: role.name, gender: parts.gender,
     dmg: def.dmg, pts: def.pts, knockFactor: def.knock,
     sightBonus: def.sight, attackRate: def.attackCd, phaseRate: def.phase,
     speed: speedBase * Math.min(1.35, 1 + (level - 1) * 0.035),
@@ -22822,8 +23204,9 @@ function updatePreviewHeroes(dt, t) {
     }
     rec.hero.headG.rotation.y = -rec.hero.torso.rotation.y * 0.8 + Math.sin(t * 0.8 + (key === "alice" ? 2 : 0)) * 0.09 * (1 - e * 0.5);
     if (rec.hero.ponytail) {
-      rec.hero.ponytail.rotation.x = 0.06 + Math.sin(t * 2.4) * 0.045;
-      rec.hero.ponytail.rotation.z = Math.cos(t * 1.9) * 0.05;
+      var ptSign = key === "alice" ? -0.45 : 1;
+      rec.hero.ponytail.rotation.x = (0.06 + Math.sin(t * 2.4) * 0.045) * ptSign;
+      rec.hero.ponytail.rotation.z = Math.cos(t * 1.9) * 0.045;
     }
     if (rec.hero.coatTail) {
       rec.hero.coatTail.rotation.x = 0.08 + Math.sin(t * 2.3 + 0.8) * 0.05;
@@ -22935,6 +23318,7 @@ function unpickCharacter() {
   refreshCharIntro();
 }
 function backToTitle() {
+  saveGame();
   resetControls();
   pendingElevatorRide = null;
   elevatorPanelOpen = false;
@@ -22996,7 +23380,10 @@ function saveGame() {
         shotgun: !!W.owned.shotgun, dart: !!W.owned.dart,
         pistol: !!W.owned.pistol, bow: !!W.owned.bow },
       ammo: { shells: W.ammo.shells | 0, darts: W.ammo.darts | 0,
-        bullets: W.ammo.bullets | 0, arrows: W.ammo.arrows | 0 }
+        bullets: W.ammo.bullets | 0, arrows: W.ammo.arrows | 0 },
+      uses: { bat: weaponUses("bat"), knife: weaponUses("knife"),
+        shotgun: weaponUses("shotgun"), dart: weaponUses("dart"),
+        pistol: weaponUses("pistol"), bow: weaponUses("bow") }
     },
     parts: {}, venueCleared: {},
     order: validRunOrder(runOrder) ? runOrder.slice() : null,
@@ -23042,6 +23429,8 @@ function resumeSavedGame() {
       .forEach(function (k) {
         if (data.weapons.owned && data.weapons.owned[k])
           W.owned[k] = true;
+        if (data.weapons.uses && data.weapons.uses[k] > 0)
+          W.uses[k] = Math.max(0, data.weapons.uses[k] | 0);
       });
     ["shells", "darts", "bullets", "arrows"].forEach(function (k) {
       if (data.weapons.ammo)
@@ -24040,7 +24429,8 @@ function doAttack() {
   }
   ensureAudio();
   var wpn = curWeapon();
-  var dmgMul = curChar().dmgMul, kbMul = curChar().kbMul;
+  var pwrMul = weaponPowerMul(wpn.key), kbPwrMul = weaponKbMul(wpn.key);
+  var dmgMul = curChar().dmgMul * pwrMul, kbMul = curChar().kbMul * kbPwrMul;
   P.attackCd = wpn.cd;
   P.attackAnim = 1;
   P.comboStep = (elapsed - P.lastAttackAt < 1.35) ? (((P.comboStep || 0) + 1) % 3) : 0;
@@ -24048,6 +24438,7 @@ function doAttack() {
   P.lastAttackAt = elapsed;
   exposeTimer = Math.max(exposeTimer, 1.6);
   var hitAny = false;
+  var prevCur = W.current;
   if (wpn.kind === "shotgun") {
     aimAssist(12.5, 1.15);
     var fx = Math.sin(P.angle), fz = Math.cos(P.angle);
@@ -24072,7 +24463,7 @@ function doAttack() {
       damageZombie(z, (dist > 8 ? 2 : wpn.dmg) * dmgMul,
         dx / (dist || 1), dz / (dist || 1), wpn.kb * kbMul);
     });
-    if (hitDestructibles(P.x, P.z, P.angle, wpn.range, 0.86, 2) >= 0)
+    if (hitDestructibles(P.x, P.z, P.angle, wpn.range, 0.86, Math.max(2, Math.round(2 * pwrMul))) >= 0)
       hitAny = true;
     spendAmmo(wpn);
   } else if (wpn.kind === "pistol") {
@@ -24100,7 +24491,7 @@ function doAttack() {
       hitAny = true;
       var bdx = bestZ.x - P.x, bdz = bestZ.z - P.z, bd = Math.hypot(bdx, bdz) || 1;
       damageZombie(bestZ, wpn.dmg * dmgMul, bdx / bd, bdz / bd, wpn.kb * kbMul);
-    } else if (hitDestructibles(P.x, P.z, P.angle, wpn.range, 0.93, 1) >= 0) {
+    } else if (hitDestructibles(P.x, P.z, P.angle, wpn.range, 0.93, Math.max(1, Math.round(pwrMul))) >= 0) {
       hitAny = true;
     }
     spendAmmo(wpn);
@@ -24139,9 +24530,10 @@ function doAttack() {
       hitAny = true;
       damageZombie(z, wpn.dmg * dmgMul, dx / (dist || 1), dz / (dist || 1), wpn.kb * kbMul);
     });
-    if (hitDestructibles(P.x, P.z, P.angle, wpn.range + 0.7, 0.35, 1) >= 0)
+    if (hitDestructibles(P.x, P.z, P.angle, wpn.range + 0.7, 0.35, Math.max(1, Math.round(pwrMul))) >= 0)
       hitAny = true;
   }
+  recordWeaponUse(wpn, W.current !== prevCur);
   if (hitAny) {
     SFX.hit();
     shake = Math.max(shake, reducedMotion ? 0.05 : 0.16);
@@ -24919,8 +25311,13 @@ function updatePlayer(dt) {
   player.headG.rotation.set(-torsoX * 0.55, -torsoY * 0.78, 0);
 
   if (player.ponytail) {
-    player.ponytail.rotation.x = 0.08 + swing * 0.24 + Math.abs(torsoY) * 0.30 + Math.sin(P.runPhase * 2) * 0.09 * swing;
-    player.ponytail.rotation.z = -torsoY * 0.36;
+    if (player.charKey === "alice") {
+      player.ponytail.rotation.x = -0.03 - swing * 0.06 - Math.abs(Math.sin(P.runPhase)) * 0.05 * swing;
+      player.ponytail.rotation.z = -torsoY * 0.18;
+    } else {
+      player.ponytail.rotation.x = 0.08 + swing * 0.24 + Math.abs(torsoY) * 0.30 + Math.sin(P.runPhase * 2) * 0.09 * swing;
+      player.ponytail.rotation.z = -torsoY * 0.36;
+    }
   }
   if (player.coatTail) {
     player.coatTail.rotation.x = 0.05 + swing * 0.18 + Math.max(0, torsoX) * 0.38 + Math.abs(sSin) * 0.08 * swing;
@@ -25917,11 +26314,14 @@ function drawMinimapBase(c, S, half, scale, mx, mz) {
     c.fillText(glyph, mx(x), mz(z) + 0.5);
   }
   elevators.forEach(function (e) { facilityIcon(e.faceX, e.faceZ, "梯"); });
+  var drawnStairs = {};
   portals.forEach(function (pt) {
     if (pt.kind !== "stair") return;
-    /* one staircase, one icon, labelled with the one floor it
-       leads to - the 1F and 3F stairs read differently */
-    facilityIcon(pt.cx != null ? pt.cx : pt.x, pt.z, pt.destFloor ? pt.destFloor + "F" : "階");
+    var sx = pt.stairX != null ? pt.stairX : (pt.cx != null ? pt.cx : pt.x);
+    var sk = Math.round(sx) + "," + Math.round(pt.z);
+    if (drawnStairs[sk]) return;
+    drawnStairs[sk] = true;
+    facilityIcon(sx, pt.z, pt.dual ? "⇅" : (pt.destFloor ? pt.destFloor + "F" : "階"));
   });
   if (guards.length) {
     /* hospital fence line with the checkpoint gate gap */
@@ -27545,6 +27945,60 @@ var __zombieEscapeTestObj = {
       : null;
   },
   introText: function () { return $("charintro").textContent; },
+  weaponStats: function (k) {
+    var key = k || W.current;
+    return {
+      key: key,
+      uses: weaponUses(key),
+      powerMul: weaponPowerMul(key),
+      powerPct: weaponPowerPct(key),
+      scales: player ? {
+        bow: player.weapons.bow ? +player.weapons.bow.scale.x.toFixed(3) : null,
+        pistol: player.weapons.pistol ? +player.weapons.pistol.scale.x.toFixed(3) : null,
+        shotgun: player.weapons.shotgun ? +player.weapons.shotgun.scale.x.toFixed(3) : null,
+        knife: player.weapons.knife ? +player.weapons.knife.scale.x.toFixed(3) : null,
+        bat: player.weapons.bat ? +player.weapons.bat.scale.x.toFixed(3) : null
+      } : null,
+      hud: $("weaponbox").textContent
+    };
+  },
+  swingWeapon: function (k) {
+    if (k) {
+      W.owned[k] = true;
+      var wObj = weaponByKey(k);
+      if (wObj.ammo && W.ammo[wObj.ammo] < 5) W.ammo[wObj.ammo] = 30;
+      W.current = k;
+      refreshWeaponMesh();
+    }
+    P.attackCd = 0;
+    doAttack();
+  },
+  zombieCensus: function () {
+    var byRole = {}, byGender = { M: 0, F: 0 };
+    zombies.forEach(function (z) {
+      if (z.dying > 0) return;
+      byRole[z.role] = (byRole[z.role] || 0) + 1;
+      byGender[z.gender || "M"] = (byGender[z.gender || "M"] || 0) + 1;
+    });
+    return { total: zombies.length, byGender: byGender, byRole: byRole };
+  },
+  stairPortals: function () {
+    return portals.filter(function (p) { return p.kind === "stair"; }).map(function (p) {
+      return { corner: p.corner, label: p.label, x: +p.x.toFixed(2), z: +p.z.toFixed(2),
+               stairX: +p.stairX.toFixed(2), hw: p.hw, dual: p.dual, destFloor: p.destFloor };
+    });
+  },
+  spawnShowcaseZombies: function (cx, cz, specs) {
+    zombies.slice().forEach(function (z) { scene.remove(z.group); });
+    zombies.length = 0;
+    specs.forEach(function (sp) {
+      var zz = createZombie(cx + sp.dx, cz + sp.dz, false,
+        { type: sp.type || "normal", role: sp.role, gender: sp.gender });
+      zz.angle = sp.angle != null ? sp.angle : 0;
+      zz.group.rotation.y = zz.angle;
+      zz.speed = 0; zz.vx = 0; zz.vz = 0; zz.dormant = true;
+    });
+  },
   floorButtons: function () {
     return Array.prototype.map.call(
       document.querySelectorAll("#floorgrid .floorbtn"),
