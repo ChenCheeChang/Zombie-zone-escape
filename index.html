@@ -6307,13 +6307,11 @@ function cornerCoreLayout(type, floor, corner) {
   var dir = north ? 1 : -1; /* entry faces the hall: south (+Z) / north (-Z) */
   var climb = west ? 1 : -1;
   /* Elevator sits flush at the OUTERMOST wall edge (最靠邊邊的位置);
-     Every staircase flight keeps the EXACT same full 1F width (6.40m per U-turn unit;
-     12.64m on middle floors so both UP and DOWN U-turn staircases retain full 1F tread width!). */
+     Unified single-unit staircase (6.40m wide × 5.00m deep across ALL floors):
+     Left lane = UP flight, Right lane = DOWN flight (1F: Up only; Mid: Up + Down; Top: Down only). */
   var elevCx = west ? b.minX + 2.16 : b.maxX - 2.16;
   var stairShift = hasElevator ? (4.32 + 0.16) : 0;
-  var maxF = stairMaxFloor(type);
-  var isDual = floor > 1 && floor < maxF;
-  var STAIR_W = isDual ? 12.64 : 6.40, STAIR_D = 5.00;
+  var STAIR_W = 6.40, STAIR_D = 5.00;
   var roomMinX = west ? (b.minX + stairShift) : (b.maxX - stairShift - STAIR_W);
   var roomMaxX = roomMinX + STAIR_W;
   var roomMinZ = north ? b.minZ : b.maxZ - STAIR_D;
@@ -13014,12 +13012,61 @@ function buildOuterGrounds(type, floor) {
    east-west only - west corners climb east, east corners climb
    west. Stairs never sit on an exterior wall edge and can never
    be reached - or triggered - from outside the building. */
+var stairMatCache = null;
+function getStairConcWoodMats() {
+  if (stairMatCache) return stairMatCache;
+  var concTex = ctex("stairConcTex", 256, 256, function (c, W, H) {
+    var R = rng(703);
+    c.fillStyle = "#9da5ae"; c.fillRect(0, 0, W, H);
+    for (var i = 0; i < 900; i++) {
+      c.fillStyle = R() < 0.5 ? "rgba(68,74,82,0.20)" : "rgba(226,232,238,0.18)";
+      var sz = 1 + R() * 2.4;
+      c.fillRect(R() * W, R() * H, sz, sz);
+    }
+    /* Subtle troweled concrete streaks & formwork joints */
+    for (var j = 0; j < 18; j++) {
+      c.fillStyle = "rgba(78,84,92,0.08)";
+      c.fillRect(0, R() * H, W, 2 + R() * 5);
+    }
+    c.strokeStyle = "rgba(70,76,84,0.22)"; c.lineWidth = 1.5;
+    c.strokeRect(1, 1, W - 2, H - 2);
+  });
+  var woodTex = ctex("stairWoodRailTex", 256, 128, function (c, W, H) {
+    var R = rng(917);
+    c.fillStyle = "#9c6334"; c.fillRect(0, 0, W, H);
+    for (var i = 0; i < 42; i++) {
+      c.strokeStyle = R() < 0.55 ? "rgba(92,50,20,0.30)" : "rgba(204,142,84,0.22)";
+      c.lineWidth = 1 + R() * 2.2;
+      var y0 = R() * H;
+      c.beginPath(); c.moveTo(0, y0);
+      c.bezierCurveTo(W * 0.33, y0 + (R() - 0.5) * 6, W * 0.66, y0 + (R() - 0.5) * 6, W, y0 + (R() - 0.5) * 4);
+      c.stroke();
+    }
+  });
+  var downShades = [0x9ea6ae, 0x8b939b, 0x788088, 0x656d75, 0x525961, 0x40464d, 0x2f343a, 0x202429].map(function (hex) {
+    return new THREE.MeshStandardMaterial({ map: concTex, color: hex, roughness: 0.90, metalness: 0.02 });
+  });
+  stairMatCache = {
+    concFloor: new THREE.MeshStandardMaterial({ map: concTex, color: 0xb6bec6, roughness: 0.90, metalness: 0.02 }),
+    concTread: new THREE.MeshStandardMaterial({ map: concTex, color: 0xa8b0b8, roughness: 0.88, metalness: 0.02 }),
+    concRiser: new THREE.MeshStandardMaterial({ map: concTex, color: 0x838b94, roughness: 0.92, metalness: 0.02 }),
+    concWall: new THREE.MeshStandardMaterial({ map: concTex, color: 0x9aa2ab, roughness: 0.89, metalness: 0.02 }),
+    nosing: new THREE.MeshStandardMaterial({ color: 0x434952, roughness: 0.94, metalness: 0.05 }),
+    woodRail: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb57842, roughness: 0.44, metalness: 0.04 }),
+    woodPost: new THREE.MeshStandardMaterial({ map: woodTex, color: 0x945c2d, roughness: 0.50, metalness: 0.03 }),
+    woodCap: new THREE.MeshStandardMaterial({ map: woodTex, color: 0xc4864e, roughness: 0.42, metalness: 0.04 }),
+    downShades: downShades
+  };
+  return stairMatCache;
+}
+
 function buildStairwell(layout, label, go, opts) {
-  /* True Contemporary 180-Degree U-Turn Switchback Staircase (雙跑上下轉折樓梯):
-     - Features a real architectural Turn-Around Mid-Landing (轉折平台) at the back!
-     - All stairwell floor pads & descending pit illusions sit cleanly above y = 0.255m (above zoneFloor layer 2 = 0.24m)
-       so both UP and DOWN switchback flights & dark stairwell openings render 100% crisp with zero floor clipping!
-     - Camera-tilted podium signs sit right at the entrance of each lane (zero parallax drift, zero south-wall clipping!). */
+  /* Single-Unit Split Cast-Concrete Staircase with Solid Wood Handrails (一座分上下樓・水泥樓梯＋木扶手):
+     - Left lane (左側樓梯, worldX = x - 1.52) = Straight cast-concrete flight going UP (往左側走上樓)
+     - Right lane (右側樓梯, worldX = x + 1.52) = Straight cast-concrete flight going DOWN (往右側走下樓)
+     - 1F: ONLY the single left ascending concrete flight + twin wood handrails is built (一樓只會看見一排上樓的樓梯)
+     - Middle floors (2F..maxF-1): BOTH left ascending & right descending flights sit side-by-side as ONE unit
+     - Top floor (maxF): ONLY the single right descending concrete flight + twin wood handrails is built (頂樓只有往下的樓梯) */
   opts = opts || {};
   var canUp = !!opts.canUp, canDown = !!opts.canDown;
   var upFloor = opts.upFloor, downFloor = opts.downFloor;
@@ -13029,178 +13076,201 @@ function buildStairwell(layout, label, go, opts) {
   var sR = -sL;                   /* Screen-RIGHT in local X */
   var g = wgroup(x, z, rotY);
 
-  var oak1 = mat(0xd8b78e, 0.56, 0.05);
-  var oak2 = mat(0xc4a076, 0.60, 0.05);
-  var shade1 = mat(0x9a7c5b, 0.68, 0.04);
-  var shade2 = mat(0x68533d, 0.76, 0.04);
-  var shade3 = mat(0x3b2f24, 0.85, 0.03);
-  var steelM = mat(0xe2e8f0, 0.22, 0.90);
-  var stringerM = mat(0x1e2734, 0.44, 0.72);
-  var pitM = mat(0x090e17, 0.96);
-  var glassM = own(new THREE.MeshStandardMaterial({
-    color: 0x94daf8, roughness: 0.14, metalness: 0.22,
-    transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false
-  }));
-  var upGlow = own(new THREE.MeshStandardMaterial({
-    color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.95, roughness: 0.25
-  }));
-  var dnGlow = own(new THREE.MeshStandardMaterial({
-    color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.95, roughness: 0.25
-  }));
-
+  var SM = getStairConcWoodMats();
+  var pitM = mat(0x0b0f15, 0.98);
   var isDual = canUp && canDown;
-  var totalW = isDual ? 12.64 : 6.40;
+  var totalW = 6.40;
+  var upX = sL * 1.52; /* Left lane local center */
+  var dnX = sR * 1.52; /* Right lane local center */
 
-  /* Architectural feature wall at back (-Z local = building perimeter) */
-  part(g, GEO.box, mat(0x1e293b, 0.65, 0.25), 0, 1.48, -2.38, totalW, 2.96, 0.22, true);
-  part(g, GEO.box, steelM, 0, 2.98, -2.38, totalW + 0.04, 0.06, 0.26);
-  part(g, GEO.box, steelM, 0, 2.25, -2.25, totalW - 1.5, 0.04, 0.03);
-  /* Base stone pad above all zoneFloor layers (top = 0.265m) */
-  part(g, GEO.box, mat(0xd2dbe6, 0.78), 0, 0.250, 0, totalW - 0.04, 0.03, 4.92);
+  /* Active horizontal span: 1F = left lane only; Mid = full dual unit; Top = right lane only */
+  var activeCx = isDual ? 0 : (canUp ? upX : dnX);
+  var activeW = isDual ? 6.16 : 3.12;
 
-  function slopedRailZ(rx, z1, y1, z2, y2) {
+  /* Concrete base pad & back wall (low cutaway on South stairwells so camera sees every step!) */
+  part(g, GEO.box, SM.concFloor, activeCx, 0.250, 0, activeW, 0.03, 4.88);
+  var backWallH = layout.north ? 2.75 : 0.62;
+  part(g, GEO.box, SM.concWall, activeCx, backWallH / 2 + 0.24, -2.36, activeW, backWallH, 0.24, true);
+  part(g, GEO.box, SM.concRiser, activeCx, backWallH + 0.27, -2.36, activeW + 0.06, 0.06, 0.28);
+
+  /* Helper: sturdy solid-wood newel post with bevelled wooden cap */
+  function woodNewelPost(px, baseY, pz, h) {
+    part(g, GEO.box, SM.woodPost, px, baseY + h / 2, pz, 0.145, h, 0.145, true);
+    part(g, GEO.box, SM.woodCap, px, baseY + h + 0.026, pz, 0.18, 0.052, 0.18, true);
+  }
+
+  /* Helper: sloped or level solid-wood handrail along Z with vertical wooden balusters */
+  function woodHandrailZ(rx, z1, y1, z2, y2, postStart, postEnd, balCount) {
     var dz = z2 - z1, dy = y2 - y1;
     var len = Math.hypot(dz, dy);
     var ang = Math.atan2(dy, dz);
     var cz = (z1 + z2) / 2, cy = (y1 + y2) / 2;
-    var bar = part(g, GEO.cyl, steelM, rx, cy + 0.92, cz, 0.065, len, 0.065, true);
-    bar.rotation.x = Math.PI / 2 - ang;
-    var pane = part(g, GEO.box, glassM, rx, cy + 0.48, cz, 0.04, 0.72, len * 0.94, false);
-    pane.rotation.x = -ang;
-    part(g, GEO.cyl, steelM, rx, y1 + 0.46, z1, 0.06, 0.92, 0.06);
-    part(g, GEO.cyl, steelM, rx, y2 + 0.46, z2, 0.06, 0.92, 0.06);
+    var railH = 0.92;
+    if (postStart) woodNewelPost(rx, y1, z1, railH + 0.04);
+    if (postEnd) woodNewelPost(rx, y2, z2, railH + 0.04);
+    /* Warm solid-wood top handrail + rounded grip cap + wooden sub-rail */
+    var topBar = part(g, GEO.box, SM.woodRail, rx, cy + railH, cz, 0.125, 0.075, len + 0.06, true);
+    topBar.rotation.x = -ang;
+    var topRound = part(g, GEO.cyl, SM.woodCap, rx, cy + railH + 0.034, cz, 0.058, len + 0.06, 0.058, false);
+    topRound.rotation.x = Math.PI / 2 - ang;
+    var midBar = part(g, GEO.box, SM.woodPost, rx, cy + railH * 0.52, cz, 0.065, 0.045, len, false);
+    midBar.rotation.x = -ang;
+    var nB = balCount != null ? balCount : Math.max(2, Math.round(Math.abs(dz) / 0.50));
+    for (var bi = 1; bi < nB; bi++) {
+      var t = bi / nB;
+      var bz = z1 + dz * t, by = y1 + dy * t;
+      part(g, GEO.box, SM.woodPost, rx, by + railH * 0.48, bz, 0.06, railH * 0.94, 0.06, true);
+    }
   }
 
-  /* Camera-angled entry podium sign: always faces +Z world (the player's camera!) and tilted 32 deg upward! */
-  function cameraEntrySign(lx, lz, w, txt, fg) {
+  /* Helper: horizontal solid-wood balustrade along X (for stairwell back safety rail) */
+  function woodGuardrailX(x1, x2, gz, baseY) {
+    var railH = 0.92;
+    var cx = (x1 + x2) / 2, len = Math.abs(x2 - x1);
+    part(g, GEO.box, SM.concRiser, cx, baseY + 0.09, gz, len, 0.18, 0.20, true);
+    woodNewelPost(x1, baseY, gz, railH + 0.04);
+    woodNewelPost(x2, baseY, gz, railH + 0.04);
+    part(g, GEO.box, SM.woodRail, cx, baseY + railH, gz, len + 0.06, 0.075, 0.125, true);
+    var topR = part(g, GEO.cyl, SM.woodCap, cx, baseY + railH + 0.034, gz, 0.058, len + 0.06, 0.058, false);
+    topR.rotation.z = Math.PI / 2;
+    part(g, GEO.box, SM.woodPost, cx, baseY + railH * 0.52, gz, len, 0.045, 0.065, false);
+    var nB = Math.max(3, Math.round(len / 0.46));
+    for (var bi = 1; bi < nB; bi++) {
+      var bx = x1 + (x2 - x1) * (bi / nB);
+      part(g, GEO.box, SM.woodPost, bx, baseY + 0.09 + (railH - 0.10) * 0.5, gz, 0.06, railH - 0.10, 0.06, true);
+    }
+  }
+
+  /* Compact camera-facing wooden/concrete directional plaque (with wood post when free-standing) */
+  function stairPlaque(lx, ly, lz, txt, bg, fg, withPost) {
     var sg = new THREE.Group();
-    sg.position.set(lx, 1.16, lz);
+    sg.position.set(lx, ly, lz);
     sg.rotation.y = -rotY;
-    var sm = signBoard(sg, 0, 0, 0, w, 0.48, txt, "#0f172a", fg, 0);
-    sm.rotation.x = -0.52;
-    part(sg, GEO.cyl, stringerM, 0, -0.46, -0.04, 0.07, 0.92, 0.07);
+    var sm = signBoard(sg, 0, 0, 0, 2.15, 0.42, txt, bg, fg, 0);
+    sm.rotation.x = -0.42;
+    if (withPost) {
+      var ph = Math.max(0.4, ly - 0.26);
+      part(sg, GEO.box, SM.woodPost, 0, -ph / 2 - 0.06, -0.05, 0.085, ph, 0.085, true);
+    }
     g.add(sg);
   }
 
-  /* Full-width 1F-scale 180° U-Turn Ascending Switchback (2.55m wide treads, 5.95m landing) centered at cx! */
-  function buildFullUpSwitchback(cx, upTxt) {
-    var f1X = cx + sL * 1.52, f2X = cx + sR * 1.52;
-    for (var k = 0; k < 6; k++) {
-      var uz1 = 1.88 - k * 0.48;
-      var uy1 = 0.32 + k * 0.20;
-      part(g, GEO.box, k % 2 ? oak2 : oak1, f1X, uy1, uz1, 2.55, 0.09, 0.46, true);
-      if (k % 2 === 0) part(g, GEO.box, upGlow, f1X, uy1 - 0.03, uz1 + 0.22, 2.25, 0.025, 0.03);
-    }
-    part(g, GEO.box, oak1, cx, 1.52, -1.52, 5.95, 0.14, 1.52, true);
-    part(g, GEO.box, stringerM, cx, 1.45, -0.76, 5.98, 0.12, 0.09);
-    [-2.75, 0, 2.75].forEach(function (cxp) {
-      part(g, GEO.cyl, stringerM, cx + cxp, 0.76, -2.10, 0.13, 1.52, 0.13, true);
+  /* ================= LEFT LANE: ASCENDING CONCRETE STAIRS (往左側走上樓) ================= */
+  if (canUp) {
+    var nUp = 9;
+    var zStart = 2.02, zStep = 0.41; /* 2.02 to -1.26 */
+    var yBase = 0.265, yRise = 0.245; /* rises cleanly to 2.47m upper landing */
+    /* Solid triangular/sloped cast-concrete carriage & stepped side concrete stringers */
+    var soffit = part(g, GEO.box, SM.concRiser, upX, 1.18, 0.36, 2.86, 0.28, 3.86, true);
+    soffit.rotation.x = 0.54;
+    [-1.42, 1.42].forEach(function (ox) {
+      var curb = part(g, GEO.box, SM.concWall, upX + ox, 1.36, 0.38, 0.20, 0.34, 3.92, true);
+      curb.rotation.x = 0.54;
+      /* Solid lower concrete spandrel wall beneath the stairs so it reads as solid cast concrete */
+      part(g, GEO.box, SM.concWall, upX + ox, 0.62, -0.45, 0.18, 0.72, 2.45, true);
     });
-    [-0.85, 0.85].forEach(function (so) {
-      var st2 = part(g, GEO.box, stringerM, f2X + so, 2.16, 0.55, 0.14, 0.18, 2.85, true);
-      st2.rotation.x = -0.46;
-    });
-    for (var k2 = 0; k2 < 6; k2++) {
-      var uz2 = -0.56 + k2 * 0.46;
-      var uy2 = 1.72 + k2 * 0.21;
-      part(g, GEO.box, k2 % 2 ? oak1 : oak2, f2X, uy2, uz2, 2.52, 0.09, 0.44, true);
+    /* 9 monolithic cast-concrete steps (riser + tread + anti-slip dark nosing) */
+    for (var k = 0; k < nUp; k++) {
+      var sz = zStart - k * zStep;
+      var syTop = yBase + (k + 1) * yRise;
+      var blockH = yRise + 0.18;
+      part(g, GEO.box, SM.concRiser, upX, syTop - blockH / 2, sz, 2.68, blockH, zStep + 0.06, true);
+      part(g, GEO.box, SM.concTread, upX, syTop - 0.026, sz + 0.01, 2.70, 0.056, zStep + 0.05, true);
+      part(g, GEO.box, SM.nosing, upX, syTop + 0.005, sz + zStep * 0.44, 2.60, 0.012, 0.055);
     }
-    part(g, GEO.box, oak1, f2X, 2.88, 1.95, 2.62, 0.14, 0.72, true);
-    part(g, GEO.cyl, stringerM, f2X - 1.15, 1.44, 2.18, 0.13, 2.88, 0.13, true);
-    part(g, GEO.cyl, stringerM, f2X + 1.15, 1.44, 2.18, 0.13, 2.88, 0.13, true);
-    part(g, GEO.box, glassM, f2X, 0.74, 2.16, 2.56, 0.92, 0.05, false);
-    part(g, GEO.box, steelM, f2X, 1.22, 2.16, 2.62, 0.06, 0.08);
-    slopedRailZ(cx + sL * 3.06, 2.05, 0.24, -1.45, 1.52);
-    slopedRailZ(cx, 2.05, 0.24, -0.76, 1.52);
-    slopedRailZ(cx + sR * 3.06, -0.76, 1.52, 1.95, 2.88);
-    slopedRailZ(cx, -0.76, 1.52, 1.95, 2.88);
+    /* Upper concrete landing slab at the top of the flight (-1.46 to -2.26) */
+    var topY = yBase + nUp * yRise;
+    part(g, GEO.box, SM.concWall, upX, (topY + 0.24) / 2, -1.88, 3.04, topY - 0.24, 0.86, true);
+    part(g, GEO.box, SM.concTread, upX, topY - 0.03, -1.88, 3.06, 0.07, 0.90, true);
+    part(g, GEO.box, SM.nosing, upX, topY + 0.006, -1.45, 2.66, 0.014, 0.06);
 
-    part(g, GEO.box, mat(0x132a24, 0.8), f1X, 0.262, 2.62, 2.75, 0.025, 0.80);
-    part(g, GEO.box, upGlow, f1X, 0.278, 2.62, 1.95, 0.018, 0.09);
-    cameraEntrySign(f2X, 2.26, 2.75, upTxt, "#34d399");
+    /* Warm Solid-Wood Handrails & Balusters on BOTH sides of the ascending concrete flight */
+    var uOuterX = upX + sL * 1.42;
+    var uInnerX = isDual ? 0 : (upX + sR * 1.42);
+    woodHandrailZ(uOuterX, 2.16, yBase, -1.46, topY, true, true, 7);
+    woodHandrailZ(uOuterX, -1.46, topY, -2.22, topY, false, true, 2);
+    woodHandrailZ(uInnerX, 2.16, yBase, -1.46, topY, true, true, 7);
+    woodHandrailZ(uInnerX, -1.46, topY, -2.22, topY, false, true, 2);
+    if (!layout.north) {
+      /* On South stairwells, add upper landing back wooden guardrail facing the camera */
+      woodGuardrailX(uOuterX, uInnerX, -2.24, topY);
+    }
+
+    stairPlaque(layout.north ? upX : uOuterX, layout.north ? (topY + 0.58) : 1.48,
+      layout.north ? -2.20 : 2.16,
+      opts.upLabel || ("▲ 上樓 " + upFloor + "F"), "#3b2818", "#ffe9c4", !layout.north);
   }
 
-  /* Full-width 1F-scale 180° U-Turn Descending Switchback (2.52m wide treads, 5.95m landing) centered at cx! */
-  function buildFullDownSwitchback(cx, dnTxt) {
-    var d1X = cx + sR * 1.52, d2X = cx + sL * 1.52;
-    part(g, GEO.box, pitM, cx, 0.268, -0.10, 5.95, 0.024, 4.42);
-    part(g, GEO.box, steelM, d1X, 0.31, 2.16, 2.58, 0.06, 0.36);
-    var dMats = [oak1, oak2, shade1, shade1, shade2, shade3];
-    for (var j = 0; j < 6; j++) {
-      var dtz = 1.74 - j * 0.44;
-      var dty = 0.325 - j * 0.008;
-      part(g, GEO.box, dMats[j], d1X, dty, dtz, 2.52, 0.022, 0.39, true);
-      if (j < 3) part(g, GEO.box, dnGlow, d1X, dty + 0.014, dtz + 0.18, 2.18, 0.012, 0.03);
-    }
-    part(g, GEO.box, shade2, cx, 0.284, -1.52, 5.82, 0.02, 1.32);
-    part(g, GEO.box, stringerM, cx, 0.296, -0.84, 5.82, 0.02, 0.06);
-    for (var r = 0; r < 4; r++) {
-      part(g, GEO.box, r < 2 ? shade2 : shade3, d2X, 0.282 - r * 0.002, -0.52 + r * 0.44, 2.38, 0.018, 0.36);
-    }
-    part(g, GEO.box, glassM, d2X, 0.74, 2.14, 2.56, 0.92, 0.05, false);
-    part(g, GEO.box, steelM, d2X, 1.22, 2.14, 2.62, 0.06, 0.08);
-    part(g, GEO.box, glassM, cx, 0.74, 0.35, 0.05, 0.92, 3.65, false);
-    part(g, GEO.box, steelM, cx, 1.22, 0.35, 0.08, 0.06, 3.70);
-    slopedRailZ(cx + sR * 3.06, 2.12, 0.26, -1.55, 0.08);
-    part(g, GEO.box, glassM, cx + sL * 3.06, 0.74, 0, 0.05, 0.92, 4.42, false);
-    part(g, GEO.box, steelM, cx + sL * 3.06, 1.22, 0, 0.08, 0.06, 4.46);
+  /* ================= RIGHT LANE: DESCENDING CONCRETE STAIRS (往右側走下樓) ================= */
+  if (canDown) {
+    /* Concrete stairwell shaft opening + concrete shaft curb walls */
+    part(g, GEO.box, pitM, dnX, 0.262, -0.14, 2.72, 0.022, 4.38);
+    part(g, GEO.box, SM.concTread, dnX, 0.295, 2.14, 2.86, 0.065, 0.36, true);
+    part(g, GEO.box, SM.nosing, dnX, 0.330, 2.00, 2.64, 0.012, 0.055);
 
-    part(g, GEO.box, mat(0x132234, 0.8), d1X, 0.262, 2.62, 2.75, 0.025, 0.80);
-    part(g, GEO.box, dnGlow, d1X, 0.278, 2.62, 1.95, 0.018, 0.09);
-    cameraEntrySign(d2X, 2.26, 2.75, dnTxt, "#38bdf8");
+    var dInnerX = isDual ? (sR * 0.14) : (dnX + sL * 1.42);
+    var dOuterX = dnX + sR * 1.42;
+    part(g, GEO.box, SM.concWall, dInnerX, 0.42, -0.04, 0.20, 0.34, 4.54, true);
+    part(g, GEO.box, SM.concWall, dOuterX, 0.42, -0.04, 0.20, 0.34, 4.54, true);
+    part(g, GEO.box, SM.concWall, dnX, 0.42, -2.22, 3.04, 0.34, 0.22, true);
+
+    /* 8 stepped cast-concrete treads descending into the stairwell shaft */
+    for (var j = 0; j < 8; j++) {
+      var dzStep = 1.74 - j * 0.46;
+      var dyStep = 0.314 - j * 0.0055; /* stays cleanly above pitM (0.273) & zoneFloor (0.24) */
+      part(g, GEO.box, SM.downShades[j], dnX, dyStep, dzStep, 2.62, 0.022, 0.42, true);
+      part(g, GEO.box, pitM, dnX, dyStep + 0.006, dzStep + 0.205, 2.62, 0.014, 0.036);
+      if (j < 6) {
+        part(g, GEO.box, SM.nosing, dnX, dyStep + 0.012, dzStep - 0.15, 2.50, 0.008, 0.044);
+      }
+    }
+
+    /* Sloped Solid-Wood Handrails & Balusters descending along BOTH sides + back safety rail */
+    woodHandrailZ(dOuterX, 2.16, 0.30, -2.18, 0.14, true, true, 7);
+    if (!isDual) {
+      woodHandrailZ(dInnerX, 2.16, 0.30, -2.18, 0.14, true, true, 7);
+    } else {
+      /* Middle floor: lower wooden handrail flanking the right side of the center concrete divider */
+      woodHandrailZ(sR * 0.16, 2.16, 0.30, -2.18, 0.14, true, false, 6);
+    }
+    woodGuardrailX(dInnerX, dOuterX, -2.22, 0.26);
+
+    stairPlaque(layout.north ? dnX : dOuterX, layout.north ? 1.74 : 1.48,
+      layout.north ? -2.20 : 2.16,
+      opts.downLabel || ("▼ 下樓 " + downFloor + "F"), "#3b2818", "#d8ecff", true);
   }
 
-  if (isDual) {
-    /* MIDDLE FLOORS (2F+): TWIN FULL-WIDTH 1F-SCALE U-TURN SWITCHBACKS SIDE BY SIDE!
-       Zero tread narrowing — both UP (Left) and DOWN (Right) keep full 2.55m tread width! */
-    var ux = sL * 3.16;
-    var dx = sR * 3.16;
-    buildFullUpSwitchback(ux, opts.upLabel || ("▲ 上樓 " + upFloor + "F"));
-    /* Sleek Center Architectural Glass & Stainless Divider */
-    part(g, GEO.box, glassM, 0, 1.15, 0.15, 0.06, 1.80, 4.45, false);
-    part(g, GEO.cyl, steelM, 0, 1.10, 2.32, 0.09, 1.80, 0.09, true);
-    part(g, GEO.box, steelM, 0, 2.06, 0.15, 0.10, 0.06, 4.48);
-    buildFullDownSwitchback(dx, opts.downLabel || ("▼ 下樓 " + downFloor + "F"));
-  } else if (canUp) {
-    /* GROUND FLOOR (1F): GRAND FULL-WIDTH 180° U-TURN SWITCHBACK UP TO 2F! */
-    buildFullUpSwitchback(0, opts.upLabel || ("▲ 上樓 " + upFloor + "F"));
-  } else if (canDown) {
-    /* TOP FLOOR (3F / 6F / Roof): GRAND FULL-WIDTH 180° U-TURN DESCENDING! */
-    buildFullDownSwitchback(0, opts.downLabel || ("▼ 下樓 " + downFloor + "F"));
-  }
-
+  /* Collision walls: outer building wall + side/center concrete curbs of built lane(s) only! */
   var room = layout.room;
   addWall(x, layout.north ? room.minZ + 0.18 : room.maxZ - 0.18, totalW, 0.36);
-  addWall(room.minX + 0.16, z, 0.30, 4.92, { los: false, noJump: true });
-  addWall(room.maxX - 0.16, z, 0.30, 4.92, { los: false, noJump: true });
-  addWall(x, z, 0.28, 4.40, { los: false, noJump: true });
-
   if (isDual) {
-    /* Internal flight dividers & front safety balustrade guards for both full-width units */
-    addWall(x - 3.16, z, 0.24, 4.20, { los: false, noJump: true });
-    addWall(x + 3.16, z, 0.24, 4.20, { los: false, noJump: true });
-    addWall(x - 1.64, layout.entryZ - layout.dir * 0.22, 2.76, 0.32, { los: false, noJump: true });
-    addWall(x + 1.64, layout.entryZ - layout.dir * 0.22, 2.76, 0.32, { los: false, noJump: true });
-  } else if (!canDown) {
-    addWall(x + 1.56, layout.entryZ - layout.dir * 0.22, 2.85, 0.32, { los: false, noJump: true });
-  } else if (!canUp) {
-    addWall(x - 1.56, layout.entryZ - layout.dir * 0.22, 2.85, 0.32, { los: false, noJump: true });
+    addWall(x - 2.98, z, 0.30, 4.86, { los: false, noJump: true });
+    addWall(x, z, 0.32, 4.66, { los: false, noJump: true });
+    addWall(x + 2.98, z, 0.30, 4.86, { los: false, noJump: true });
+  } else if (canUp) {
+    /* 1F: ONLY left ascending concrete staircase has side walls; right half is open floor! */
+    addWall(x - 2.98, z, 0.30, 4.86, { los: false, noJump: true });
+    addWall(x - 0.06, z, 0.30, 4.86, { los: false, noJump: true });
+  } else if (canDown) {
+    /* Top floor: ONLY right descending concrete staircase has side walls; left half is open floor! */
+    addWall(x + 0.06, z, 0.30, 4.86, { los: false, noJump: true });
+    addWall(x + 2.98, z, 0.30, 4.86, { los: false, noJump: true });
   }
 
   if (canUp && goUp) {
-    var upWorldX = isDual ? (x - 4.68) : (x - 1.52);
+    var upWorldX = x - 1.52;
     portals.push({
       x: upWorldX, cx: upWorldX, stairX: x, dual: isDual,
-      z: layout.entryZ, hw: 1.42, hd: 2.6,
+      z: layout.entryZ, hw: 1.34, hd: 2.6,
       kind: "stair", label: opts.upLabel || ("上樓梯・往 " + upFloor + "F"),
       go: goUp, rotY: rotY, corner: opts.corner || null, destFloor: upFloor
     });
   }
   if (canDown && goDown) {
-    var dnWorldX = isDual ? (x + 4.68) : (x + 1.52);
+    var dnWorldX = x + 1.52;
     portals.push({
       x: dnWorldX, cx: dnWorldX, stairX: x, dual: isDual,
-      z: layout.entryZ, hw: 1.42, hd: 2.6,
+      z: layout.entryZ, hw: 1.34, hd: 2.6,
       kind: "stair", label: opts.downLabel || ("下樓梯・往 " + downFloor + "F"),
       go: goDown, rotY: rotY, corner: opts.corner || null, destFloor: downFloor
     });
