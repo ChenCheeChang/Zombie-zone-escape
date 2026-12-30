@@ -6347,6 +6347,39 @@ function cornerCores(type, floor) {
     return cornerCoreLayout(type, floor, c);
   }).filter(Boolean);
 }
+/* World-space floor cutouts for descending stair shafts on upper floors (floor > 1),
+   allowing real 3D concrete steps & handrails to descend BELOW the floor slab! */
+function stairDownShaftHoles(type, floor) {
+  if (!floor || floor <= 1 || !buildingCoreBounds(type, floor)) return [];
+  return cornerCores(type, floor).map(function (lay) {
+    return {
+      minX: lay.stairX + 0.16,
+      maxX: lay.stairX + 2.88,
+      minZ: lay.north ? (lay.stairZ - 2.26) : (lay.stairZ - 1.96),
+      maxZ: lay.north ? (lay.stairZ + 1.96) : (lay.stairZ + 2.26)
+    };
+  });
+}
+function subtractRectHoles(x1, z1, x2, z2, holes) {
+  var rects = [{ x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) }];
+  (holes || []).forEach(function (h) {
+    var next = [];
+    rects.forEach(function (r) {
+      if (h.maxX <= r.x1 + 0.01 || h.minX >= r.x2 - 0.01 || h.maxZ <= r.z1 + 0.01 || h.minZ >= r.z2 - 0.01) {
+        next.push(r); return;
+      }
+      if (h.minX > r.x1 + 0.01) next.push({ x1: r.x1, z1: r.z1, x2: h.minX, z2: r.z2 });
+      if (h.maxX < r.x2 - 0.01) next.push({ x1: h.maxX, z1: r.z1, x2: r.x2, z2: r.z2 });
+      var ox1 = Math.max(r.x1, h.minX), ox2 = Math.min(r.x2, h.maxX);
+      if (ox2 > ox1 + 0.01) {
+        if (h.minZ > r.z1 + 0.01) next.push({ x1: ox1, z1: r.z1, x2: ox2, z2: h.minZ });
+        if (h.maxZ < r.z2 - 0.01) next.push({ x1: ox1, z1: h.maxZ, x2: ox2, z2: r.z2 });
+      }
+    });
+    rects = next;
+  });
+  return rects;
+}
 function pointInVerticalCore(x, z, pad) {
   if (typeof region === "undefined" || !region) return false;
   pad = pad || 0;
@@ -8231,8 +8264,18 @@ function bigBuilding(x, z, w, d, opts) {
     shadowMeshes.push(m);
     return m;
   }
-  var floor = part(g, GEO.box, mat(opts.floor || 0x6e6252, 0.95), 0, 0.07, 0, w, 0.14, d);
-  floor.receiveShadow = true;
+  var fMat = mat(opts.floor || 0x6e6252, 0.95);
+  var fHoles = (opts.fullArea && FLOOR_Y > 0 && region) ? stairDownShaftHoles(region.type, region.floor) : [];
+  if (fHoles.length) {
+    subtractRectHoles(x - w / 2, z - d / 2, x + w / 2, z + d / 2, fHoles).forEach(function (rc) {
+      var fm = part(g, GEO.box, fMat, (rc.x1 + rc.x2) / 2 - x, 0.07, (rc.z1 + rc.z2) / 2 - z,
+        rc.x2 - rc.x1, 0.14, rc.z2 - rc.z1);
+      fm.receiveShadow = true;
+    });
+  } else {
+    var floor = part(g, GEO.box, fMat, 0, 0.07, 0, w, 0.14, d);
+    floor.receiveShadow = true;
+  }
   if (!opts.fullArea)
     featherPad(x, z, w + 6.5, d + 6.5, mat(0x968a72, 0.98),
       { y: 0.026, feather: 3.2, opacity: 0.75 });
@@ -12923,9 +12966,15 @@ function buildFacilitySurroundings(type, floor) {
   exteriorWallPlanters(collide);
   if (FLOOR_Y > 0) {
     /* the floors below: a real tower shaft from the street up to
-       this floor, so looking out you are truly up in the air */
-    part(belowGroup, GEO.box, mat(o.color || 0x6a7684, 0.95),
-      0, FLOOR_Y / 2, 0, 99, FLOOR_Y, 99, true);
+       this floor; recessed 2.65m inside so descending stairwells
+       truly plunge into 3D space below the upper-floor slab! */
+    var lowMat = mat(o.color || 0x6a7684, 0.95);
+    var coreH = Math.max(0.4, FLOOR_Y - 2.65);
+    part(belowGroup, GEO.box, lowMat, 0, coreH / 2, 0, 99, coreH, 99, true);
+    /* Outer 1.2m perimeter shell reaches full FLOOR_Y flush under outer walls */
+    [[-48.9, 0, 1.2, 99], [48.9, 0, 1.2, 99], [0, -48.9, 96.6, 1.2], [0, 48.9, 96.6, 1.2]].forEach(function (rim) {
+      part(belowGroup, GEO.box, lowMat, rim[0], FLOOR_Y / 2, rim[1], rim[2], FLOOR_Y, rim[3]);
+    });
     var tex = facadeTexture(o.facade || "office", o.css || "#6a7684");
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(6, Math.max(1, floor - 1));
@@ -13062,12 +13111,12 @@ function getStairConcMetalMats() {
 }
 
 function buildStairwell(layout, label, go, opts) {
-  /* Single-Unit Split Cast-Concrete Staircase with Brushed-Metal Handrails (一座分上下樓・水泥樓梯＋金屬扶手):
-     - Left lane (左側樓梯, worldX = x - 1.52) = Straight cast-concrete flight going UP (往左側走上樓)
-     - Right lane (右側樓梯, worldX = x + 1.52) = Straight cast-concrete flight going DOWN (往右側走下樓)
-     - 1F: ONLY the single left ascending concrete flight + metal handrails is built (一樓只會看見一排上樓的樓梯)
-     - Middle floors (2F..maxF-1): BOTH left ascending & right descending flights sit side-by-side as ONE unit
-     - Top floor (maxF): ONLY the single right descending concrete flight + metal handrails is built (頂樓只有往下的樓梯) */
+  /* Architecturally Integrated Split Cast-Concrete Staircase + Brushed-Metal Handrails:
+     - Blended directly into the host building's walls, pilasters, baseboard trim & floor inlay (NO isolated grey box!)
+     - True 3D Floor-to-Floor Vertical Continuity:
+       * Left lane (上樓): climbs from flush room floor UP into an upper-floor structural slab collar & corridor portal!
+       * Right lane (下樓): cuts a REAL 3D opening through the upper-floor slab and descends -2.30m into the lower stairwell!
+     - 1F: ONLY left ascending flight; Middle floors: BOTH flights side-by-side; Top floor: ONLY right descending flight. */
   opts = opts || {};
   var canUp = !!opts.canUp, canDown = !!opts.canDown;
   var upFloor = opts.upFloor, downFloor = opts.downFloor;
@@ -13078,170 +13127,264 @@ function buildStairwell(layout, label, go, opts) {
   var g = wgroup(x, z, rotY);
 
   var SM = getStairConcMetalMats();
-  var pitM = mat(0x0b0f15, 0.98);
+  var pitM = mat(0x0d121a, 0.98);
   var isDual = canUp && canDown;
   var totalW = 6.40;
   var upX = sL * 1.52; /* Left lane local center */
   var dnX = sR * 1.52; /* Right lane local center */
 
-  /* Active horizontal span: 1F = left lane only; Mid = full dual unit; Top = right lane only */
+  /* Read host building's architectural palette so the stairwell belongs natively to this space! */
+  var hostBld = facility || hideoutAt(x, z);
+  var sur = (hostBld && hostBld.surround) || {};
+  var rawWallHex = sur.partition || (hostBld && hostBld.wallColor) || 0xe2e8f0;
+  var wallHex = (rawWallHex === 0xcfc4ae || rawWallHex === 0xd8cdd8 || rawWallHex === 0xcbb894) ? 0xf1f4f8 : rawWallHex;
+  var inlayHex = sur.inlay || 0x475569;
+  var signBg = sur.signBg || "#1e293b";
+  var signFg = sur.signFg || "#f8fafc";
+  var bldWallMat = mat(wallHex, 0.80);
+  var bldTrimMat = mat(0x232c38, 0.55, 0.35);
+  var bldInlayMat = mat(0x36404e, 0.78, 0.15);
+  var warmShaftLight = own(new THREE.MeshStandardMaterial({
+    color: 0xfff3d1, emissive: 0xfbbf24, emissiveIntensity: 0.85, roughness: 0.4
+  }));
+
+  /* Cutaway fade material for South-side upper-slab collar (fades with building shell so steps are never blocked!) */
+  function cutawayMat(hex, rough) {
+    if (!layout.north && hostBld && hostBld.fadeMats) {
+      var fm = fadeMat(hex, rough == null ? 0.82 : rough);
+      fm.opacity = hostBld.fade != null ? hostBld.fade : 0.18;
+      fm.transparent = true;
+      hostBld.fadeMats.push(fm);
+      return fm;
+    }
+    return mat(hex, rough == null ? 0.82 : rough);
+  }
+
   var activeCx = isDual ? 0 : (canUp ? upX : dnX);
   var activeW = isDual ? 6.16 : 3.12;
 
-  /* Concrete base pad & back wall (low cutaway on South stairwells so camera sees every step!) */
-  part(g, GEO.box, SM.concFloor, activeCx, 0.250, 0, activeW, 0.03, 4.88);
-  var backWallH = layout.north ? 2.75 : 0.62;
-  part(g, GEO.box, SM.concWall, activeCx, backWallH / 2 + 0.24, -2.36, activeW, backWallH, 0.24, true);
-  part(g, GEO.box, SM.concRiser, activeCx, backWallH + 0.27, -2.36, activeW + 0.06, 0.06, 0.28);
+  /* 1. Seamless Foyer Threshold Inlay Strip (flush with the room's own floor — NO floating grey pad!) */
+  part(g, GEO.box, bldInlayMat, activeCx, 0.244, 2.26, activeW + 0.36, 0.014, 0.52);
+
+  /* 2. Integrated Architectural Wing Walls & Entrance Portal Header (ties stairwell seamlessly into room!) */
+  var wingMinX = canUp ? (upX - 1.54) : (dnX - 1.54);
+  var wingMaxX = canDown ? (dnX + 1.54) : (upX + 1.54);
+  if (!layout.north) {
+    var tmpW = wingMinX;
+    wingMinX = Math.min(canUp ? (upX - 1.54) : 99, canDown ? (dnX - 1.54) : 99);
+    wingMaxX = Math.max(canUp ? (upX + 1.54) : -99, canDown ? (dnX + 1.54) : -99);
+  } else {
+    wingMinX = Math.min(canUp ? (upX - 1.54) : 99, canDown ? (dnX - 1.54) : 99);
+    wingMaxX = Math.max(canUp ? (upX + 1.54) : -99, canDown ? (dnX + 1.54) : -99);
+  }
+  var outerSideX = layout.west ? (sL * 3.10) : (sR * 3.10);
+  if ((canUp && layout.west) || (canDown && !layout.west) || isDual) {
+    /* Full-depth side enclosure wall flush with perimeter / planter run */
+    part(g, GEO.box, bldWallMat, outerSideX, 1.62, 0.02, 0.28, 3.24, 5.06, true);
+    part(g, GEO.box, bldTrimMat, outerSideX, 3.27, 0.02, 0.32, 0.06, 5.08);
+    part(g, GEO.box, bldTrimMat, outerSideX, 0.30, 0.02, 0.30, 0.12, 5.06);
+  }
+  /* Structural portal columns & overhead architrave lintel at the stairwell entrance on South stairwells
+     (sits at lz = +2.36 BEHIND the stairs in camera space — frames stairs into the building with ZERO step occlusion!) */
+  if (!layout.north) {
+    [wingMinX, wingMaxX].forEach(function (px) {
+      part(g, GEO.box, bldWallMat, px, 1.62, 2.34, 0.30, 3.24, 0.34, true);
+      part(g, GEO.box, bldTrimMat, px, 0.30, 2.34, 0.34, 0.12, 0.38);
+    });
+    if (isDual) {
+      part(g, GEO.box, bldWallMat, 0, 1.62, 2.34, 0.28, 3.24, 0.34, true);
+    }
+    var pCx = (wingMinX + wingMaxX) / 2, pSpan = (wingMaxX - wingMinX) + 0.32;
+    part(g, GEO.box, bldWallMat, pCx, 3.06, 2.34, pSpan, 0.44, 0.36, true);
+    part(g, GEO.box, bldTrimMat, pCx, 3.30, 2.34, pSpan + 0.06, 0.06, 0.42);
+    part(g, GEO.box, bldTrimMat, pCx, 2.83, 2.34, pSpan + 0.02, 0.04, 0.38);
+  }
+  /* Back tie-wall (full height on North; cutaway fade on South so camera looks freely inside) */
+  var backH = layout.north ? 3.24 : 0.42;
+  part(g, GEO.box, layout.north ? bldWallMat : cutawayMat(wallHex, 0.82), activeCx, backH / 2 + 0.24, -2.38, activeW + 0.24, backH, 0.26, true);
+  part(g, GEO.box, layout.north ? bldTrimMat : cutawayMat(0x232c38, 0.6), activeCx, backH + 0.27, -2.38, activeW + 0.28, 0.06, 0.30);
 
   /* Helper: anchored steel stanchion post with base flange plate & stainless saddle cap */
   function metalStanchionPost(px, baseY, pz, h) {
-    part(g, GEO.box, SM.metalFlange, px, baseY + 0.016, pz, 0.16, 0.032, 0.16);
-    part(g, GEO.cyl, SM.metalPost, px, baseY + h / 2, pz, 0.105, h, 0.105, true);
-    part(g, GEO.sphere, SM.metalRail, px, baseY + h + 0.015, pz, 0.125, 0.09, 0.125);
+    part(g, GEO.box, SM.metalFlange, px, baseY + 0.016, pz, 0.15, 0.032, 0.15);
+    part(g, GEO.cyl, SM.metalPost, px, baseY + h / 2, pz, 0.098, h, 0.098, true);
+    part(g, GEO.sphere, SM.metalRail, px, baseY + h + 0.015, pz, 0.118, 0.085, 0.118);
   }
 
-  /* Helper: sloped or level brushed-stainless tubular handrail along Z with twin metal mid-bars & steel balusters */
+  /* Helper: sloped or level brushed-stainless tubular handrail along Z */
   function metalHandrailZ(rx, z1, y1, z2, y2, postStart, postEnd, balCount) {
     var dz = z2 - z1, dy = y2 - y1;
     var len = Math.hypot(dz, dy);
     var ang = Math.atan2(dy, dz);
     var cz = (z1 + z2) / 2, cy = (y1 + y2) / 2;
-    var railH = 0.92;
+    var railH = 0.90;
     if (postStart) metalStanchionPost(rx, y1, z1, railH);
     if (postEnd) metalStanchionPost(rx, y2, z2, railH);
-    /* Cylindrical brushed-stainless top pipe rail + twin stainless mid-rails */
-    var topPipe = part(g, GEO.cyl, SM.metalRail, rx, cy + railH + 0.02, cz, 0.096, len + 0.08, 0.096, true);
+    var topPipe = part(g, GEO.cyl, SM.metalRail, rx, cy + railH + 0.02, cz, 0.092, len + 0.08, 0.092, true);
     topPipe.rotation.x = Math.PI / 2 - ang;
     [0.36, 0.65].forEach(function (rk) {
-      var midPipe = part(g, GEO.cyl, SM.metalMid, rx, cy + railH * rk, cz, 0.042, len, 0.042, false);
+      var midPipe = part(g, GEO.cyl, SM.metalMid, rx, cy + railH * rk, cz, 0.040, len, 0.040, false);
       midPipe.rotation.x = Math.PI / 2 - ang;
     });
     var nB = balCount != null ? balCount : Math.max(2, Math.round(Math.abs(dz) / 0.52));
     for (var bi = 1; bi < nB; bi++) {
       var t = bi / nB;
       var bz = z1 + dz * t, by = y1 + dy * t;
-      part(g, GEO.cyl, SM.metalPost, rx, by + railH * 0.49, bz, 0.056, railH * 0.96, 0.056, true);
+      part(g, GEO.cyl, SM.metalPost, rx, by + railH * 0.49, bz, 0.052, railH * 0.96, 0.052, true);
     }
   }
 
-  /* Helper: horizontal brushed-metal guardrail along X (for stairwell back safety rail) */
+  /* Helper: horizontal brushed-metal guardrail along X */
   function metalGuardrailX(x1, x2, gz, baseY) {
-    var railH = 0.92;
+    var railH = 0.90;
     var cx = (x1 + x2) / 2, len = Math.abs(x2 - x1);
-    part(g, GEO.box, SM.concRiser, cx, baseY + 0.09, gz, len, 0.18, 0.20, true);
+    part(g, GEO.box, SM.concRiser, cx, baseY + 0.07, gz, len, 0.14, 0.18, true);
     metalStanchionPost(x1, baseY, gz, railH);
     metalStanchionPost(x2, baseY, gz, railH);
-    var topPipe = part(g, GEO.cyl, SM.metalRail, cx, baseY + railH + 0.02, gz, 0.096, len + 0.08, 0.096, true);
+    var topPipe = part(g, GEO.cyl, SM.metalRail, cx, baseY + railH + 0.02, gz, 0.092, len + 0.08, 0.092, true);
     topPipe.rotation.z = Math.PI / 2;
     [0.36, 0.65].forEach(function (rk) {
-      var midPipe = part(g, GEO.cyl, SM.metalMid, cx, baseY + railH * rk, gz, 0.042, len, 0.042, false);
+      var midPipe = part(g, GEO.cyl, SM.metalMid, cx, baseY + railH * rk, gz, 0.040, len, 0.040, false);
       midPipe.rotation.z = Math.PI / 2;
     });
     var nB = Math.max(3, Math.round(len / 0.48));
     for (var bi = 1; bi < nB; bi++) {
       var bx = x1 + (x2 - x1) * (bi / nB);
-      part(g, GEO.cyl, SM.metalPost, bx, baseY + 0.09 + (railH - 0.08) * 0.5, gz, 0.056, railH - 0.08, 0.056, true);
+      part(g, GEO.cyl, SM.metalPost, bx, baseY + 0.07 + (railH - 0.06) * 0.5, gz, 0.052, railH - 0.06, 0.052, true);
     }
   }
 
-  /* Compact camera-facing metal directional plaque (with cylindrical steel post when free-standing) */
-  function stairPlaque(lx, ly, lz, txt, bg, fg, withPost) {
+  /* Flush architectural lintel sign mounted directly on the stairwell portal header (zero poles, zero clipping!) */
+  function integratedStairSign(lx, ly, lz, dirKind, flNum) {
     var sg = new THREE.Group();
     sg.position.set(lx, ly, lz);
     sg.rotation.y = -rotY;
-    var sm = signBoard(sg, 0, 0, 0, 2.15, 0.42, txt, bg, fg, 0);
-    sm.rotation.x = -0.42;
-    if (withPost) {
-      var ph = Math.max(0.4, ly - 0.26);
-      part(sg, GEO.cyl, SM.metalPost, 0, -ph / 2 - 0.06, -0.05, 0.072, ph, 0.072, true);
-    }
+    var sText = flNum
+      ? ((dirKind === "up" ? "上樓梯・往 " : "下樓梯・往 ") + flNum + "F")
+      : (dirKind === "up" ? "▲ 屋頂" : "▼ 實驗室");
+    signBoard(sg, 0, 0, 0, 2.05, 0.42, sText, signBg, signFg, 0);
     g.add(sg);
   }
 
-  /* ================= LEFT LANE: ASCENDING CONCRETE STAIRS (往左側走上樓) ================= */
+  /* ================= LEFT LANE: ASCENDING CONCRETE STAIRS (往左側走上樓・銜接上層樓板) ================= */
   if (canUp) {
-    var nUp = 9;
-    var zStart = 2.02, zStep = 0.41; /* 2.02 to -1.26 */
-    var yBase = 0.265, yRise = 0.245; /* rises cleanly to 2.47m upper landing */
-    /* Solid triangular/sloped cast-concrete carriage & stepped side concrete stringers */
-    var soffit = part(g, GEO.box, SM.concRiser, upX, 1.18, 0.36, 2.86, 0.28, 3.86, true);
-    soffit.rotation.x = 0.54;
-    [-1.42, 1.42].forEach(function (ox) {
-      var curb = part(g, GEO.box, SM.concWall, upX + ox, 1.36, 0.38, 0.20, 0.34, 3.92, true);
-      curb.rotation.x = 0.54;
-      /* Solid lower concrete spandrel wall beneath the stairs so it reads as solid cast concrete */
-      part(g, GEO.box, SM.concWall, upX + ox, 0.62, -0.45, 0.18, 0.72, 2.45, true);
+    var nUp = 10;
+    var zStart = 2.04, zStep = 0.355; /* 2.04 to -1.155 */
+    var yBase = 0.24, yRise = 0.248;  /* rises to 2.72m upper-floor connection! */
+    var topY = yBase + nUp * yRise;
+
+    /* Venue-matched structural spandrel walls enclosing the underside of the stairs (integrates with room walls!) */
+    [-1.40, 1.40].forEach(function (ox) {
+      /* Stepped/sloped concrete stringer beam */
+      var strBeam = part(g, GEO.box, SM.concWall, upX + ox, 1.44, 0.44, 0.20, 0.32, 3.88, true);
+      strBeam.rotation.x = 0.61;
+      /* Venue-painted lower spandrel wall + dark baseboard so stairs grow seamlessly from the room! */
+      part(g, GEO.box, bldWallMat, upX + ox, 0.88, -0.52, 0.22, 1.28, 2.50, true);
+      part(g, GEO.box, bldTrimMat, upX + ox, 0.28, -0.40, 0.25, 0.10, 2.85);
     });
-    /* 9 monolithic cast-concrete steps (riser + tread + anti-slip dark nosing) */
+    var soffit = part(g, GEO.box, SM.concRiser, upX, 1.30, 0.44, 2.76, 0.26, 3.84, true);
+    soffit.rotation.x = 0.61;
+
+    /* 10 monolithic cast-concrete steps rising cleanly from room floor up into the upper floor */
     for (var k = 0; k < nUp; k++) {
       var sz = zStart - k * zStep;
       var syTop = yBase + (k + 1) * yRise;
       var blockH = yRise + 0.18;
-      part(g, GEO.box, SM.concRiser, upX, syTop - blockH / 2, sz, 2.68, blockH, zStep + 0.06, true);
-      part(g, GEO.box, SM.concTread, upX, syTop - 0.026, sz + 0.01, 2.70, 0.056, zStep + 0.05, true);
-      part(g, GEO.box, SM.nosing, upX, syTop + 0.005, sz + zStep * 0.44, 2.60, 0.012, 0.055);
+      part(g, GEO.box, SM.concRiser, upX, syTop - blockH / 2, sz, 2.66, blockH, zStep + 0.06, true);
+      part(g, GEO.box, SM.concTread, upX, syTop - 0.026, sz + 0.01, 2.68, 0.054, zStep + 0.05, true);
+      part(g, GEO.box, SM.nosing, upX, syTop + 0.005, sz + zStep * 0.43, 2.58, 0.012, 0.052);
     }
-    /* Upper concrete landing slab at the top of the flight (-1.46 to -2.26) */
-    var topY = yBase + nUp * yRise;
-    part(g, GEO.box, SM.concWall, upX, (topY + 0.24) / 2, -1.88, 3.04, topY - 0.24, 0.86, true);
-    part(g, GEO.box, SM.concTread, upX, topY - 0.03, -1.88, 3.06, 0.07, 0.90, true);
-    part(g, GEO.box, SM.nosing, upX, topY + 0.006, -1.45, 2.66, 0.014, 0.06);
 
-    /* Brushed Stainless-Steel Handrails & Metal Balusters on BOTH sides of the ascending concrete flight */
-    var uOuterX = upX + sL * 1.42;
-    var uInnerX = isDual ? 0 : (upX + sR * 1.42);
-    metalHandrailZ(uOuterX, 2.16, yBase, -1.46, topY, true, true, 7);
-    metalHandrailZ(uOuterX, -1.46, topY, -2.22, topY, false, true, 2);
-    metalHandrailZ(uInnerX, 2.16, yBase, -1.46, topY, true, true, 7);
-    metalHandrailZ(uInnerX, -1.46, topY, -2.22, topY, false, true, 2);
+    /* Upper-Floor Landing & Structural Floor-Slab Connection Collar (STOREY_H = 3.60m!) */
+    part(g, GEO.box, bldWallMat, upX, (topY + 0.24) / 2, -1.86, 3.04, topY - 0.24, 0.98, true);
+    part(g, GEO.box, SM.concTread, upX, topY - 0.03, -1.86, 3.04, 0.08, 1.02, true);
+    part(g, GEO.box, SM.nosing, upX, topY + 0.006, -1.36, 2.66, 0.014, 0.06);
+
+    if (layout.north) {
+      /* North stairwell: full Upper-Floor Ceiling Slab Collar & Recessed Upper Corridor Portal! */
+      part(g, GEO.box, SM.concRiser, upX, 3.42, -1.52, 3.16, 0.34, 1.66, true); /* 2F/3F upper floor slab edge! */
+      part(g, GEO.box, bldTrimMat, upX, 3.24, -0.68, 3.18, 0.06, 0.08);
+      part(g, GEO.box, pitM, upX, topY + 0.42, -2.30, 2.24, 0.84, 0.16); /* recessed upper corridor continuation */
+      part(g, GEO.box, warmShaftLight, upX, 3.22, -1.85, 1.10, 0.04, 0.22); /* warm stairwell ceiling light */
+    } else {
+      /* South stairwell: cutaway Upper-Floor Slab Rim & Side Portal Jambs (shows upper-floor tie-in without blocking camera!) */
+      var upSlabM = cutawayMat(wallHex, 0.78);
+      part(g, GEO.box, upSlabM, upX, 3.36, -1.86, 3.14, 0.32, 1.04, false);
+      [-1.44, 1.44].forEach(function (ox) {
+        part(g, GEO.box, upSlabM, upX + ox, 3.04, -1.86, 0.24, 0.96, 1.02, false);
+      });
+    }
+
+    /* Brushed Stainless-Steel Handrails rising continuously onto the upper floor landing */
+    var uOuterX = upX + sL * 1.40;
+    var uInnerX = isDual ? (sL * 0.12) : (upX + sR * 1.40);
+    metalHandrailZ(uOuterX, 2.14, yBase, -1.38, topY, true, true, 7);
+    metalHandrailZ(uOuterX, -1.38, topY, -2.24, topY, false, true, 2);
+    metalHandrailZ(uInnerX, 2.14, yBase, -1.38, topY, true, true, 7);
+    metalHandrailZ(uInnerX, -1.38, topY, -2.24, topY, false, true, 2);
     if (!layout.north) {
-      /* On South stairwells, add upper landing back metal guardrail facing the camera */
-      metalGuardrailX(uOuterX, uInnerX, -2.24, topY);
+      metalGuardrailX(uOuterX, uInnerX, -2.26, topY);
     }
 
-    stairPlaque(layout.north ? upX : uOuterX, layout.north ? (topY + 0.58) : 1.48,
-      layout.north ? -2.20 : 2.16,
-      opts.upLabel || ("▲ 上樓 " + upFloor + "F"), "#1e293b", "#e2f5ec", !layout.north);
+    integratedStairSign(upX, layout.north ? 3.42 : 3.06, layout.north ? -0.64 : 2.14,
+      "up", region && region.type === "lab" ? null : upFloor);
   }
 
-  /* ================= RIGHT LANE: DESCENDING CONCRETE STAIRS (往右側走下樓) ================= */
+  /* ================= RIGHT LANE: REAL 3D DESCENDING STAIRWELL SHAFT (切穿樓板往下貫通下層) ================= */
   if (canDown) {
-    /* Concrete stairwell shaft opening + concrete shaft curb walls */
-    part(g, GEO.box, pitM, dnX, 0.262, -0.14, 2.72, 0.022, 4.38);
-    part(g, GEO.box, SM.concTread, dnX, 0.295, 2.14, 2.86, 0.065, 0.36, true);
-    part(g, GEO.box, SM.nosing, dnX, 0.330, 2.00, 2.64, 0.012, 0.055);
-
-    var dInnerX = isDual ? (sR * 0.14) : (dnX + sL * 1.42);
+    var dInnerX = isDual ? (sR * 0.12) : (dnX + sL * 1.42);
     var dOuterX = dnX + sR * 1.42;
-    part(g, GEO.box, SM.concWall, dInnerX, 0.42, -0.04, 0.20, 0.34, 4.54, true);
-    part(g, GEO.box, SM.concWall, dOuterX, 0.42, -0.04, 0.20, 0.34, 4.54, true);
-    part(g, GEO.box, SM.concWall, dnX, 0.42, -2.22, 3.04, 0.34, 0.22, true);
 
-    /* 8 stepped cast-concrete treads descending into the stairwell shaft */
-    for (var j = 0; j < 8; j++) {
-      var dzStep = 1.74 - j * 0.46;
-      var dyStep = 0.314 - j * 0.0055; /* stays cleanly above pitM (0.273) & zoneFloor (0.24) */
-      part(g, GEO.box, SM.downShades[j], dnX, dyStep, dzStep, 2.62, 0.022, 0.42, true);
-      part(g, GEO.box, pitM, dnX, dyStep + 0.006, dzStep + 0.205, 2.62, 0.014, 0.036);
-      if (j < 6) {
-        part(g, GEO.box, SM.nosing, dnX, dyStep + 0.012, dzStep - 0.15, 2.50, 0.008, 0.044);
-      }
+    /* 1. Exposed 0.38m-thick Structural Floor-Slab Cutout Edge + Flush Room Coping Border! */
+    part(g, GEO.box, bldInlayMat, dnX, 0.244, 2.08, 2.98, 0.016, 0.32);
+    part(g, GEO.box, SM.concTread, dnX, 0.21, 2.02, 2.74, 0.08, 0.28, true);
+    part(g, GEO.box, SM.nosing, dnX, 0.252, 1.90, 2.62, 0.012, 0.055);
+    /* Structural slab cut-face around the shaft opening */
+    part(g, GEO.box, SM.concRiser, dInnerX, 0.02, -0.14, 0.22, 0.44, 4.38);
+    part(g, GEO.box, SM.concRiser, dOuterX, 0.02, -0.14, 0.22, 0.44, 4.38);
+    part(g, GEO.box, SM.concRiser, dnX, 0.02, -2.26, 2.96, 0.44, 0.24);
+
+    /* 2. Deep Lower-Floor Stairwell Shaft Walls (y = +0.20 down to y = -2.55m, painted in building wall color!) */
+    part(g, GEO.box, bldWallMat, dInnerX, -1.18, -0.14, 0.20, 2.72, 4.42);
+    part(g, GEO.box, bldWallMat, dOuterX, -1.18, -0.14, 0.20, 2.72, 4.42);
+    part(g, GEO.box, bldWallMat, dnX, -1.18, -2.28, 2.96, 2.72, 0.22);
+    /* Lower-floor landing slab at y = -2.42m + dark lower corridor portal + warm lower stairwell sconce! */
+    part(g, GEO.box, SM.concFloor, dnX, -2.42, -0.14, 2.78, 0.14, 4.36);
+    part(g, GEO.box, pitM, dnX, -1.78, -2.16, 2.26, 1.24, 0.12);
+    part(g, GEO.box, warmShaftLight, dnX, -0.85, -2.14, 0.95, 0.10, 0.08);
+
+    /* 3. 9 REAL 3D Cast-Concrete Steps physically descending -2.20m BELOW the floor slab! */
+    var nDn = 9;
+    var dzStart = 1.72, dzStep = 0.37; /* 1.72 down to -1.24 */
+    var dyDrop = 0.245;                /* drops from +0.02m down to -2.185m! */
+    var dnSoffit = part(g, GEO.box, SM.concRiser, dnX, -1.22, 0.24, 2.66, 0.24, 3.62);
+    dnSoffit.rotation.x = -0.58;
+    for (var j = 0; j < nDn; j++) {
+      var dzS = dzStart - j * dzStep;
+      var dyTop = 0.22 - (j + 1) * dyDrop; /* -0.025, -0.27, -0.515 ... -2.185! */
+      var bH = dyDrop + 0.16;
+      var shadeIdx = Math.min(SM.downShades.length - 1, j);
+      part(g, GEO.box, SM.concRiser, dnX, dyTop - bH / 2, dzS, 2.62, bH, dzStep + 0.05, true);
+      part(g, GEO.box, SM.downShades[shadeIdx], dnX, dyTop - 0.024, dzS + 0.01, 2.64, 0.05, dzStep + 0.04, true);
+      part(g, GEO.box, SM.nosing, dnX, dyTop + 0.004, dzS - dzStep * 0.42, 2.54, 0.010, 0.048);
     }
 
-    /* Sloped Brushed-Metal Handrails & Steel Balusters descending along BOTH sides + back safety rail */
-    metalHandrailZ(dOuterX, 2.16, 0.30, -2.18, 0.14, true, true, 7);
+    /* 4. Real Sloped Brushed-Metal Handrails plunging DOWN into the lower floor + Perimeter Floor Guardrail! */
+    metalHandrailZ(dOuterX, 2.06, 0.24, -1.42, -1.96, true, false, 6);
+    metalHandrailZ(dInnerX, 2.06, 0.24, -1.42, -1.96, true, false, 6);
+    /* Floor-level safety guardrails around the open shaft perimeter */
+    metalHandrailZ(dOuterX, 0.20, 0.24, -2.24, 0.24, true, true, 4);
     if (!isDual) {
-      metalHandrailZ(dInnerX, 2.16, 0.30, -2.18, 0.14, true, true, 7);
+      metalHandrailZ(dInnerX, 0.20, 0.24, -2.24, 0.24, true, true, 4);
     } else {
-      /* Middle floor: lower metal handrail flanking the right side of the center concrete divider */
-      metalHandrailZ(sR * 0.16, 2.16, 0.30, -2.18, 0.14, true, false, 6);
+      /* Unified center structural spine divider between Up and Down flights */
+      part(g, GEO.box, bldWallMat, 0, 0.68, -0.08, 0.24, 0.90, 4.48, true);
+      part(g, GEO.box, bldTrimMat, 0, 1.15, -0.08, 0.28, 0.05, 4.52);
     }
-    metalGuardrailX(dInnerX, dOuterX, -2.22, 0.26);
+    metalGuardrailX(dInnerX, dOuterX, -2.24, 0.24);
 
-    stairPlaque(layout.north ? dnX : dOuterX, layout.north ? 1.74 : 1.48,
-      layout.north ? -2.20 : 2.16,
-      opts.downLabel || ("▼ 下樓 " + downFloor + "F"), "#1e293b", "#dbeafe", true);
+    integratedStairSign(dnX, layout.north ? 1.56 : 3.06, layout.north ? -2.22 : 2.14,
+      "down", region && region.type === "lab" ? null : downFloor);
   }
 
   /* Collision walls: outer building wall + side/center concrete curbs of built lane(s) only! */
@@ -13740,10 +13883,37 @@ function fullFacility(type, opts) {
     });
     return h;
   }
-  /* lobby partition across the vestibule, centre gap always open */
+  /* lobby partition across the vestibule, centre gap always open;
+     South stairwell bays (SW & SE) use cutaway fadeMats on their z=42 back wall
+     so the camera sees cleanly into the 3D stairwell shaft while keeping solid collision! */
+  var southStairRanges = (region ? cornerCores(region.type, region.floor || 1) : [])
+    .filter(function (c) { return !c.north && Math.abs(c.room.maxZ - 42) < 0.5; })
+    .map(function (c) { return [c.room.minX - 0.2, c.room.maxX + 0.2]; });
+  var fadePartMat = null;
+  function addLobbyPartSpan(ax, bx) {
+    if (bx - ax < 0.08) return;
+    var cxp = (ax + bx) / 2, wSpan = bx - ax;
+    var inStair = southStairRanges.some(function (sr) { return cxp > sr[0] && cxp < sr[1]; });
+    if (inStair) {
+      if (!fadePartMat) {
+        fadePartMat = fadeMat((wallCol === 0xcfc4ae || wallCol === 0xd8cdd8 || wallCol === 0xcbb894) ? 0xf1f4f8 : wallCol, 0.80);
+        h.fadeMats.push(fadePartMat);
+      }
+      ibox(h, fadePartMat, cxp, 1.55, 42, wSpan, 3.1, 0.36, false);
+      addWall(h.x + cxp, h.z + 42, wSpan, 0.36);
+    } else {
+      iwall(h, cxp, 42, wSpan, 0.36, 3.1, wallCol);
+    }
+    minimapWalls.push({ x1: ax, z1: 42, x2: bx, z2: 42 });
+  }
   [[-49.5, -3.4], [3.4, 49.5]].forEach(function (sp) {
-    iwall(h, (sp[0] + sp[1]) / 2, 42, sp[1] - sp[0], 0.36, 3.1, wallCol);
-    minimapWalls.push({ x1: sp[0], z1: 42, x2: sp[1], z2: 42 });
+    var pts = [sp[0], sp[1]];
+    southStairRanges.forEach(function (sr) {
+      if (sr[0] > sp[0] && sr[0] < sp[1]) pts.push(sr[0]);
+      if (sr[1] > sp[0] && sr[1] < sp[1]) pts.push(sr[1]);
+    });
+    pts.sort(function (a, b) { return a - b; });
+    for (var pi = 0; pi < pts.length - 1; pi++) addLobbyPartSpan(pts[pi], pts[pi + 1]);
   });
   ibox(h, mat(wallCol, 0.92), 0, 2.95, 42, 7.1, 0.5, 0.36, true);
   /* the vestibule is a central lobby pocket; both side strips
@@ -13801,7 +13971,7 @@ function sealPerimeter(h, northGapHalf, westGaps, eastGaps) {
     /* each side run breaks where a stair room sits flush on
        that wall, so no cabinet stands inside a stair room */
     var spans = [[-48, 42]];
-    var sideGaps = [[-48, -41.5], [34, 42]]
+    var sideGaps = [[-48, -44.4], [37.0, 42]]
       .concat(sd < 0 ? (westGaps || []) : (eastGaps || []));
     if (sideGaps.length) {
       spans = [];
@@ -13980,8 +14150,21 @@ function roomWall(h, x1, z1, x2, z2, gaps, color, height) {
    so overlapping carpets/inlays are never coplanar - coplanar tops
    were the red-carpet z-fighting stripes in the cinema lobby. */
 function zoneFloor(h, x1, z1, x2, z2, color, layer) {
-  var m = ibox(h, mat(color, 0.96), (x1 + x2) / 2,
-    0.145 + (layer || 1) * 0.035, (z1 + z2) / 2,
+  var zMat = mat(color, 0.96);
+  var yc = 0.145 + (layer || 1) * 0.035;
+  var zHoles = (h && h.fullArea && FLOOR_Y > 0 && region) ? stairDownShaftHoles(region.type, region.floor) : [];
+  if (zHoles.length) {
+    var last = null;
+    subtractRectHoles(h.x + x1, h.z + z1, h.x + x2, h.z + z2, zHoles).forEach(function (rc) {
+      var m2 = ibox(h, zMat, (rc.x1 + rc.x2) / 2 - h.x, yc, (rc.z1 + rc.z2) / 2 - h.z,
+        rc.x2 - rc.x1, 0.05, rc.z2 - rc.z1);
+      m2.receiveShadow = true;
+      last = m2;
+    });
+    return last;
+  }
+  var m = ibox(h, zMat, (x1 + x2) / 2,
+    yc, (z1 + z2) / 2,
     Math.abs(x2 - x1), 0.05, Math.abs(z2 - z1));
   m.receiveShadow = true;
   return m;
@@ -14425,9 +14608,13 @@ function layoutLabRoof() {
     signBg: "#d8c95a", signFg: "#1c1c1c", partition: 0x5c6e60, inlay: 0x4a5a50,
     doors: [], rooftop: true /* rooftop: no exterior door, stair room only */
   });
-  /* the tower below the deck, so the roof is truly up in the air */
-  part(belowGroup, GEO.box, mat(0x4a5c50, 0.95), 0, FLOOR_Y / 2, 0,
-    99, FLOOR_Y, 99, true);
+  /* the tower below the deck: recessed 2.65m inside so rooftop stairs descend into real 3D space! */
+  var labLowM = mat(0x4a5c50, 0.95);
+  var labCoreH = Math.max(0.4, FLOOR_Y - 2.65);
+  part(belowGroup, GEO.box, labLowM, 0, labCoreH / 2, 0, 99, labCoreH, 99, true);
+  [[-48.9, 0, 1.2, 99], [48.9, 0, 1.2, 99], [0, -48.9, 96.6, 1.2], [0, 48.9, 96.6, 1.2]].forEach(function (rim) {
+    part(belowGroup, GEO.box, labLowM, rim[0], FLOOR_Y / 2, rim[1], rim[2], FLOOR_Y, rim[3]);
+  });
   zoneFloor(h, -48, -48, 48, 48, 0x7a8278, 1);
   zoneFloor(h, -14, -14, 14, 14, 0x6a7468, 2);
   /* helipad marking in the deck centre */
