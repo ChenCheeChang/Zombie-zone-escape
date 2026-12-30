@@ -36,10 +36,10 @@
   }
   #topbar {
     position:absolute; top:0; left:0; right:0;
-    padding:calc(var(--sat) + 8px) 12px 0;
-    display:flex; align-items:flex-start; gap:8px;
+    padding:calc(var(--sat) + 8px) 10px 0;
+    display:flex; align-items:flex-start; gap:6px;
   }
-  #vitals { flex:0 1 34vw; max-width:190px; min-width:112px; }
+  #vitals { flex:0 1 36.5vw; max-width:210px; min-width:130px; }
   .bar { height:13px; border:2px solid rgba(0,0,0,.65); border-radius:7px; background:rgba(10,14,24,.62); overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.5); }
   .bar > div { height:100%; width:100%; border-radius:5px; transition:width .18s ease; }
   #hpfill { background:linear-gradient(90deg,#e23b2e,#ff7a4d); }
@@ -50,22 +50,22 @@
   /* one line only: current weapon (+ ammo). The owned list used to
      wrap to three lines and collide with the objective pill. */
   #weaponbox {
-    margin-top:5px; display:inline-block; padding:3px 9px; border-radius:8px;
+    margin-top:5px; display:inline-block; padding:3px 7px; border-radius:8px;
     background:rgba(10,16,28,.66); border:1px solid rgba(255,226,122,.45);
-    font-size:clamp(11.5px,3.2vw,13.5px); font-weight:900; color:#ffe27a; text-shadow:0 1px 3px #000;
+    font-size:clamp(11px,2.95vw,13px); font-weight:900; color:#ffe27a; text-shadow:0 1px 3px #000;
     pointer-events:auto; cursor:pointer; max-width:100%;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:top;
   }
-  #weaponbox small { color:#e2ddce; font-weight:700; font-size:11px; margin-left:5px; }
-  #scorebox { flex:1; min-width:64px; text-align:center; text-shadow:0 2px 6px #000; }
-  #time { font-size:clamp(22px,6vw,34px); font-weight:900; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:.04em; }
-  #wave { font-size:11.5px; font-weight:800; color:#ffb3a0; letter-spacing:0; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
-  #stats { flex:0 1 30vw; max-width:170px; min-width:96px; text-align:right; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #000; }
-  #scoreline { display:inline-flex; align-items:baseline; justify-content:flex-end; gap:6px; white-space:nowrap;
+  #weaponbox small { color:#e2ddce; font-weight:700; font-size:10px; margin-left:3px; }
+  #scorebox { flex:1 0 106px; min-width:102px; text-align:center; text-shadow:0 2px 6px #000; }
+  #time { font-size:clamp(21px,5.8vw,34px); font-weight:900; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:.03em; }
+  #wave { font-size:clamp(10.5px,2.85vw,12px); font-weight:800; color:#ffb3a0; letter-spacing:0; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  #stats { flex:0 1 auto; max-width:31vw; min-width:80px; text-align:right; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #000; }
+  #scoreline { display:inline-flex; align-items:baseline; justify-content:flex-end; gap:5px; white-space:nowrap;
     background:rgba(10,16,28,.66); border:1px solid rgba(255,226,122,.45);
-    border-radius:999px; padding:2px 9px; }
-  #scorelabel { font-size:12px; font-weight:900; color:#e2ddce; }
-  #score { font-size:clamp(18px,5vw,28px); font-weight:900; line-height:1.05; color:#ffe27a; }
+    border-radius:999px; padding:2px 8px; }
+  #scorelabel { font-size:11.5px; font-weight:900; color:#e2ddce; }
+  #score { font-size:clamp(17px,4.6vw,28px); font-weight:900; line-height:1.05; color:#ffe27a; }
   #combo { font-size:13px; font-weight:900; color:#8fd8e8; min-height:16px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
   #combo.pop { animation:pop .22s ease; }
   /* coin count sits in the right column under the score, and the
@@ -7965,8 +7965,15 @@ function house(x, z, w, d, color, sign, opts) {
   featherPad(x, z, w + 5.5, d + 5.5, mat(0x8a7c62, 0.98),
     { y: 0.026, feather: 2.8, opacity: 0.8 });
   /* interior matches the name on the sign (drink bar, bread table,
-     checkout counter, ...), layout mirrored at random per visit */
-  if (opts.interior !== false) shopInterior(g, x, z, w, d, dir, sign);
+     checkout counter, ...), layout mirrored at random per visit;
+     tracked so placeShopStall can cleanly convert this house into
+     a dedicated, clutter-free shop when selected on Level 3+! */
+  var intGroup = new THREE.Group();
+  g.add(intGroup);
+  var _w0 = walls.length, _o0 = obstacles.length, _d0 = destructibles.length, _ps0 = pendingSearch.length;
+  if (opts.interior !== false) shopInterior(intGroup, x, z, w, d, dir, sign);
+  var intWalls = walls.slice(_w0), intObs = obstacles.slice(_o0),
+      intDest = destructibles.slice(_d0), intPs = pendingSearch.slice(_ps0);
   var doorW = opts.doorW || 2.4; /* wide enough to walk through freely */
   var segW = (w - doorW) / 2;
   var doorZ = dir * d / 2, backZ = -dir * d / 2;
@@ -8013,7 +8020,8 @@ function house(x, z, w, d, color, sign, opts) {
     x, z + dir * (d / 2 + 0.8), 0, dir, doorW);
   return registerHideout({
     kind: opts.kind || "house", name: sign || "房子", x: x, z: z,
-    hw: w / 2, hd: d / 2,
+    hw: w / 2, hd: d / 2, doorDir: dir,
+    intGroup: intGroup, intWalls: intWalls, intObs: intObs, intDest: intDest, intPs: intPs,
     doorX: x, doorZ: z + dir * (d / 2 + 1.6),
     doorInX: x, doorInZ: z + dir * (d / 2 - 1.6),
     fadeMats: fadeMats, shadowMeshes: shadowMeshes, group: g,
@@ -11898,11 +11906,10 @@ function roadMarkings(theme) {
       if (Math.abs(px) < 7) continue;
       parkingLine(worldGroup, px, 29.5, 0.42, 7);
     }
-    /* emergency apron under the canopy + ambulance bays: the red
-       cross sits on the apron, bay outlines sit in their lane with
-       the centre dashes broken around them - nothing overlaps */
+    /* emergency apron under the canopy + ambulance bays: Geneva-compliant
+       emerald green medical cross on the apron */
     groundPad(0, -25, 27, 5.2, mat(0x4a4d50, 0.97));
-    var crossM = mat(0xc22e1e, 0.6);
+    var crossM = mat(0x168a50, 0.6);
     part(worldGroup, GEO.box, crossM, 0, 0.09, -25, 1.1, 0.045, 3.4);
     part(worldGroup, GEO.box, crossM, 0, 0.09, -25, 3.4, 0.045, 1.1);
     [-19, 19].forEach(function (bx) {
@@ -13486,10 +13493,14 @@ function snapVehicleSpot(sx, sz, placed) {
     rot = sideZ > 0 ? -Math.PI / 2 : Math.PI / 2;
   }
   /* never parked in a route lane (school gate drive, hospital
-     checkpoint, a doorway approach): slide along the road */
+     checkpoint, or in front of any building/container doorway): slide along the road */
   [0, 9, -9, 18, -18, 27, -27].some(function (off) {
     var tx = vert ? x : x + off, tz = vert ? z + off : z;
     if (pointInRouteLane(tx, tz, 1.0)) return false;
+    for (var hi = 0; hi < hideouts.length; hi++) {
+      var hh = hideouts[hi];
+      if (hh.doorX != null && Math.hypot(tx - hh.doorX, tz - hh.doorZ) < 4.5) return false;
+    }
     x = tx; z = tz; return true;
   });
   /* never parked across a junction / zebra crossing */
@@ -14836,9 +14847,9 @@ function layoutHospital() {
   lootInsideRandom(pharmacy, { hospital: true });
   lootVehicle(amb1, { hospital: true });
   lootVehicle(amb2, { hospital: true });
-  /* street south of the fence: zombies roam here, layout re-rolled */
+  /* street south of the fence: containers stand clear of the +-41 perimeter car parks! */
   var containers = scatterContainers(
-    [[41, 8, true], [-41, 32, true], [-41, 10, true], [41, 34, true]],
+    [[31, 9, true], [-31, 33, true], [-31, 9, true], [31, 34, false]],
     [0x2e5c7a, 0x4a7a3a], 2);
   scatterVehicles(
     [[-25, 18, 0.4], [25, 16, -0.8], [-34, 43, 0.2], [35, 41, -0.3],
@@ -16107,11 +16118,12 @@ function buildShopStall(x, z, rot, width) {
         -width / 2 + 0.55 + gi * 0.85, 1.4, 0.38,
         0.55, 0.42, 0.55, true);
   });
-  part(g, GEO.box, mat(0xf2f0e8, 0.7), width / 2 - 0.55, 1.42, 0.38,
+  /* Geneva-compliant emerald green medical kit + white cross on display */
+  part(g, GEO.box, mat(0x168a50, 0.65), width / 2 - 0.55, 1.42, 0.38,
     0.6, 0.45, 0.5, true);
-  part(g, GEO.box, mat(0xc22e1e, 0.7), width / 2 - 0.55, 1.43, 0.65,
+  part(g, GEO.box, mat(0xf6fafc, 0.7), width / 2 - 0.55, 1.43, 0.65,
     0.14, 0.34, 0.03);
-  part(g, GEO.box, mat(0xc22e1e, 0.7), width / 2 - 0.55, 1.43, 0.65,
+  part(g, GEO.box, mat(0xf6fafc, 0.7), width / 2 - 0.55, 1.43, 0.65,
     0.34, 0.14, 0.03);
   var shell = part(g, GEO.cyl, mat(0x39424e, 0.45, 0.6),
     width / 2 - 0.5, 1.62, -0.72, 0.42, 0.8, 0.42, true);
@@ -16139,155 +16151,188 @@ function buildShopStall(x, z, rot, width) {
 function shopSpacesFor(type) {
   switch (type) {
     case "park": return [
-      { building: "小吃攤", space: "小吃攤內", dx: -0.6, dz: 2.75, rot: Math.PI },
-      { building: "公園管理室", space: "公園管理室內", dx: -0.6, dz: -2.75, rot: 0 }
+      { building: "公園管理室", space: "公園管理室・商店" },
+      { building: "小吃攤", space: "小吃攤・商店" }
     ];
     case "school": return [
       { building: "活動中心", space: "活動中心・福利社", dx: 10.7, dz: 4,
-        rot: -Math.PI / 2, width: 4.6 },
-      { building: "教學樓", space: "教學樓走廊", dx: -11, dz: 7.4, rot: Math.PI }
+        rot: -Math.PI / 2, width: 4.4 },
+      { building: "教學樓", space: "教學樓走廊", dx: -11, dz: 7.4, rot: Math.PI, width: 4.2 }
     ];
     case "hospital": return [
-      { building: "藥局大樓", space: "藥局大樓內", dx: -4.6, dz: 5.0, rot: Math.PI },
-      { building: "門診大樓", space: "門診大樓內", dx: -4.6, dz: 5.0, rot: Math.PI }
+      { building: "醫院大樓", space: "醫院大廳補給處", dx: -14.6, dz: 9.1, rot: Math.PI, width: 4.0 },
+      { building: "醫院大樓", space: "醫院大廳補給處", dx: 14.6, dz: 9.1, rot: Math.PI, width: 4.0 }
     ];
     case "police": return [
-      { x: 25.6, z: 15, space: "裝備室", rot: Math.PI / 2 },
-      { x: 27, z: 43.6, space: "儲藏室", rot: 0 }
+      { x: 25.6, z: 15, space: "裝備室", rot: Math.PI / 2, width: 4.2 },
+      { x: 18.0, z: 39.5, space: "警局大廳", rot: Math.PI, width: 4.2 }
     ];
     case "library": return [
-      { x: 32, z: 40.3, space: "咖啡書店", rot: Math.PI },
-      { x: 27, z: 43.6, space: "儲藏室", rot: 0 }
+      { x: 36.5, z: 40.5, space: "咖啡書店", rot: Math.PI, width: 4.4 },
+      { x: -18.5, z: 40.5, space: "閱覽大廳", rot: Math.PI, width: 4.2 }
     ];
     case "mall": return [
-      { x: -23.5, z: 38.5, space: "百貨店舖內", rot: Math.PI },
-      { x: 23.5, z: 38.5, space: "百貨店舖內", rot: Math.PI },
-      { x: -23.5, z: -44.5, space: "百貨店舖內", rot: 0 }
+      { x: -35.5, z: 40.5, space: "百貨大廳專櫃", rot: Math.PI, width: 4.6 },
+      { x: 36.5, z: -48.0, space: "百貨北側專櫃", rot: 0, width: 4.6 }
     ];
     case "cinema": return [
-      { x: -32, z: 38.5, space: "電影院大廳商店區", rot: Math.PI },
-      { x: 32, z: 38.5, space: "電影院大廳商店區", rot: Math.PI }
+      { x: -36.5, z: 40.5, space: "電影院大廳商店區", rot: Math.PI, width: 4.4 },
+      { x: 36.5, z: 40.5, space: "電影院大廳商店區", rot: Math.PI, width: 4.4 }
     ];
     case "village": return [
-      { building: "泳池吧", space: "泳池吧內", dx: -0.6, dz: -2.75, rot: 0 },
-      { building: "海邊餐廳", space: "海邊餐廳內", dx: -0.6, dz: 2.75, rot: Math.PI }
+      { building: "泳池吧", space: "泳池吧・商店" },
+      { building: "海邊餐廳", space: "海邊餐廳・商店" }
     ];
     case "factory": return [
-      { building: "辦公室", space: "辦公室內", dx: 0, dz: -3.25, rot: 0 },
-      { building: "值班室", space: "值班室內", dx: 0.8, dz: 3.25, rot: Math.PI }
+      { building: "辦公室", space: "辦公室・補給商店" },
+      { building: "值班室", space: "值班室・補給商店" }
     ];
     case "lab": return [
-      { x: 32.6, z: 36, space: "血清研發室", rot: -Math.PI / 2 },
-      { x: -32.6, z: 36, space: "隔離觀察室", rot: Math.PI / 2 }
+      { x: -37.0, z: -5.5, space: "地下補給站", rot: 0, width: 4.4 },
+      { x: 32.0, z: 5.5, space: "地下補給站", rot: Math.PI, width: 4.4 }
     ];
     default: return [];
   }
 }
+function clearHouseForShop(h) {
+  if (!h || h.kind !== "house" || h._shopCleared) return;
+  h._shopCleared = true;
+  if (h.intGroup && h.intGroup.parent) h.intGroup.parent.remove(h.intGroup);
+  (h.intDest || []).forEach(function (d) {
+    if (d.group && d.group.parent) d.group.parent.remove(d.group);
+    var di = destructibles.indexOf(d);
+    if (di >= 0) destructibles.splice(di, 1);
+  });
+  (h.intWalls || []).forEach(function (w) {
+    var wi = walls.indexOf(w);
+    if (wi >= 0) walls.splice(wi, 1);
+  });
+  (h.intObs || []).forEach(function (o) {
+    var oi = obstacles.indexOf(o);
+    if (oi >= 0) obstacles.splice(oi, 1);
+  });
+  (h.intPs || []).forEach(function (ps) {
+    var pi = pendingSearch.indexOf(ps);
+    if (pi >= 0) pendingSearch.splice(pi, 1);
+  });
+}
 function placeShopStall(type, floor, entry) {
   shopStall = null;
   if (level < 3 || floor > 1 || type === "maze") return null;
-  /* Reachability of the counter front on foot, BFS from the
-     level entry on a fine 0.5-unit grid: the coarse zombie nav
-     grid (1.5 units on the big resort island) cannot thread a
-     1.8-wide house door, so it would wrongly reject a shop
-     inside a small building the hero walks into every day. */
   var fStep = 0.5, fMin = -BOUND - 18;
   var fN = Math.ceil((BOUND + 18) * 2 / fStep) + 1;
-  var fBlocked = new Uint8Array(fN * fN), fSeen = new Uint8Array(fN * fN);
   function fRange(a2, b2) {
     return [Math.max(0, Math.ceil((a2 - fMin) / fStep)),
             Math.min(fN - 1, Math.floor((b2 - fMin) / fStep))];
   }
-  walls.forEach(function (w) {
-    /* dynamic walls open for the hero - the hospital checkpoint
-       gate after its ID check, elevator doors - so they never
-       seal a shop away from her */
-    if (w.dynamic) return;
-    if (!w.blockPlayer && !w.navBlock) return;
-    var rx = fRange(w.minX - 0.5, w.maxX + 0.5);
-    var rz = fRange(w.minZ - 0.5, w.maxZ + 0.5);
-    for (var j = rz[0]; j <= rz[1]; j++)
-      for (var i = rx[0]; i <= rx[1]; i++) fBlocked[j * fN + i] = 1;
-  });
-  obstacles.forEach(function (o) {
-    var ext = (o.rect ? Math.hypot(o.rect.hw, o.rect.hd) : o.r) + 0.5;
-    var rx = fRange(o.x - ext, o.x + ext), rz = fRange(o.z - ext, o.z + ext);
-    for (var j = rz[0]; j <= rz[1]; j++)
-      for (var i = rx[0]; i <= rx[1]; i++) {
-        var x2 = fMin + i * fStep, z2 = fMin + j * fStep;
-        if (o.rect) {
-          var dx = x2 - o.x, dz = z2 - o.z;
-          var lx = dx * o.rect.cos - dz * o.rect.sin;
-          var lz = dx * o.rect.sin + dz * o.rect.cos;
-          if (Math.abs(lx) < o.rect.hw + 0.5 && Math.abs(lz) < o.rect.hd + 0.5)
-            fBlocked[j * fN + i] = 1;
-        } else if (Math.hypot(x2 - o.x, z2 - o.z) < o.r + 0.5)
-          fBlocked[j * fN + i] = 1;
-      }
-  });
   function fCell(x2, z2) {
     var i = clamp(Math.round((x2 - fMin) / fStep), 0, fN - 1);
     var j = clamp(Math.round((z2 - fMin) / fStep), 0, fN - 1);
     return j * fN + i;
   }
-  var fStart = fCell(entry.x, entry.z);
-  if (fBlocked[fStart]) {
-    var si0 = fStart % fN, sj0 = (fStart / fN) | 0, found = -1;
-    for (var r0 = 1; r0 <= 12 && found < 0; r0++)
-      for (var dj0 = -r0; dj0 <= r0 && found < 0; dj0++)
-        for (var di0 = -r0; di0 <= r0; di0++) {
-          var ni0 = si0 + di0, nj0 = sj0 + dj0;
-          if (ni0 < 0 || nj0 < 0 || ni0 >= fN || nj0 >= fN) continue;
-          if (!fBlocked[nj0 * fN + ni0]) { found = nj0 * fN + ni0; break; }
+  /* Build a fresh BFS grid INCLUDING candidate shop footprint (sx, sz, sRot, sW)
+     so we PROVE the counter front is reachable AFTER the shop counter is built! */
+  function canReachWithShop(sx, sz, sRot, sW, tx, tz) {
+    var fBlocked = new Uint8Array(fN * fN), fSeen = new Uint8Array(fN * fN);
+    walls.forEach(function (w) {
+      if (w.dynamic || (!w.blockPlayer && !w.navBlock)) return;
+      var rx = fRange(w.minX - 0.45, w.maxX + 0.45);
+      var rz = fRange(w.minZ - 0.45, w.maxZ + 0.45);
+      for (var j = rz[0]; j <= rz[1]; j++)
+        for (var i = rx[0]; i <= rx[1]; i++) fBlocked[j * fN + i] = 1;
+    });
+    var allObs = obstacles.concat([{
+      x: sx, z: sz,
+      rect: { hw: sW / 2 + 0.15, hd: 1.05, cos: Math.cos(sRot), sin: Math.sin(sRot) }
+    }]);
+    allObs.forEach(function (o) {
+      var ext = (o.rect ? Math.hypot(o.rect.hw, o.rect.hd) : o.r) + 0.45;
+      var rx = fRange(o.x - ext, o.x + ext), rz = fRange(o.z - ext, o.z + ext);
+      for (var j = rz[0]; j <= rz[1]; j++)
+        for (var i = rx[0]; i <= rx[1]; i++) {
+          var x2 = fMin + i * fStep, z2 = fMin + j * fStep;
+          if (o.rect) {
+            var dx = x2 - o.x, dz = z2 - o.z;
+            var lx = dx * o.rect.cos - dz * o.rect.sin;
+            var lz = dx * o.rect.sin + dz * o.rect.cos;
+            if (Math.abs(lx) < o.rect.hw + 0.45 && Math.abs(lz) < o.rect.hd + 0.45)
+              fBlocked[j * fN + i] = 1;
+          } else if (Math.hypot(x2 - o.x, z2 - o.z) < o.r + 0.45)
+            fBlocked[j * fN + i] = 1;
         }
-    fStart = found;
-  }
-  if (fStart >= 0) {
+    });
+    var fStart = fCell(entry.x, entry.z);
+    if (fBlocked[fStart]) {
+      var si0 = fStart % fN, sj0 = (fStart / fN) | 0, found = -1;
+      for (var r0 = 1; r0 <= 12 && found < 0; r0++)
+        for (var dj0 = -r0; dj0 <= r0 && found < 0; dj0++)
+          for (var di0 = -r0; di0 <= r0; di0++) {
+            var ni0 = si0 + di0, nj0 = sj0 + dj0;
+            if (ni0 < 0 || nj0 < 0 || ni0 >= fN || nj0 >= fN) continue;
+            if (!fBlocked[nj0 * fN + ni0]) { found = nj0 * fN + ni0; break; }
+          }
+      fStart = found;
+    }
+    if (fStart < 0) return false;
     var queue = [fStart];
     fSeen[fStart] = 1;
     for (var head = 0; head < queue.length; head++) {
       var cur = queue[head], ci = cur % fN, cj = (cur / fN) | 0;
-      if (ci + 1 < fN && !fSeen[cur + 1] && !fBlocked[cur + 1]) {
-        fSeen[cur + 1] = 1; queue.push(cur + 1);
-      }
-      if (ci > 0 && !fSeen[cur - 1] && !fBlocked[cur - 1]) {
-        fSeen[cur - 1] = 1; queue.push(cur - 1);
-      }
-      if (cj + 1 < fN && !fSeen[cur + fN] && !fBlocked[cur + fN]) {
-        fSeen[cur + fN] = 1; queue.push(cur + fN);
-      }
-      if (cj > 0 && !fSeen[cur - fN] && !fBlocked[cur - fN]) {
-        fSeen[cur - fN] = 1; queue.push(cur - fN);
-      }
+      if (ci + 1 < fN && !fSeen[cur + 1] && !fBlocked[cur + 1]) { fSeen[cur + 1] = 1; queue.push(cur + 1); }
+      if (ci > 0 && !fSeen[cur - 1] && !fBlocked[cur - 1]) { fSeen[cur - 1] = 1; queue.push(cur - 1); }
+      if (cj + 1 < fN && !fSeen[cur + fN] && !fBlocked[cur + fN]) { fSeen[cur + fN] = 1; queue.push(cur + fN); }
+      if (cj > 0 && !fSeen[cur - fN] && !fBlocked[cur - fN]) { fSeen[cur - fN] = 1; queue.push(cur - fN); }
     }
-  }
-  function reachable(x2, z2) {
-    for (var r = 0; r <= 1.6; r += 0.4)
+    for (var r = 0; r <= 0.9; r += 0.45)
       for (var a2 = 0; a2 < 8; a2++)
-        if (fSeen[fCell(x2 + Math.cos(a2 * 0.785) * r,
-            z2 + Math.sin(a2 * 0.785) * r)]) return true;
+        if (fSeen[fCell(tx + Math.cos(a2 * 0.785) * r, tz + Math.sin(a2 * 0.785) * r)]) return true;
     return false;
   }
+
   var spaces = shopSpacesFor(type);
   for (var si2 = 0; si2 < spaces.length; si2++) {
     var sp = spaces[si2];
-    var building = null, x, z;
+    var building = null, x, z, rot, width = sp.width || 4.6;
     if (sp.building) {
       for (var hi = 0; hi < hideouts.length; hi++)
         if (hideouts[hi].name === sp.building) { building = hideouts[hi]; break; }
       if (!building) continue;
-      x = building.x + sp.dx; z = building.z + sp.dz;
+      if (building.kind === "house" && sp.dx == null) {
+        /* Dedicated small shop house: clear interior props & orient so doorway stays wide open AND camera sees counter items! */
+        clearHouseForShop(building);
+        var bdir = building.doorDir || 1;
+        if (bdir > 0) {
+          width = Math.min(4.6, building.hw * 2 - 2.4);
+          x = building.x;
+          z = building.z - (building.hd - 1.28);
+          rot = 0;
+        } else if (building.hw >= 5.5) {
+          width = Math.min(4.2, building.hd * 2 - 3.6);
+          x = building.x + (building.hw - 1.28);
+          z = building.z + 0.4;
+          rot = -Math.PI / 2;
+        } else {
+          width = Math.min(4.6, building.hw * 2 - 2.4);
+          x = building.x;
+          z = building.z + (building.hd - 1.28);
+          rot = Math.PI;
+        }
+      } else {
+        x = building.x + sp.dx; z = building.z + sp.dz; rot = sp.rot;
+      }
     } else {
       building = facility;
       if (!building) continue;
-      x = sp.x; z = sp.z;
+      x = sp.x; z = sp.z; rot = sp.rot;
     }
-    var width = sp.width || 4.6, rot = sp.rot;
     var fx = x + Math.sin(rot) * 2.3, fz = z + Math.cos(rot) * 2.3;
-    /* the whole counter footprint and its front standing point
-       must lie inside that one building space */
     if (hideoutAt(x, z) !== building) continue;
     if (hideoutAt(fx, fz) !== building) continue;
+    /* Hard guard: NEVER place a shop stall near any door crystal or doorway! */
+    var nearDoor = doorCrystals.some(function (dc) {
+      return Math.hypot(x - dc.x, z - dc.z) < 3.6;
+    });
+    if (nearDoor) continue;
     var cos = Math.cos(rot), sin = Math.sin(rot), inside = true;
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
       var lx = c[0] * (width / 2 + 0.1), lz = c[1] * 1.05;
@@ -16296,15 +16341,13 @@ function placeShopStall(type, floor, entry) {
           Math.abs(wz - building.z) > building.hd - 0.15) inside = false;
     });
     if (!inside) continue;
-    if (!isClearSpot(x, z, 0.35, true)) continue;
     if (!isClearSpot(fx, fz, 0.85, true)) continue;
-    if (!reachable(fx, fz)) continue;
+    if (!canReachWithShop(x, z, rot, width, fx, fz)) continue;
     var group = buildShopStall(x, z, rot, width);
     shopStall = { x: x, z: z, rot: rot, group: group,
       frontX: fx, frontZ: fz, building: building,
       buildingName: building.name, space: sp.space, width: width };
-    /* mark the counter footprint blocked in the nav grid too,
-       so zombies route around it instead of through it */
+    /* Rebuild navGrid / mark blocked so zombies also route cleanly around it */
     if (navGrid) {
       for (var j = 0; j < navGrid.n; j++)
         for (var i = 0; i < navGrid.n; i++) {
@@ -16319,7 +16362,7 @@ function placeShopStall(type, floor, entry) {
     }
     return shopStall;
   }
-  return null; /* no outdoor fallback: the shop belongs indoors */
+  return null;
 }
 /* ----- zombie spread: the WHOLE map, indoors AND outdoors -----
    Every level deals its zombies across the entire island: a fixed
@@ -16355,6 +16398,9 @@ function residentHideouts() {
     /* never a hospital building: patients are inside the fence */
     if (region.type === "hospital" && h.z < HOSPITAL_FENCE_Z + 2)
       return false;
+    /* never spawn lurkers inside the designated Shop building! */
+    if (shopStall && shopStall.building === h && !h.fullArea)
+      return false;
     return true;
   });
 }
@@ -16363,9 +16409,11 @@ function residentSpotOk(x, z, zone, entry, minD) {
   if (entry && Math.hypot(x - entry.x, z - entry.z) < minD) return false;
   if (pointInRouteLane(x, z, 0.6)) return false; /* doors/stairs stay clear */
   if (pointInVerticalCore(x, z, 0.5)) return false;
+  if (shopStall && Math.hypot(x - shopStall.x, z - shopStall.z) < 9.5) return false;
   if (region.type === "lab" && region.floor > 1 &&
       Math.hypot(x - ROOF_MOUNT.x, z - ROOF_MOUNT.z) < 9) return false;
   var h = hideoutAt(x, z);
+  if (shopStall && h && !h.fullArea && h === shopStall.building) return false;
   if (zone === "in" && !h) return false;
   if (zone === "out" && h) return false;
   return isClearSpot(x, z, 1.35, zone === "in");
@@ -16423,6 +16471,8 @@ function placeResidents(entry, count, bruteCount) {
     var pos = r.inside ? insideSpot(r.inside) : { x: r.x, z: r.z };
     if (region.type === "hospital" && pos.z < HOSPITAL_FENCE_Z + 2) return;
     var h = r.inside || hideoutAt(pos.x, pos.z);
+    if (shopStall && ((h && !h.fullArea && h === shopStall.building) ||
+        Math.hypot(pos.x - shopStall.x, pos.z - shopStall.z) < 9.5)) return;
     if (Math.hypot(pos.x - entry.x, pos.z - entry.z) <
         (h && !h.fullArea && region.type !== "lab" ? 15 : entryMin)) return;
     /* Never spawn initial open/corridor zombies inside the player's starting screen view! */
@@ -19088,12 +19138,12 @@ function makeZombie(typeKey, roleKey, forceGender) {
   }
 
   var neckMat = flatMat(skinHex, 0.95);
-  var neck = smesh(g, profileGeo(isFem ? "zneckF" : "zneckM",
+  var neck = smesh(g, profileGeo(isFem ? "zneckF2" : "zneckM2",
     isFem
-      ? [[1.35, 0.082, 1, 0.92], [1.46, 0.076, 1, 0.92], [1.54, 0.072, 1, 0.9]]
-      : [[1.36, 0.112, 1, 0.94], [1.46, 0.102, 1, 0.94], [1.54, 0.092, 1, 0.92]], 20),
-    neckMat, 0, 0, isFem ? 0.035 : 0.05);
-  neck.rotation.x = isFem ? 0.13 : 0.18;
+      ? [[0, 0.082, 1, 0.92], [0.10, 0.076, 1, 0.92], [0.19, 0.072, 1, 0.9]]
+      : [[0, 0.112, 1, 0.94], [0.10, 0.102, 1, 0.94], [0.19, 0.092, 1, 0.92]], 20),
+    neckMat, 0, isFem ? 1.35 : 1.36, isFem ? 0.035 : 0.045);
+  neck.rotation.x = isFem ? 0.12 : 0.15;
 
   var headG = new THREE.Group();
   headG.position.set(0, 1.44, isFem ? 0.055 : 0.07);
@@ -19117,45 +19167,57 @@ function makeZombie(typeKey, roleKey, forceGender) {
       return [x, y, z];
     }), skinMat, 0, 0, 0, true);
 
-  /* Unmistakable 3D Female Hairstyles (Long Flowing / High Ponytail / Bob) vs Male Cropped Hair! */
+  /* Unmistakable 3D Female Hairstyles vs Male Cropped Hair — with ZERO hat/helmet clipping! */
   if (typeKey !== "armored" && typeKey !== "shadow") {
     var hairMat3D = flatMat(parseInt(hairCss.slice(1), 16), 0.84);
+    var hasCoverHat = (role.hat && role.hat !== "goggles" && role.hat !== "nurseCap") || typeKey === "bomber";
     if (isFem) {
-      var fStyle = ((skinHex + shirtHex) >>> 0) % 3;
-      /* Crown hair cap */
-      smesh(headG, profileGeo("zFemCrown",
-        [[0.34, 0.252, 1.01, 1.00], [0.46, 0.246, 1.00, 0.99],
-         [0.56, 0.192, 0.95, 0.94], [0.62, 0.04, 0.86, 0.86]], 24),
-        hairMat3D, 0, 0.01, -0.01, false);
-      /* Face-framing side locks on all female zombies */
-      [-1, 1].forEach(function (sd) {
-        smesh(headG, tubeGeo("zFemSideLock" + sd,
-          [v3(sd * 0.21, 0.38, 0.04), v3(sd * 0.24, 0.20, 0.06),
-           v3(sd * 0.21, 0.02, 0.05), v3(sd * 0.17, -0.14, 0.03)],
-          [0.042, 0.046, 0.036, 0.012], 8), hairMat3D, 0, 0, 0, false);
-      });
-      if (fStyle === 0) {
-        /* Style 0: Long Flowing Shoulder/Back Hair Curtain */
-        smesh(headG, openShellGeo("zFemLongBack",
-          [[-0.36, 0.29, 1.12, 0.85], [-0.12, 0.28, 1.08, 0.92],
-           [0.14, 0.265, 1.04, 0.98], [0.38, 0.252, 1.01, 1.00]],
-          1.35, 0.045, 20, 10), hairMat3D, 0, 0, -0.02, true);
-      } else if (fStyle === 1) {
-        /* Style 1: High Swinging Ponytail */
-        smesh(headG, tubeGeo("zFemPonytail",
-          [v3(0, 0.40, -0.22), v3(0.03, 0.30, -0.36), v3(0.06, 0.04, -0.40), v3(0.03, -0.32, -0.32)],
-          [0.068, 0.092, 0.076, 0.018], 12), hairMat3D, 0, 0, 0, true);
+      if (hasCoverHat) {
+        /* Wearing hardhat / sunhat / cap: tuck side locks & low nape hair cleanly UNDER the hat rim! */
+        [-1, 1].forEach(function (sd) {
+          smesh(headG, tubeGeo("zFemHatLock" + sd,
+            [v3(sd * 0.21, 0.26, 0.04), v3(sd * 0.23, 0.12, 0.05),
+             v3(sd * 0.20, -0.04, 0.04), v3(sd * 0.17, -0.16, 0.02)],
+            [0.038, 0.042, 0.034, 0.012], 8), hairMat3D, 0, 0, 0, false);
+        });
+        smesh(headG, openShellGeo("zFemHatNape",
+          [[-0.24, 0.26, 1.06, 0.86], [0.02, 0.25, 1.02, 0.94], [0.24, 0.235, 0.98, 0.96]],
+          1.42, 0.038, 16, 6), hairMat3D, 0, 0, -0.02, true);
       } else {
-        /* Style 2: Chin-Length Rounded Layered Bob */
-        smesh(headG, openShellGeo("zFemBob",
-          [[0.02, 0.235, 1.04, 0.96], [0.20, 0.272, 1.06, 1.00],
-           [0.38, 0.258, 1.02, 1.00]], 1.08, 0.042, 20, 8), hairMat3D, 0, 0, -0.01, true);
+        var fStyle = role.hat === "nurseCap"
+          ? (((skinHex + shirtHex) >>> 0) % 2 === 0 ? 0 : 2)
+          : (((skinHex + shirtHex) >>> 0) % 3);
+        smesh(headG, profileGeo("zFemCrown",
+          [[0.34, 0.252, 1.01, 1.00], [0.46, 0.248, 1.00, 0.99],
+           [0.57, 0.205, 0.96, 0.95], [0.635, 0.10, 0.92, 0.92], [0.652, 0.0, 1.0, 1.0]], 24),
+          hairMat3D, 0, 0.01, -0.01, false);
+        [-1, 1].forEach(function (sd) {
+          smesh(headG, tubeGeo("zFemSideLock" + sd,
+            [v3(sd * 0.21, 0.38, 0.04), v3(sd * 0.24, 0.20, 0.06),
+             v3(sd * 0.21, 0.02, 0.05), v3(sd * 0.17, -0.14, 0.03)],
+            [0.042, 0.046, 0.036, 0.012], 8), hairMat3D, 0, 0, 0, false);
+        });
+        if (fStyle === 0) {
+          smesh(headG, openShellGeo("zFemLongBack",
+            [[-0.36, 0.29, 1.12, 0.85], [-0.12, 0.28, 1.08, 0.92],
+             [0.14, 0.265, 1.04, 0.98], [0.38, 0.252, 1.01, 1.00]],
+            1.35, 0.045, 20, 10), hairMat3D, 0, 0, -0.02, true);
+        } else if (fStyle === 1) {
+          /* Anchored flush inside skull back — never floating detached! */
+          smesh(headG, tubeGeo("zFemPonytail2",
+            [v3(0, 0.34, -0.16), v3(0, 0.25, -0.26), v3(0.02, 0.02, -0.29), v3(0.01, -0.26, -0.24)],
+            [0.065, 0.088, 0.072, 0.016], 12), hairMat3D, 0, 0, 0, true);
+        } else {
+          smesh(headG, openShellGeo("zFemBob",
+            [[0.02, 0.235, 1.04, 0.96], [0.20, 0.272, 1.06, 1.00],
+             [0.38, 0.258, 1.02, 1.00]], 1.08, 0.042, 20, 8), hairMat3D, 0, 0, -0.01, true);
+        }
       }
-    } else {
-      /* Male short cropped 3D hair cap + short sideburns */
+    } else if (!hasCoverHat) {
+      /* Male short cropped 3D hair cap (omitted under helmets/caps so nothing clips!) */
       smesh(headG, profileGeo("zMaleCrown",
-        [[0.36, 0.268, 1.03, 1.00], [0.47, 0.254, 1.01, 0.98],
-         [0.56, 0.202, 0.96, 0.93], [0.625, 0.05, 0.88, 0.88]], 22),
+        [[0.36, 0.268, 1.03, 1.00], [0.47, 0.256, 1.01, 0.98],
+         [0.57, 0.212, 0.97, 0.94], [0.636, 0.105, 0.92, 0.92], [0.654, 0.0, 1.0, 1.0]], 22),
         hairMat3D, 0, 0.01, -0.008, false);
     }
   }
@@ -19370,19 +19432,8 @@ function makeZombie(typeKey, roleKey, forceGender) {
       [[0.62, 0.30, 1.25, 0.42], [0.85, 0.34, 1.22, 0.44], [1.15, 0.36, 1.18, 0.46],
        [1.40, 0.32, 1.12, 0.44], [1.52, 0.20, 1.0, 0.4]], 36),
       flatMat(0x2c2340, 0.97), 0, 0, -0.30, true);
-  } else if (brute) {
-    [-1, 1].forEach(function (sd) {
-      var spike = smesh(g, profileGeo("bruteSpike",
-        [[0, 0.10, 1, 1], [0.10, 0.085, 1, 1], [0.30, 0.045, 1, 1],
-         [0.46, 0.008, 1, 1]], 18), flatMat(0xd8d2b8, 0.9),
-        sd * 0.50 * bulk, 1.42, -0.06, true);
-      spike.rotation.z = -sd * 0.5;
-      var spike2 = smesh(g, profileGeo("bruteSpike"), flatMat(0xcac2a4, 0.9),
-        sd * 0.30 * bulk, 1.46, -0.24, true);
-      spike2.rotation.z = -sd * 0.28; spike2.rotation.x = -0.3;
-      spike2.scale.setScalar(0.72);
-    });
   }
+  /* Note: bruteSpike horns removed so brutes never pierce hardhats/vests with glitchy white cones! */
   g.scale.setScalar(def.scale * (role.scale || 1));
   scene.add(g);
   return z;
@@ -20471,10 +20522,9 @@ function refreshWeaponMesh() {
      the objective pill; the switch button already shows the next
      weapon, and switching toasts the newly equipped one */
   var pwrPct = weaponPowerPct(wpn.key);
-  var pwrTag = pwrPct > 0 ? "威力 +" + pwrPct + "%" : "";
   var subTxt = wpn.ammo
-    ? wpn.ammoName + " × " + W.ammo[wpn.ammo] + (pwrTag ? "・" + pwrTag : "")
-    : pwrTag;
+    ? (pwrPct > 0 ? "×" + W.ammo[wpn.ammo] + "・威力+" + pwrPct + "%" : wpn.ammoName + " × " + W.ammo[wpn.ammo])
+    : (pwrPct > 0 ? "威力 +" + pwrPct + "%" : "");
   $("weaponbox").innerHTML = wpn.name + (subTxt ? "<small>" + subTxt + "</small>" : "");
   var cp2 = $("cardpill");
   if (region && region.floor > 1) {
@@ -22748,8 +22798,10 @@ function spawnReinforcement() {
     var best = null, bestScore = -1;
     cand.forEach(function (c) {
       var heroD = Math.hypot(c.x - P.x, c.z - P.z);
-      /* Strictly outside the visible camera viewport! */
+      /* Strictly outside the visible camera viewport and away from shop / solid props! */
       if (heroD < 18 || isPointOnPlayerScreen(c.x, c.z, 0.24)) return;
+      if (shopStall && Math.hypot(c.x - shopStall.x, c.z - shopStall.z) < 9.5) return;
+      if (!isClearSpot(c.x, c.z, 1.2, true)) return;
       var nearD = 60;
       zombies.forEach(function (z) {
         if (z.dying > 0) return;
